@@ -67,7 +67,7 @@ class Bridge:
     ) -> dict[str, Any]:
         request_id = request_id or str(uuid4())
         request = {"id": request_id, "operation": operation, "params": params or {}}
-        command = "/llm-use " + json.dumps(request, ensure_ascii=True, separators=(",", ":"))
+        command = "/automatron-mcp " + json.dumps(request, ensure_ascii=True, separators=(",", ":"))
         # A retry must use the same ID: the mod caches completed requests.
         with self._lock:
             for attempt in range(2):
@@ -82,7 +82,7 @@ class Bridge:
                             if not response.get("ok"):
                                 raise BridgeError(response.get("error", "Game operation failed"))
                             return response
-                    raise BridgeError("No matching mod response; is Factorio LLM Use enabled?")
+                    raise BridgeError("No matching mod response; is Automatron MCP enabled?")
                 except (OSError, TimeoutError) as exc:
                     if attempt:
                         raise BridgeError(

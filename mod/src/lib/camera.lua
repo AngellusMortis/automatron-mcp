@@ -1,10 +1,10 @@
 local C = {}
 
-local PANEL, VIEW, UNAVAILABLE = "rivet_camera_panel", "rivet_camera_view", "rivet_camera_unavailable"
-local PRESET, SIZE = "rivet_camera_preset", "rivet_camera_size"
-local SAVE, REFRESH = "rivet_camera_save", "rivet_camera_frames"
-local REMOTE, CLOSE = "rivet_camera_remote", "rivet_camera_close"
-local SCREENSHOT_PATH = "rivet-camera/latest.png"
+local PANEL, VIEW, UNAVAILABLE = "automatron_camera_panel", "automatron_camera_view", "automatron_camera_unavailable"
+local PRESET, SIZE = "automatron_camera_preset", "automatron_camera_size"
+local SAVE, REFRESH = "automatron_camera_save", "automatron_camera_frames"
+local REMOTE, CLOSE = "automatron_camera_remote", "automatron_camera_close"
+local SCREENSHOT_PATH = "automatron_camera/latest.png"
 local CHUNK_SIZE, PIXELS_PER_TILE, PNG_EDGE_PAD = 32, 32, 4
 local INSET_WIDTH, INSET_HEIGHT = 384, 256
 local INSET_MIN_MARGIN, INSET_EDGE_PAD = 32, 8

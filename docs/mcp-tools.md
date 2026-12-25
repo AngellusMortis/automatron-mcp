@@ -37,7 +37,7 @@ Most engineer tools fail with `AI character is absent or dead; waiting for respa
 
 | Tool                                          | Operation           | Purpose                                                   |
 | --------------------------------------------- | ------------------- | --------------------------------------------------------- |
-| [`factorio_ping`](#factorio_ping)             | `ping`              | Check the connection and list the operations              |
+| [`automatron_ping`](#automatron_ping)             | `ping`              | Check the connection and list the operations              |
 | [`get_world`](#get_world)                     | `world`             | List surfaces, players and forces                         |
 | [`observe`](#observe)                         | `observe`           | List the entities in an area                              |
 | [`inspect_entity`](#inspect_entity)           | `inspect_entity`    | Read one entity in detail                                 |
@@ -73,7 +73,7 @@ Most engineer tools fail with `AI character is absent or dead; waiting for respa
 
 ## Connection and World
 
-### `factorio_ping`
+### `automatron_ping`
 
 Checks the connection and reports what the mod supports. Operation: `ping`.
 
@@ -618,7 +618,7 @@ Asks the game client of a volunteering player to save a screenshot centred on th
 Returns `status` and `tick`. `status` is `queued`, `invalid`, `no-viewer`, `cooldown` or `not-visible`. See [Remote Shots](mod-api.md#remote-shots).
 
 - A player must first click _Allow remote shots_ in the [camera panel](mod-api.md#camera-panel). Without a volunteer the status is `no-viewer`.
-- The game client of that player writes the PNG to `script-output/rivet-camera/latest.png` in its user data directory and replaces the previous shot. The tool does not return the image.
+- The game client of that player writes the PNG to `script-output/automatron_camera/latest.png` in its user data directory and replaces the previous shot. The tool does not return the image.
 - With `preset` and `resolution` both unset, the shot uses the preset and the size saved in the volunteer's panel.
 - The mod accepts one remote shot every 300 ticks.
 
@@ -640,6 +640,6 @@ Returns the raw text that the command prints, without an envelope.
 - The call is not retried. The tool returns whatever Factorio prints and does not inspect it, so a Lua error is not reported as a tool error.
 
 ```lua
-local engineer = remote.call("factorio_mcp", "get_agent")
+local engineer = remote.call("automatron_mcp", "get_agent")
 rcon.print(helpers.table_to_json({surface = engineer.surface.name, position = engineer.position}))
 ```

@@ -1,0 +1,9 @@
+{
+  "name": "automatron_mcp",
+  "version": "0.1.6",
+  "title": "Automatron MCP",
+  "author": "Eisai",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.1.0"],
+  "description": "Automatron MCP: watch your factory, or let AI run it."
+}

@@ -2,7 +2,7 @@
 
 ## What It Is
 
-The MCP server is the Python package `factorio_llm_use` in `mcp/`, distributed as `factorio-llm-use` 0.1.1. It is a [Model Context Protocol](https://modelcontextprotocol.io) server named `Factorio LLM Use` that runs over stdio. It needs Python 3.12 or later and has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0).
+The MCP server is the Python package `automatron_mcp` in `mcp/`, distributed as `automatron-mcp` 0.1.2. It is a [Model Context Protocol](https://modelcontextprotocol.io) server named `Automatron MCP` that runs over stdio. It needs Python 3.12 or later and has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0).
 
 It does nothing without the companion mod. Every tool is a call into the mod, which holds all game logic and all state.
 
@@ -32,11 +32,11 @@ The server reads four environment variables and takes no command-line arguments.
 An MCP client starts the server as a child process. Either command works from any directory:
 
 ```sh
-uv run --project /absolute/path/to/automatron-mcp/mcp factorio-llm-use
+uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
 ```
 
 ```sh
-/absolute/path/to/automatron-mcp/mcp/.venv/bin/python -m factorio_llm_use.server
+/absolute/path/to/automatron-mcp/mcp/.venv/bin/python -m automatron_mcp.server
 ```
 
 The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`. The full setup, with Factorio and the mod, is in the [README](../README.md#setup).
@@ -58,7 +58,7 @@ A tool call fails with one of these. The MCP client sees them as `Error executin
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `RCON unavailable; retain request_id=<id> when retrying` | Nothing accepts the connection, or it breaks or times out twice in a row                                                     |
 | `RCON authentication failed`                             | Factorio rejects the password                                                                                                |
-| `No matching mod response; is Factorio LLM Use enabled?` | The command ran, but no response carries the request ID. This is what happens when the Factorio server does not run the mod. |
+| `No matching mod response; is Automatron MCP enabled?` | The command ran, but no response carries the request ID. This is what happens when the Factorio server does not run the mod. |
 | `Invalid RCON packet size`                               | The reply is not a valid RCON packet                                                                                         |
 | `Unknown operation: <name>`                              | The mod does not have the operation a tool asks for, for example because it is an older version                              |
 
@@ -70,12 +70,11 @@ A tool call fails with one of these. The MCP client sees them as `Error executin
 
 | Path                                   | Contents                                                                                                                        |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp/pyproject.toml`                   | Package metadata, the `mcp` dependency, the `factorio-llm-use` console script, the `dev` dependency group and the ruff settings |
+| `mcp/pyproject.toml`                   | Package metadata, the `mcp` dependency, the `automatron-mcp` console script, the `dev` dependency group and the ruff settings |
 | `mcp/uv.lock`                          | Locked dependency versions                                                                                                      |
-| `mcp/LICENSE`                          | MIT license                                                                                                                     |
-| `mcp/src/factorio_llm_use/__init__.py` | Package docstring only                                                                                                          |
-| `mcp/src/factorio_llm_use/bridge.py`   | RCON transport and the request protocol of the mod                                                                              |
-| `mcp/src/factorio_llm_use/server.py`   | Every tool definition and the entry point                                                                                       |
+| `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                          |
+| `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                              |
+| `mcp/src/automatron_mcp/server.py`   | Every tool definition and the entry point                                                                                       |
 
 ### `bridge.py`
 

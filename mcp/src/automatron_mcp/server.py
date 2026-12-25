@@ -16,7 +16,7 @@ from .bridge import Bridge, BridgeError
 
 
 def create_server(bridge: Bridge) -> MCPServer:
-    server = MCPServer("Factorio LLM Use")
+    server = MCPServer("Automatron MCP")
 
     async def invoke(operation: str, params: dict[str, Any] | None = None) -> str:
         try:
@@ -26,7 +26,7 @@ def create_server(bridge: Bridge) -> MCPServer:
         return json.dumps(result, ensure_ascii=False)
 
     @server.tool()
-    async def factorio_ping() -> str:
+    async def automatron_ping() -> str:
         """Check the connection, game version and supported operations."""
         return await invoke("ping")
 
@@ -291,7 +291,7 @@ def create_server(bridge: Bridge) -> MCPServer:
         """Run explicit administrative Lua for advanced game/mod capabilities not covered above.
 
         Use rcon.print(helpers.table_to_json(...)) to return data. Obtain the independent character
-        through remote.call('factorio_mcp','get_agent'). This has full game scripting power:
+        through remote.call('automatron_mcp','get_agent'). This has full game scripting power:
         use the specific tools for ordinary gameplay and respect the user's task scope.
         """
         return await asyncio.to_thread(bridge.lua, code)

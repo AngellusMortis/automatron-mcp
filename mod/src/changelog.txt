@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.1.6
+Date: 2026-12-25
+  Changes:
+    - Renamed to automatron_mcp (Automatron MCP). The command and remote interface are now /automatron-mcp, the Python distribution is automatron-mcp and the package is automatron_mcp.
+---------------------------------------------------------------------------------------------------
 Version: 0.1.5
 Date: 2026-11-21
   Features:

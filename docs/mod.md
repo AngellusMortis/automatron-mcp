@@ -2,17 +2,17 @@
 
 ## What It Is
 
-`mod/factorio_mcp/` is the Factorio mod `factorio_mcp` 0.1.5, titled _Factorio MCP_. It needs Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: one `control.lua` with four libraries, and no prototypes, settings or locale files.
+`mod/src/` is the Factorio mod `automatron_mcp` 0.1.6, titled _Automatron MCP_. It needs Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: one `control.lua` with four libraries, and no prototypes, settings or locale files.
 
 ## What It Does
 
-- Keeps one independent engineer in the game: a `character` entity of the `player` force with the name tag `LLM engineer`, which no player controls.
+- Keeps one independent engineer in the game: a `character` entity of the `player` force with the name tag `Automatron engineer`, which no player controls.
 - Answers JSON requests that arrive as a console command over RCON, and offers the same operations to other mods through a remote interface.
 - Runs the engineer's walking, mining, crafting and shooting tick by tick with the engine's own mechanics.
 - Reads the world: entities, belt lanes and fluid ports, prototypes, recipes, research and trains.
 - Works with native blueprints: it catalogs the libraries, imports, exports and captures blueprints, finds free sites and places plans as ghosts.
 - Gives players a camera panel that follows the engineer and saves screenshots. A shot requested by the server needs the explicit consent of a player.
-- Stores everything in the save, under `storage.llm`.
+- Stores everything in the save, under `storage.automatron_mcp`.
 
 [Mod API](mod-api.md) documents the commands, the camera panel, the remote interface and the operations. [Architecture](architecture.md) documents the request protocol.
 
@@ -25,7 +25,6 @@
 | `info.json`          | Mod name, version, title, author, Factorio version and dependencies                            |
 | `changelog.txt`      | Changelog in Factorio's format, shown in the game                                              |
 | `thumbnail.png`      | Picture shown in the mod list                                                                  |
-| `LICENSE`            | MIT license                                                                                    |
 | `control.lua`        | Entry point: state, operation registry, command dispatcher, event wiring and remote interfaces |
 | `lib/agent.lua`      | The engineer: spawning, actions and the operations that are bound to reach and inventory       |
 | `lib/world.lua`      | World queries, entity records and the memory of entity references                              |
@@ -38,12 +37,12 @@ Every handler receives the state table as its first argument. The code calls it 
 
 | Name          | Role                                                                                                                                                                                                                                                       |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `state`       | Returns `storage.llm` and creates it on first use                                                                                                                                                                                                          |
+| `state`       | Returns `storage.automatron_mcp` and creates it on first use                                                                                                                                                                                                          |
 | `operations`  | The registry. It merges the `operations` tables of `agent`, `world` and `blueprints` and adds `ping` and `help`.                                                                                                                                           |
 | `server_only` | Holds `camera_shot`. The command dispatcher looks here too. The remote interface does not.                                                                                                                                                                 |
-| `dispatch`    | Handler of `/factorio_mcp` and `/llm-use`. A command from a player can only toggle the camera. A command without a player is parsed as a JSON request, answered from the response cache when its ID is known, and otherwise run inside `pcall` and cached. |
+| `dispatch`    | Handler of `/automatron-mcp`. A command from a player can only toggle the camera. A command without a player is parsed as a JSON request, answered from the response cache when its ID is known, and otherwise run inside `pcall` and cached. |
 | `listen`      | Registers an event handler that receives the state table                                                                                                                                                                                                   |
-| `interface`   | The functions `get_agent` and `invoke`, registered as the remote interfaces `factorio_mcp` and `factorio_llm_use`                                                                                                                                          |
+| `interface`   | The functions `get_agent` and `invoke`, registered as the remote interface `automatron_mcp`                                                                                                                                          |
 
 ### `lib/agent.lua`
 
@@ -122,7 +121,7 @@ Operations: `blueprint_catalog`, `blueprint_import`, `blueprint_export`, `bluepr
 
 ## Saved State
 
-All state is in `storage.llm`, so it is part of the save.
+All state is in `storage.automatron_mcp`, so it is part of the save.
 
 | Key                                        | Owner            | Contents                                                                                                                                                                                                                                                              |
 | ------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

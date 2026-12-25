@@ -4,12 +4,12 @@
 
 ### 2026-12-25
 
-- Imported the Factorio MCP mod 0.1.5 from its Mod Portal release (`factorio_mcp_0.1.5.zip`) into `mod/factorio_mcp/`.
-- Imported the MCP server of Factorio LLM Use 0.1.1 from upstream commit `7a02d81af4fd354f4bf577f76703b4d3dbbecb0a` into `mcp/`, with the four tools of the mod fork added to `server.py`: `inspect_flow`, `respawn_agent`, `preflight_action` and `request_camera_shot`.
+- Imported the Factorio MCP mod 0.1.5 from its Mod Portal release (`factorio_mcp_0.1.5.zip`) into `mod/src/` and renamed it to `automatron_mcp` 0.1.6.
+- Imported the MCP server of Factorio LLM Use 0.1.1 from upstream commit `7a02d81af4fd354f4bf577f76703b4d3dbbecb0a` into `mcp/` and renamed it to `automatron-mcp` 0.1.2, with the four tools of the mod fork added to `server.py`: `inspect_flow`, `respawn_agent`, `preflight_action` and `request_camera_shot`.
 
 ## Mod
 
-These entries are the mod's own changelog, copied from `mod/factorio_mcp/changelog.txt`.
+These entries are the mod's own changelog, copied from `mod/src/changelog.txt`.
 
 ### 0.1.5 (2026-11-21)
 

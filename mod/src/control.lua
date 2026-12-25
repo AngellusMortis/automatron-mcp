@@ -4,8 +4,8 @@ local blueprints = require("lib.blueprints")
 local camera = require("lib.camera")
 
 local function state()
-  storage.llm = storage.llm or {cache = {}, cache_order = {}}
-  return storage.llm
+  storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}}
+  return storage.automatron_mcp
 end
 
 local operations = {}
@@ -33,7 +33,7 @@ local function dispatch(command)
     local player = game.get_player(command.player_index)
     if not (player and player.valid and player.connected) then return end
     if command.parameter == "camera" then camera.toggle(state(), player)
-    else player.print("Usage: /factorio_mcp camera") end
+    else player.print("Usage: /automatron-mcp camera") end
     return -- Player chat never enters the RCON JSON dispatcher.
   end
   local request = helpers.json_to_table(command.parameter or "")
@@ -66,9 +66,9 @@ local function dispatch(command)
   end
   rcon.print(response)
 end
-local command_help = "Use /factorio_mcp camera to toggle your engineer camera."
-commands.add_command("factorio_mcp", command_help, dispatch)
-commands.add_command("llm-use", command_help, dispatch) -- Existing clients; same state and cache.
+local command_help = "Use /automatron-mcp camera to toggle your engineer camera."
+commands.add_command("automatron-mcp", command_help, dispatch)
+
 
 script.on_init(function() agent.initialize(state()) end)
 script.on_configuration_changed(function()
@@ -109,5 +109,4 @@ local interface = {
     return operations[operation](state(), params or {})
   end
 }
-remote.add_interface("factorio_mcp", interface)
-remote.add_interface("factorio_llm_use", interface) -- Pre-0.1.5 mod integrations.
+remote.add_interface("automatron_mcp", interface)

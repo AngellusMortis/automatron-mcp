@@ -11,13 +11,13 @@ The mod is used from inside the game in four ways:
 
 ## Console Commands
 
-The mod registers `/factorio_mcp` and the alias `/llm-use`. Both run the same handler on the same state.
+The mod registers `/automatron-mcp`. Its handler runs on the mod's state.
 
 | Sent By  | Command                            | Effect                                              |
 | -------- | ---------------------------------- | --------------------------------------------------- |
-| A player | `/factorio_mcp camera`             | Opens or closes the camera panel of that player     |
-| A player | `/factorio_mcp` with anything else | Prints `Usage: /factorio_mcp camera` to that player |
-| RCON     | `/factorio_mcp <json>`             | Runs one operation and prints a JSON response       |
+| A player | `/automatron-mcp camera`             | Opens or closes the camera panel of that player     |
+| A player | `/automatron-mcp` with anything else | Prints `Usage: /automatron-mcp camera` to that player |
+| RCON     | `/automatron-mcp <json>`             | Runs one operation and prints a JSON response       |
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot be run from the chat.
 - [Wire Protocol](architecture.md#wire-protocol) describes the JSON request and its response.
@@ -26,7 +26,7 @@ The mod registers `/factorio_mcp` and the alias `/llm-use`. Both run the same ha
 A raw request from an RCON client:
 
 ```text
-/factorio_mcp {"id":"status-1","operation":"agent_status","params":{}}
+/automatron-mcp {"id":"status-1","operation":"agent_status","params":{}}
 ```
 
 ## Camera Panel
@@ -34,7 +34,7 @@ A raw request from an RCON client:
 Any player opens the panel with this command, and closes it the same way:
 
 ```text
-/factorio_mcp camera
+/automatron-mcp camera
 ```
 
 The panel is titled _Engineer camera_ and sits on the left of the screen.
@@ -57,7 +57,7 @@ The panel is titled _Engineer camera_ and sits on the left of the screen.
 | `survey`   | 0.2  | 1920 by 1080 | No                        |
 
 - `work` is the preset of a new player. Preset and size are saved per player.
-- Every screenshot overwrites `script-output/rivet-camera/latest.png` in the user data directory of the client that renders it. The server and the other players get no file.
+- Every screenshot overwrites `script-output/automatron_camera/latest.png` in the user data directory of the client that renders it. The server and the other players get no file.
 - The live view and every shot need an eligible viewer: a connected player who controls a normal character, stands on the surface of the engineer and belongs to its force. The engineer must be alive.
 - The whole frame must be visible to the viewer's force. A shot of an area that is partly hidden is refused, which is why a closer preset or a smaller size can help.
 
@@ -84,7 +84,7 @@ The operation returns `status` and `tick`:
 
 ## Remote Interface
 
-The mod registers one interface under two names, `factorio_mcp` and `factorio_llm_use`.
+The mod registers one interface, `automatron_mcp`.
 
 | Function                    | Returns                                                    |
 | --------------------------- | ---------------------------------------------------------- |
@@ -92,9 +92,9 @@ The mod registers one interface under two names, `factorio_mcp` and `factorio_ll
 | `invoke(operation, params)` | The result table of the operation                          |
 
 ```lua
-local engineer = remote.call("factorio_mcp", "get_agent")
-local status = remote.call("factorio_mcp", "invoke", "agent_status")
-remote.call("factorio_mcp", "invoke", "move_to", {x = 10, y = -4})
+local engineer = remote.call("automatron_mcp", "get_agent")
+local status = remote.call("automatron_mcp", "invoke", "agent_status")
+remote.call("automatron_mcp", "invoke", "move_to", {x = 10, y = -4})
 ```
 
 - `invoke` returns the result directly, without the response envelope and without the response cache. A failed operation raises a Lua error.
@@ -111,7 +111,7 @@ An operation is a Lua function that receives the state of the mod and a table of
 
 | Operation        | MCP Tool                                        | Parameters                                                                                                       | Not in the Tool |
 | ---------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
-| `ping`           | [`factorio_ping`](mcp-tools.md#factorio_ping)   | none                                                                                                             |                 |
+| `ping`           | [`automatron_ping`](mcp-tools.md#automatron_ping)   | none                                                                                                             |                 |
 | `help`           | none                                            | none                                                                                                             |                 |
 | `world`          | [`get_world`](mcp-tools.md#get_world)           | none                                                                                                             |                 |
 | `observe`        | [`observe`](mcp-tools.md#observe)               | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |

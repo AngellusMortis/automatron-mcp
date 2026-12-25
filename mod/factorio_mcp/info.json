@@ -1,9 +1,0 @@
-{
-  "name": "factorio_mcp",
-  "version": "0.1.5",
-  "title": "Factorio MCP",
-  "author": "Eisai",
-  "factorio_version": "2.1",
-  "dependencies": ["base >= 2.1.0"],
-  "description": "A persistent MCP bridge and independent engineer. Inspect belt lanes and fluid ports, preview construction and pickups, follow walking progress, and take consented Alt-mode screenshots. Based on Tsyklop/factorio-llm-use."
-}
