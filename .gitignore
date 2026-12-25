@@ -1,5 +1,22 @@
-.cache/
+# Byte-compiled / optimized / DLL files
 __pycache__/
-*.pyc
-.venv/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# virtualenv
+.venv
+venv/
+
+# ruff
+.ruff_cache/
+
+# agent scratch space
+.cache/
+
+# runtime
 .runtime/

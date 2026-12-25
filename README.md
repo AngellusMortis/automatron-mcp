@@ -3,7 +3,7 @@
 Automatron MCP lets an MCP client play Factorio through an independent engineer character that follows the normal rules of the game. It is two parts that only work together:
 
 - `mod/src/` is a Factorio 2.1 mod (`automatron_mcp` 0.1.6). It adds the engineer, runs its actions inside the game and answers JSON requests that arrive over RCON.
-- `mcp/` is a Python MCP server (`automatron-mcp` 0.1.2). It exposes 33 tools over stdio and forwards each call to the mod.
+- `mcp/` is a Python MCP server (`automatron-mcp`). It exposes 33 tools over stdio and forwards each call to the mod.
 
 
 ## How It Works
@@ -81,8 +81,7 @@ The server speaks MCP over stdio, so the MCP client starts it. Register it with 
 On its first run uv creates `mcp/.venv` from `mcp/uv.lock`. To start the server by hand:
 
 ```sh
-cd mcp
-FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt uv run automatron-mcp
+FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt just server
 ```
 
 | Variable                      | Default     | Purpose                                                          |
@@ -118,21 +117,27 @@ In the game the engineer stands near the spawn point of the `player` force on Na
 ## Repository Layout
 
 ```text
-mcp/                            Python MCP server
+justfile                        recipes for the mcp package: install, lint, build, lock
+.github/workflows/ci.yml        CI: build the mcp package and lint Python
+mcp/                            Python MCP server (installable package)
     pyproject.toml              package metadata, dependencies and ruff settings
     uv.lock                     locked dependencies
+    README.md                   stub pointing at docs/mcp.md
     src/automatron_mcp/
+        __main__.py             CLI entry point (automatron-mcp / python -m automatron_mcp)
         bridge.py               RCON transport and the request protocol
-        server.py               tool definitions and the entry point
-mod/src/                        Factorio mod
-    info.json                   mod name, version and dependencies
-    changelog.txt               changelog shown in the game
-    control.lua                 command dispatcher, event wiring and remote interface
-    lib/
-        agent.lua               the engineer, its actions and its reach-limited operations
-        world.lua               world queries and entity records
-        blueprints.lua          blueprints, site search and construction plans
-        camera.lua              camera panel and screenshots
+        server.py               tool definitions
+mod/                            Factorio mod
+    README.md                   stub pointing at docs/mod.md
+    src/                        mod source (installed as a Factorio mod)
+        info.json                   mod name, version and dependencies
+        changelog.txt               changelog shown in the game
+        control.lua                 command dispatcher, event wiring and remote interface
+        lib/
+            agent.lua               the engineer, its actions and its reach-limited operations
+            world.lua               world queries and entity records
+            blueprints.lua          blueprints, site search and construction plans
+            camera.lua              camera panel and screenshots
 docs/                           documentation
 ```
 

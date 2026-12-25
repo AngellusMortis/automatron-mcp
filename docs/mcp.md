@@ -2,7 +2,7 @@
 
 ## What It Is
 
-The MCP server is the Python package `automatron_mcp` in `mcp/`, distributed as `automatron-mcp` 0.1.2. It is a [Model Context Protocol](https://modelcontextprotocol.io) server named `Automatron MCP` that runs over stdio. It needs Python 3.12 or later and has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0).
+The MCP server is the Python package `automatron_mcp` in `mcp/`, distributed as `automatron-mcp`. It is a [Model Context Protocol](https://modelcontextprotocol.io) server named `Automatron MCP` that runs over stdio. It needs Python 3.12 or later and has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0). The version is derived from git tags by hatch-vcs; releases are made by tagging `vX.Y.Z`.
 
 It does nothing without the companion mod. Every tool is a call into the mod, which holds all game logic and all state.
 
@@ -36,10 +36,10 @@ uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
 ```
 
 ```sh
-/absolute/path/to/automatron-mcp/mcp/.venv/bin/python -m automatron_mcp.server
+/absolute/path/to/automatron-mcp/mcp/.venv/bin/python -m automatron_mcp
 ```
 
-The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`. The full setup, with Factorio and the mod, is in the [README](../README.md#setup).
+The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`. The console script and the `-m` form both run `automatron_mcp.__main__:main`; the tool definitions live in `server.py` and the bridge in `bridge.py`. The full setup, with Factorio and the mod, is in the [README](../README.md#setup).
 
 The server starts without contacting Factorio. Calls fail until the game is reachable and succeed once it is.
 
@@ -72,9 +72,11 @@ A tool call fails with one of these. The MCP client sees them as `Error executin
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `mcp/pyproject.toml`                   | Package metadata, the `mcp` dependency, the `automatron-mcp` console script, the `dev` dependency group and the ruff settings |
 | `mcp/uv.lock`                          | Locked dependency versions                                                                                                      |
+| `mcp/README.md`                        | Stub pointing at this guide                                                                                                     |
 | `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                          |
+| `mcp/src/automatron_mcp/__main__.py` | CLI entry point: bridge from the environment, heartbeat, run the server                                                        |
 | `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                              |
-| `mcp/src/automatron_mcp/server.py`   | Every tool definition and the entry point                                                                                       |
+| `mcp/src/automatron_mcp/server.py`   | Every tool definition                                                                                                           |
 
 ### `bridge.py`
 
@@ -121,13 +123,16 @@ A tool needs an operation in the mod first. See [Adding an Operation](mod.md#add
 
 ## Development
 
+The root `justfile` drives the mcp package from the repository root:
+
 ```sh
-cd mcp
-uv sync --frozen
-uv run ruff check
-uv run ruff format --check
+just install      # uv sync --project mcp --all-groups into mcp/.venv
+just lint         # ruff check --fix and ruff format (mutates files)
+just lint-check   # ruff check and ruff format --check (used by CI)
+just build        # uv build --project mcp into mcp/dist/
+just lock         # uv lock --project mcp
 ```
 
-- Ruff is the only development tool. It is configured in `pyproject.toml` with a line length of 100, Python 3.12 as the target and the rule sets `E`, `F`, `I`, `B` and `UP`.
+- Ruff is the only development tool. It is configured in `mcp/pyproject.toml` with a line length of 100, Python 3.12 as the target and the rule sets `E`, `F`, `I`, `B` and `UP`.
+- CI runs the build and lint jobs in `.github/workflows/ci.yml`.
 - The repository has no tests.
-- The `per-file-ignores` entry in `pyproject.toml` names `scripts/verify_engine.py`, a file that is not in this repository.
