@@ -1,0 +1,391 @@
+local C = {}
+
+local PANEL, VIEW, UNAVAILABLE = "rivet_camera_panel", "rivet_camera_view", "rivet_camera_unavailable"
+local PRESET, SIZE = "rivet_camera_preset", "rivet_camera_size"
+local SAVE, REFRESH = "rivet_camera_save", "rivet_camera_frames"
+local REMOTE, CLOSE = "rivet_camera_remote", "rivet_camera_close"
+local SCREENSHOT_PATH = "rivet-camera/latest.png"
+local CHUNK_SIZE, PIXELS_PER_TILE, PNG_EDGE_PAD = 32, 32, 4
+local INSET_WIDTH, INSET_HEIGHT = 384, 256
+local INSET_MIN_MARGIN, INSET_EDGE_PAD = 32, 8
+local SHOT_INTERVAL, REMOTE_INTERVAL = 60, 300
+local REFRESH_STEP, REFRESH_WINDOW = 300, 3600 -- simulation ticks
+local REFRESH_CAPTION = "Refresh local PNG for 1 minute"
+local SIZE_HELP = "Enter WIDTHxHEIGHT (320–1920 by 180–1080 pixels, no leading zeros), or leave blank for Auto."
+local PRESETS = {
+  {name = "detail", label = "Detail", zoom = 2, width = 640, height = 384},
+  {name = "work", label = "Work", zoom = 1, width = 960, height = 540},
+  {name = "overview", label = "Overview", zoom = 0.5, width = 1280, height = 720},
+  {name = "survey", label = "Survey", zoom = 0.2, width = 1920, height = 1080},
+}
+local DEFAULT_PRESET = 2
+local ITEMS, PRESET_BY_NAME = {}, {}
+for i, preset in ipairs(PRESETS) do
+  ITEMS[i] = string.format("%s (%g×, %d×%d)", preset.label, preset.zoom, preset.width, preset.height)
+  PRESET_BY_NAME[preset.name] = preset
+end
+
+local function state(s)
+  -- Open sessions contain only transient UI/refresh state. Preferences and the
+  -- single volunteer are keyed by the actual LuaPlayer, not a GUI element or name.
+  s.camera = s.camera or {open = {}, players = {}}
+  return s.camera
+end
+
+local function preferences(camera, player)
+  local pref = camera.players[player.index]
+  if not pref or pref.player ~= player then
+    pref = {player = player, preset = DEFAULT_PRESET, size = ""}
+    camera.players[player.index] = pref
+  end
+  return pref
+end
+
+local function panel(player)
+  local frame = player and player.valid and player.gui.left[PANEL]
+  return frame and frame.valid and frame or nil
+end
+
+local function panel_event(s, event, expected)
+  local camera, element = s.camera, event.element
+  if not (camera and camera.open[event.player_index] and element and element.valid
+      and element.player_index == event.player_index and (not expected or expected == element.name)) then return end
+  local player = game.get_player(event.player_index)
+  local frame = panel(player)
+  if not (frame and player.connected and element == frame[element.name]) then return end
+  local pref = camera.players[event.player_index]
+  if pref and pref.player == player then return camera, player, frame, element, pref end
+end
+
+local function close(camera, index, player)
+  if camera then camera.open[index] = nil end
+  local frame = panel(player)
+  if frame then frame.destroy() end
+end
+
+local function eligible_engineer(s, player)
+  if not (player and player.valid and player.connected
+      and player.controller_type == defines.controllers.character) then return end
+  local entity = s.agent
+  local kind = type(entity)
+  if (kind == "userdata" or kind == "table") and entity.valid and entity.object_name == "LuaEntity"
+      and entity.type == "character" and entity.unit_number and entity.unit_number ~= s.camera.dead_unit
+      and entity.health and entity.health > 0 and not entity.player and not entity.associated_player
+      and player.physical_surface == entity.surface and player.force == entity.force then
+    return entity
+  end
+end
+
+local function rectangle_visible(force, surface, position, half_width, half_height)
+  for x = math.floor((position.x - half_width) / CHUNK_SIZE),
+      math.floor((position.x + half_width) / CHUNK_SIZE) do
+    for y = math.floor((position.y - half_height) / CHUNK_SIZE),
+        math.floor((position.y + half_height) / CHUNK_SIZE) do
+      if not force.is_chunk_visible(surface, {x = x, y = y}) then return false end
+    end
+  end
+  return true
+end
+
+local function set_view_visible(frame, visible)
+  local view, unavailable = frame[VIEW], frame[UNAVAILABLE]
+  if view and view.valid and view.visible ~= visible then view.visible = visible end
+  if unavailable and unavailable.valid and unavailable.visible == visible then unavailable.visible = not visible end
+end
+
+local function effective_inset_pixels(player, view)
+  local style = view.style
+  local width, height = style.maximal_width, style.maximal_height
+  -- width/height are write-only. A finite upper bound (set by the fixed-size style) is essential.
+  if not (width and height and width > 0 and height > 0
+      and width >= style.minimal_width and height >= style.minimal_height) then return end
+  local scale, display = player.display_scale, player.display_resolution
+  if not (scale and scale > 0 and display) then return end
+  -- At small displays hide the inset rather than pushing the controls off screen.
+  if (width + 48) * scale > display.width or (height + 255) * scale > display.height then return end
+  -- Factorio scales GUI dimensions with display_scale (which includes DPI). Never use a
+  -- scale below 1 to *reduce* the fog check. Round pixel bounds outwards.
+  scale = math.max(scale, 1)
+  return math.ceil(width * scale), math.ceil(height * scale)
+end
+
+local function refresh_view(player, frame, pref, entity)
+  local view = frame[VIEW]
+  if not (view and view.valid) then return end
+  local zoom = PRESETS[pref.preset].zoom
+  if view.zoom ~= zoom then
+    set_view_visible(frame, false)
+    view.zoom = zoom
+  end
+  if not entity then set_view_visible(frame, false); return end
+  local width, height = effective_inset_pixels(player, view)
+  local effective_zoom = math.min(zoom, view.zoom)
+  if not width or effective_zoom <= 0 then set_view_visible(frame, false); return end
+  local position, surface = entity.position, entity.surface
+  local divisor = 2 * PIXELS_PER_TILE * effective_zoom
+  local half_width = math.max(INSET_MIN_MARGIN, width / divisor + INSET_EDGE_PAD)
+  local half_height = math.max(INSET_MIN_MARGIN, height / divisor + INSET_EDGE_PAD)
+  if not rectangle_visible(player.force, surface, position, half_width, half_height) then
+    set_view_visible(frame, false)
+    return
+  end
+  -- Never attach a camera directly to the entity: automatic following could move
+  -- the rendered centre before a visibility check. Use only the checked coordinates.
+  if view.surface_index ~= surface.index then
+    set_view_visible(frame, false)
+    view.surface_index = surface.index
+  end
+  local previous = view.position
+  if previous.x ~= position.x or previous.y ~= position.y then view.position = position end
+  set_view_visible(frame, true)
+end
+
+local function open_view(camera, index)
+  local player = game.get_player(index)
+  local frame, pref = panel(player), camera.players[index]
+  if frame and player.connected and pref and pref.player == player then return player, frame, pref end
+  close(camera, index, player)
+end
+
+local function remote_caption(camera, player)
+  return camera.owner == player and "Stop allowing remote shots" or "Allow remote shots"
+end
+
+local function parse_size(text)
+  if type(text) ~= "string" or #text > 9 then return end
+  local w, h = text:match("^([1-9][0-9][0-9][0-9]?)x([1-9][0-9][0-9][0-9]?)$")
+  if not w then return end
+  w, h = tonumber(w), tonumber(h)
+  if w >= 320 and w <= 1920 and h >= 180 and h <= 1080 then return w, h end
+end
+
+local function take_shot(player, entity, pref, preset, width, height, show_entity_info)
+  local tick = game.tick
+  if pref.last_shot and tick - pref.last_shot < SHOT_INTERVAL then return "cooldown" end
+  local position, surface = entity.position, entity.surface
+  local divisor = 2 * PIXELS_PER_TILE * preset.zoom
+  width, height = width or preset.width, height or preset.height
+  if not rectangle_visible(player.force, surface, position,
+      width / divisor + PNG_EDGE_PAD, height / divisor + PNG_EDGE_PAD) then return "not-visible" end
+  pref.last_shot = tick
+  if show_entity_info == nil then show_entity_info = preset.name == "detail" or preset.name == "work" end
+  -- The gameplay event is deterministic; only this graphical client renders or writes.
+  local ok = pcall(game.take_screenshot, {by_player = player.index, player = player.index, surface = surface.index,
+    position = position, resolution = {x = width, y = height}, zoom = preset.zoom, path = SCREENSHOT_PATH,
+    show_gui = false, show_entity_info = show_entity_info, show_cursor_building_preview = false,
+    hide_fog = false, allow_in_replay = false, force_render = true})
+  return ok and "queued" or "invalid"
+end
+
+local function local_settings(frame, pref)
+  local input = frame[SIZE]
+  if not input or not input.valid then return end
+  local text = input.text
+  local preset = PRESETS[pref.preset]
+  if text == "" or text == "Auto" then return preset end
+  local w, h = parse_size(text)
+  if w then return preset, w, h end
+end
+
+local function stop_refresh(session, frame)
+  if not session.refresh_until then return end
+  session.refresh_until, session.next_shot, session.unit, session.warned = nil, nil, nil, nil
+  local button = frame[REFRESH]
+  if button and button.valid then button.caption = REFRESH_CAPTION end
+end
+
+local function refresh_png(session, player, frame, pref, entity)
+  if not session.refresh_until then return end
+  local tick = game.tick
+  if not entity or entity.unit_number ~= session.unit or tick >= session.refresh_until then
+    stop_refresh(session, frame)
+  elseif tick >= session.next_shot then
+    session.next_shot = tick + REFRESH_STEP
+    local preset, w, h = local_settings(frame, pref)
+    if preset then
+      session.warned = nil
+      take_shot(player, entity, pref, preset, w, h)
+    elseif not session.warned then
+      session.warned = true
+      player.print(SIZE_HELP)
+    end
+  end
+end
+
+function C.toggle(s, player)
+  if not (player and player.valid and player.connected) then return end
+  local camera = state(s)
+  if panel(player) then
+    close(camera, player.index, player)
+    return
+  end
+  local pref = preferences(camera, player)
+  local frame = player.gui.left.add{type = "frame", name = PANEL, caption = "Engineer camera", direction = "vertical"}
+  local view = frame.add{type = "camera", name = VIEW, visible = false, position = {x = 0, y = 0},
+    zoom = PRESETS[pref.preset].zoom, ignored_by_interaction = true}
+  view.style.width, view.style.height = INSET_WIDTH, INSET_HEIGHT
+  frame.add{type = "label", name = UNAVAILABLE, caption = "Live view unavailable",
+    tooltip = "Requires a normal character on the engineer's force and surface, and a fully visible area. Try a closer preset."}
+  frame.add{type = "drop-down", name = PRESET, items = ITEMS, selected_index = pref.preset,
+    tooltip = "Choose the live view zoom and the default PNG framing."}
+  frame.add{type = "textfield", name = SIZE, text = pref.size, tooltip = SIZE_HELP}
+  frame.add{type = "button", name = SAVE, caption = "Save local PNG",
+    tooltip = "Overwrites script-output/" .. SCREENSHOT_PATH .. " on your client only."}
+  frame.add{type = "button", name = REFRESH, caption = REFRESH_CAPTION,
+    tooltip = "While the panel is open, refresh the same local PNG every 300 ticks for up to 3600 ticks. Click again to stop."}
+  frame.add{type = "button", name = REMOTE, caption = remote_caption(camera, player),
+    tooltip = "Volunteer for server-requested PNGs until you click Stop. Closing the panel or reconnecting does not revoke this permission."}
+  frame.add{type = "button", name = CLOSE, caption = "Close"}
+  camera.open[player.index] = {}
+  refresh_view(player, frame, pref, eligible_engineer(s, player))
+end
+
+function C.selection_changed(s, event)
+  local _, player, frame, picker, pref = panel_event(s, event, PRESET)
+  if not (pref and PRESETS[picker.selected_index]) then return end
+  pref.preset = picker.selected_index
+  refresh_view(player, frame, pref, eligible_engineer(s, player))
+end
+
+function C.text_changed(s, event)
+  local _, _, _, input, pref = panel_event(s, event, SIZE)
+  if not pref then return end
+  local text = input.text
+  if text == "" or text == "Auto" then pref.size = ""
+  elseif parse_size(text) then pref.size = text end
+end
+
+function C.gui_click(s, event)
+  if event.button ~= defines.mouse_button_type.left then return end
+  local camera, player, frame, element, pref = panel_event(s, event)
+  if not camera then return end
+  if element.name == CLOSE then
+    close(camera, player.index, player)
+  elseif element.name == REMOTE then
+    if camera.owner == player then
+      camera.owner, camera.owner_index = nil, nil
+    elseif camera.owner_index then
+      player.print("Another player has already volunteered for remote shots.")
+    else
+      camera.owner, camera.owner_index = player, player.index
+    end
+    element.caption = remote_caption(camera, player)
+  elseif element.name == SAVE or element.name == REFRESH then
+    local session = camera.open[player.index]
+    if element.name == REFRESH and session.refresh_until then stop_refresh(session, frame); return end
+    local preset, w, h = local_settings(frame, pref)
+    if not preset then player.print(SIZE_HELP); return end
+    local entity = eligible_engineer(s, player)
+    if not entity then player.print("No live engineer is available to your character on this force and surface."); return end
+    if element.name == REFRESH then
+      session.refresh_until, session.next_shot, session.unit = game.tick + REFRESH_WINDOW, game.tick + 1, entity.unit_number
+      element.caption = "Stop refreshing local PNG"
+      return
+    end
+    local status = take_shot(player, entity, pref, preset, w, h)
+    if status == "queued" then
+      player.print("PNG requested on your client: script-output/" .. SCREENSHOT_PATH)
+    elseif status == "not-visible" then
+      player.print("The entire PNG area must be visible. Try a closer preset or a smaller PNG.")
+    elseif status == "invalid" then
+      player.print("The game did not accept the PNG request.")
+    end
+  end
+end
+
+function C.tick(s)
+  local camera = s.camera
+  if not camera or not next(camera.open) then return end
+  for index, session in pairs(camera.open) do
+    local player, frame, pref = open_view(camera, index)
+    if player then
+      local entity = eligible_engineer(s, player)
+      refresh_view(player, frame, pref, entity)
+      refresh_png(session, player, frame, pref, entity)
+    end
+  end
+end
+
+function C.player_changed(s, event)
+  local camera, index = s.camera, event.player_index
+  if not (camera and camera.open[index]) then return end
+  local player, frame, pref = open_view(camera, index)
+  if player then
+    local entity = eligible_engineer(s, player)
+    refresh_view(player, frame, pref, entity)
+    if not entity then stop_refresh(camera.open[index], frame) end
+  end
+end
+
+function C.player_left(s, event)
+  -- Shared by join and leave: discard the GUI/session, not consent or defaults.
+  local index = event.player_index
+  close(s.camera, index, game.get_player(index))
+end
+
+function C.player_removed(s, event)
+  local camera, index = s.camera, event.player_index
+  C.player_left(s, event)
+  if not camera then return end
+  camera.players[index] = nil
+  if camera.owner_index == index then camera.owner, camera.owner_index = nil, nil end
+end
+
+function C.entity_died(s, event)
+  local camera, entity = s.camera, s.agent
+  if not (camera and entity and event.entity == entity and entity.valid) then return end
+  camera.dead_unit = entity.unit_number
+  for index, session in pairs(camera.open) do
+    local frame = panel(game.get_player(index))
+    if frame then
+      set_view_visible(frame, false)
+      stop_refresh(session, frame)
+    end
+  end
+end
+
+function C.configuration_changed(s)
+  local camera = s.camera
+  if not camera then return end
+  for index in pairs(camera.open) do close(camera, index, game.get_player(index)) end
+end
+
+local function parse_request(params)
+  if params == nil then return true end
+  if type(params) ~= "table" then return false end
+  for key in next, params do
+    if key ~= "preset" and key ~= "resolution" and key ~= "show_entity_info" then return false end
+  end
+  local name, resolution = rawget(params, "preset"), rawget(params, "resolution")
+  local show_entity_info = rawget(params, "show_entity_info")
+  if show_entity_info ~= nil and type(show_entity_info) ~= "boolean" then return false end
+  local preset, width, height
+  if name ~= nil then
+    if type(name) ~= "string" or not PRESET_BY_NAME[name] then return false end
+    preset = PRESET_BY_NAME[name]
+  end
+  if resolution ~= nil then
+    width, height = parse_size(resolution)
+    if not width then return false end
+  end
+  return true, preset, width, height, show_entity_info
+end
+
+function C.shot(s, params)
+  local tick = game.tick
+  local valid, preset, width, height, show_entity_info = parse_request(params)
+  if not valid then return {status = "invalid", tick = tick} end
+  local camera = s.camera
+  local player = camera and camera.owner_index and game.get_player(camera.owner_index)
+  local entity = player and player == camera.owner and eligible_engineer(s, player)
+  if not entity then return {status = "no-viewer", tick = tick} end
+  if camera.last_remote and tick - camera.last_remote < REMOTE_INTERVAL then return {status = "cooldown", tick = tick} end
+  local pref = preferences(camera, player)
+  -- Remote shots never consult a GUI draft: use the last valid persisted settings.
+  if not width and not preset then width, height = parse_size(pref.size) end
+  local status = take_shot(player, entity, pref, preset or PRESETS[pref.preset], width, height, show_entity_info)
+  if status == "queued" then camera.last_remote = tick end
+  return {status = status, tick = tick}
+end
+
+return C
