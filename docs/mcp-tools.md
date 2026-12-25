@@ -1,0 +1,645 @@
+# MCP Tools
+
+The MCP server declares 33 tools. Every tool except `execute_lua` forwards to one operation of the mod and returns the mod's response envelope as a JSON string:
+
+```json
+{"id": "5784ad02-72df-424f-8319-7c29e9d5d32b", "ok": true, "tick": 184320, "result": {}}
+```
+
+- The _Returns_ line of each tool describes the `result` object.
+- The same string is also delivered as `structuredContent.result`.
+- When the mod rejects a call, the tool fails with `Error executing tool <tool>: <message>`. The _Errors_ line of each tool lists the messages of the mod.
+- [Connection Errors](mcp.md#connection-errors) lists the failures of the connection itself.
+
+## Conventions
+
+| Concept             | Format                                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Position            | `{"x": 12.5, "y": -3.5}` in map tiles                                                                     |
+| Area                | `{"left_top": {"x": 0, "y": 0}, "right_bottom": {"x": 32, "y": 32}}`                                      |
+| Direction           | Factorio's 16-way direction: `0` north, `4` east, `8` south, `12` west                                    |
+| Quality             | A quality name such as `normal`                                                                           |
+| Entity selector     | `unit_number`, or `name` together with `position`                                                         |
+| Pagination          | `offset` and `limit` go in, `total` and `next_offset` come out. `next_offset` is absent on the last page. |
+| Blueprint reference | A `ref` string such as `stored/3`. See [Blueprint References](mod-api.md#blueprint-references).           |
+| Unset argument      | Sent as `null`. The mod then applies its own default.                                                     |
+
+Two kinds of tools exist:
+
+- Tools that act through the engineer obey the rules of a player character. `mine_entity`, `transfer_items` and `configure_entity` need the target within interaction reach, `place_entity` needs the position within build reach, and `craft` uses the engineer's own inventory.
+- All other tools read or change the game directly and need no reach: the inspection tools, `research`, `trains` and the blueprint and plan tools.
+
+`move_to`, `mine_entity`, `craft` and `shoot_at` start an _action_ and return at once with an `action_id`. The engineer runs one action at a time. Poll `get_action_status` until `status` is no longer `running`, or stop the action with `cancel_action`. `place_entity` and `transfer_items` are refused while an action runs. See [Actions](mod-api.md#actions).
+
+Most engineer tools fail with `AI character is absent or dead; waiting for respawn or use respawn_agent` while the engineer is dead.
+
+## Tool Index
+
+| Tool                                          | Operation           | Purpose                                                   |
+| --------------------------------------------- | ------------------- | --------------------------------------------------------- |
+| [`factorio_ping`](#factorio_ping)             | `ping`              | Check the connection and list the operations              |
+| [`get_world`](#get_world)                     | `world`             | List surfaces, players and forces                         |
+| [`observe`](#observe)                         | `observe`           | List the entities in an area                              |
+| [`inspect_entity`](#inspect_entity)           | `inspect_entity`    | Read one entity in detail                                 |
+| [`inspect_flow`](#inspect_flow)               | `inspect_flow`      | Read the belt lanes and fluid ports of one entity         |
+| [`get_agent_status`](#get_agent_status)       | `agent_status`      | Read the engineer                                         |
+| [`respawn_agent`](#respawn_agent)             | `respawn_agent`     | Replace a dead engineer                                   |
+| [`move_to`](#move_to)                         | `move_to`           | Walk to a position                                        |
+| [`mine_entity`](#mine_entity)                 | `mine_entity`       | Mine a resource or pick up a structure                    |
+| [`craft`](#craft)                             | `craft`             | Queue hand crafting                                       |
+| [`shoot_at`](#shoot_at)                       | `shoot_at`          | Shoot toward a position                                   |
+| [`get_action_status`](#get_action_status)     | `action_status`     | Read the state of an action                               |
+| [`cancel_action`](#cancel_action)             | `cancel_action`     | Stop the running action                                   |
+| [`preflight_action`](#preflight_action)       | `preflight_action`  | Check a placement or a pickup without doing it            |
+| [`place_entity`](#place_entity)               | `place_entity`      | Build one entity from the inventory                       |
+| [`transfer_items`](#transfer_items)           | `transfer_items`    | Move items to or from an entity                           |
+| [`configure_entity`](#configure_entity)       | `configure_entity`  | Set a recipe, direction, station name or control behavior |
+| [`list_prototypes`](#list_prototypes)         | `prototypes`        | List loaded prototypes                                    |
+| [`list_recipes`](#list_recipes)               | `recipes`           | List recipes with ingredients and products                |
+| [`research`](#research)                       | `research`          | Read research and queue a technology                      |
+| [`trains`](#trains)                           | `trains`            | List trains and change one                                |
+| [`blueprint_catalog`](#blueprint_catalog)     | `blueprint_catalog` | List blueprints and books                                 |
+| [`capture_blueprint`](#capture_blueprint)     | `blueprint_capture` | Make a blueprint of an area                               |
+| [`import_blueprint`](#import_blueprint)       | `blueprint_import`  | Store a blueprint string                                  |
+| [`export_blueprint`](#export_blueprint)       | `blueprint_export`  | Get the string of a blueprint                             |
+| [`inspect_blueprint`](#inspect_blueprint)     | `blueprint_inspect` | Summarise a blueprint                                     |
+| [`find_sites`](#find_sites)                   | `find_sites`        | Find free spots for a blueprint                           |
+| [`create_plan`](#create_plan)                 | `plan_create`       | Freeze blueprint placements as a plan                     |
+| [`inspect_plan`](#inspect_plan)               | `plan_inspect`      | Read a plan                                               |
+| [`preview_plan`](#preview_plan)               | `plan_preview`      | Draw the footprints of a plan                             |
+| [`apply_plan`](#apply_plan)                   | `plan_apply`        | Place a plan as ghosts                                    |
+| [`request_camera_shot`](#request_camera_shot) | `camera_shot`       | Ask a player's client for a screenshot                    |
+| [`execute_lua`](#execute_lua)                 | none                | Run arbitrary Lua                                         |
+
+## Connection and World
+
+### `factorio_ping`
+
+Checks the connection and reports what the mod supports. Operation: `ping`.
+
+Takes no parameters.
+
+Returns `version` (the mod version), `factorio_version` (the version of the `base` mod), `connected_players` (a count) and `capabilities` (the sorted names of every operation the mod accepts).
+
+### `get_world`
+
+Describes the game as a whole. Operation: `world`.
+
+Takes no parameters.
+
+Returns `surfaces`, `players`, `forces` (a list of names), `game_speed` and `tick`.
+
+- Each surface has `name`, `index`, `platform` (true for a space platform) and `sandbox` (true when the name contains `bpsb`).
+- Each player has `name`, `index`, `connected`, `surface` and `position`.
+
+### `observe`
+
+Lists the entities in a box or in a circle. Operation: `observe`.
+
+| Parameter  | Type            | Default  | Description                                                     |
+| ---------- | --------------- | -------- | --------------------------------------------------------------- |
+| `surface`  | string          | `nauvis` | Surface to search                                               |
+| `area`     | object          | unset    | Box to search. When set, `position` and `radius` are ignored.   |
+| `position` | object          | unset    | Centre of the circle. Unset means the position of the engineer. |
+| `radius`   | number          | `32`     | Radius of the circle in tiles                                   |
+| `names`    | list of strings | unset    | Only entities with these prototype names                        |
+| `types`    | list of strings | unset    | Only entities with these prototype types                        |
+| `detailed` | boolean         | `false`  | Return detailed entity records                                  |
+| `offset`   | integer         | `0`      | Entities to skip                                                |
+| `limit`    | integer         | `100`    | Page size, at most 1000                                         |
+
+Returns `surface`, `entities`, `total` and `next_offset`. Each entity is an [entity record](mod-api.md#entity-records).
+
+- Entities are sorted by `y`, then `x`, then unit number.
+- The search covers every force, so it also returns resources, trees and enemies.
+- The tool always sends `surface`. Name the surface when the engineer is not on Nauvis.
+
+Errors: `Unknown surface`, `Invalid pagination`.
+
+### `inspect_entity`
+
+Returns the detailed record of one entity. Operation: `inspect_entity`.
+
+| Parameter     | Type    | Default  | Description                                     |
+| ------------- | ------- | -------- | ----------------------------------------------- |
+| `unit_number` | integer | unset    | Unit number of the entity                       |
+| `name`        | string  | unset    | Prototype name, used together with `position`   |
+| `position`    | object  | unset    | Position, used together with `name`             |
+| `surface`     | string  | `nauvis` | Surface for the lookup by `name` and `position` |
+
+Returns a detailed [entity record](mod-api.md#entity-records), which includes every inventory of the entity with its index.
+
+- No reach is needed.
+- `unit_number` wins. When it no longer resolves, `name` and `position` are used if both are given.
+
+Errors: `unit_number or name/position is required`, `Entity no longer exists`, `Unknown surface`.
+
+### `inspect_flow`
+
+Reads what moves through one entity: its belt lanes, its fluid ports and, for an underground belt, its partner. Operation: `inspect_flow`.
+
+| Parameter     | Type    | Default  | Description                                   |
+| ------------- | ------- | -------- | --------------------------------------------- |
+| `unit_number` | integer | unset    | Unit number of the entity                     |
+| `name`        | string  | unset    | Prototype name, used together with `position` |
+| `position`    | object  | unset    | Position, used together with `name`           |
+| `surface`     | string  | `nauvis` | Surface of the entity                         |
+
+Returns `tick`, `entity` (a basic entity record), `transport`, `fluids` and `underground`. See [Flow Records](mod-api.md#flow-records).
+
+- Every selector that is given must still match the entity. A unit number is never answered with a different entity that now stands at the same position.
+- The tool always sends `surface`, and the call fails when the entity is on another surface. Name the surface when the entity is not on Nauvis.
+
+Errors: `Flow target unit no longer matches`, `Flow target is on another surface`, `Flow target name no longer matches`, `Flow target position no longer matches`, and the errors of `inspect_entity`.
+
+## Engineer
+
+### `get_agent_status`
+
+Reads the engineer. Operation: `agent_status`.
+
+Takes no parameters.
+
+Returns `unit_number`, `surface`, `position`, `health`, `inventory` (the contents of the main inventory), `crafting_queue`, `action` and `last_action`.
+
+- `action` is the running action with `id`, `type` and `status`. It is absent when the engineer is idle.
+- `last_action` is the action that finished last, with `id`, `type`, `status` and `detail`.
+
+### `respawn_agent`
+
+Creates a new engineer when the current one is dead or missing. Operation: `respawn_agent`.
+
+Takes no parameters.
+
+Returns `respawned`, `unit_number`, `surface` and `position`. `respawned` is `false` when the engineer is alive, and then nothing changes.
+
+- The mod respawns a dead engineer by itself after 300 ticks. This tool skips the wait.
+- The new engineer appears near the spawn point of the `player` force with an empty inventory. The mod does not touch the corpse or its items.
+
+Errors: `Player force or spawn surface is unavailable`, `No free space for the AI character near spawn` or `Could not create AI character`, each followed by `; automatic retry in 60 game ticks`.
+
+### `move_to`
+
+Walks the engineer to a position along a path from the engine's pathfinder. Operation: `move_to`.
+
+| Parameter | Type   | Default  | Description                                   |
+| --------- | ------ | -------- | --------------------------------------------- |
+| `x`       | number | required | Goal x                                        |
+| `y`       | number | required | Goal y                                        |
+| `surface` | string | unset    | Must be the engineer's surface when set       |
+| `within`  | number | `0.5`    | Distance from the goal that counts as arrived |
+| `timeout` | number | `120`    | Seconds of game time before the action fails  |
+
+Returns `action_id` and `status` (`running`).
+
+- The engineer walks. It never teleports and never changes surface.
+- `get_action_status` reports a `progress` object for a move. See [Move Progress](mod-api.md#move-progress).
+- The action fails with the detail `No path`, `Pathfinder is busy` or `Action time elapsed`.
+
+Errors: `Movement cannot teleport between surfaces`, `Another action is running; inspect or cancel it first`, `goal is outside map bounds or not numeric`, `within must be positive and in map bounds`, `timeout must be a positive bounded number of seconds`.
+
+### `mine_entity`
+
+Mines a resource or picks up a structure by hand, at the engine's mining speed. Operation: `mine_entity`.
+
+| Parameter     | Type    | Default | Description                                                             |
+| ------------- | ------- | ------- | ----------------------------------------------------------------------- |
+| `unit_number` | integer | unset   | Unit number of the target                                               |
+| `name`        | string  | unset   | Prototype name, used together with `position`                           |
+| `position`    | object  | unset   | Position of the target                                                  |
+| `surface`     | string  | unset   | Surface for the lookup by position. Unset means the engineer's surface. |
+| `count`       | integer | `1`     | Items to gain before the action succeeds                                |
+| `timeout`     | number  | `120`   | Seconds of game time before the action fails                            |
+
+Returns `action_id` and `status` (`running`).
+
+- The target must be within reach, on the engineer's surface, and belong to the engineer's force or to `neutral`.
+- With `position` alone, an entity that is not a resource is chosen before a resource at the same spot.
+- The action succeeds when the main inventory holds `count` more items than at the start, or when the target is gone. It fails with the detail `Target moved out of reach` or `Action time elapsed`.
+
+Errors: `Target no longer exists`, `Target is on another surface`, `Target is outside interaction reach`, `Cannot mine another force's entity`, `Another action is running; inspect or cancel it first`.
+
+### `craft`
+
+Queues hand crafting with the engineer's own ingredients. Operation: `craft`.
+
+| Parameter | Type    | Default  | Description                                                       |
+| --------- | ------- | -------- | ----------------------------------------------------------------- |
+| `recipe`  | string  | required | Recipe name. The recipe must be enabled for the engineer's force. |
+| `count`   | integer | `1`      | Number of crafts                                                  |
+| `quality` | string  | unset    | Quality to craft                                                  |
+
+Returns `action_id` and `queued`, the number of crafts the engine accepted. `queued` is lower than `count` when the ingredients run short.
+
+- The action succeeds when the crafting queue is empty.
+- The tool has no `timeout`, so the action fails with the detail `Action time elapsed` after 120 seconds of game time. The crafts that are queued keep running. For a long job, watch `crafting_queue` in `get_agent_status`.
+- While the craft action runs, `cancel_action` empties the queue and returns the ingredients.
+
+Errors: `Recipe is unavailable`, `count must be a positive integer`, `Missing crafting ingredients`, `Another action is running`.
+
+### `shoot_at`
+
+Fires the engineer's weapon toward a position for a short time. Operation: `shoot_at`.
+
+| Parameter  | Type   | Default  | Description                                  |
+| ---------- | ------ | -------- | -------------------------------------------- |
+| `position` | object | required | Position to shoot at                         |
+| `seconds`  | number | `2`      | Duration in seconds of game time, at most 30 |
+
+Returns `action_id` and `status` (`running`).
+
+- On every tick the mod sets the engineer's shooting state to `shooting_enemies` at `position`. The engine fires the equipped weapon and uses real ammunition.
+- When the time is up the action ends as `succeeded` with the detail `Action time elapsed`.
+
+Errors: `Another action is running; inspect or cancel it first`.
+
+### `get_action_status`
+
+Reports how an action is going or how it ended. Operation: `action_status`.
+
+| Parameter   | Type   | Default | Description                                                                            |
+| ----------- | ------ | ------- | -------------------------------------------------------------------------------------- |
+| `action_id` | string | unset   | Action to look up. Unset means the running action, or else the one that finished last. |
+
+Returns `action_id`, `type`, `status`, `detail`, `started_tick`, `finished_tick` and, for a move, `progress`. See [Actions](mod-api.md#actions).
+
+- `status` is `running`, `succeeded`, `failed` or `cancelled`.
+- The mod remembers the running action and the one that finished last. Any other ID returns only `status` with the value `unknown`.
+
+### `cancel_action`
+
+Stops whatever the engineer is doing. Operation: `cancel_action`.
+
+Takes no parameters.
+
+Returns `status` (`cancelled`).
+
+- Walking, mining and shooting stop at once. A craft action also has its whole crafting queue cancelled, which returns the ingredients.
+- Calling it with no action running changes nothing.
+
+## Building and Items
+
+### `preflight_action`
+
+Checks whether a placement or a pickup would work right now, without moving the engineer or spending anything. Operation: `preflight_action`.
+
+| Parameter          | Type              | Default  | Description                                                                          |
+| ------------------ | ----------------- | -------- | ------------------------------------------------------------------------------------ |
+| `kind`             | string            | required | `place` or `pickup`                                                                  |
+| `item`             | string            | required | Item to place or to take                                                             |
+| `position`         | object            | unset    | For `place`, where to build. For `pickup`, the position of the source entity.        |
+| `direction`        | integer           | `0`      | For `place`, the direction of the entity, 0 to 15                                    |
+| `underground_type` | string            | unset    | For `place`, `input` or `output` for an underground belt                             |
+| `quality`          | string            | `normal` | Quality of the item                                                                  |
+| `count`            | integer           | `1`      | For `pickup`, the number of items wanted                                             |
+| `inventory`        | string or integer | unset    | For `pickup`, the source inventory. Unset means the main inventory of the entity.    |
+| `unit_number`      | integer           | unset    | For `pickup`, the source entity                                                      |
+| `name`             | string            | unset    | For `pickup`, the prototype name of the source entity, used together with `position` |
+| `surface`          | string            | unset    | Surface the caller expects the engineer to be on                                     |
+| `stand_position`   | object            | unset    | A spot to evaluate as a place to stand                                               |
+
+Returns `can_now`, `reason`, `tick`, `surface`, `checks` and `candidate`. A pickup adds `transferable`, `partial` and `capacity_is_estimate`. See [Preflight Results](mod-api.md#preflight-results).
+
+- `can_now` is `true` only when `reason` is `ok`.
+- A pickup needs `unit_number`, or `name` together with `position`.
+- `candidate` is present when `stand_position` is given. It says whether the engineer could stand there and whether the target would be in reach from there. No path is checked.
+
+Errors: `Invalid count`, `Invalid unit_number`, `unit_number or name/position is required`, and the validation errors of `place_entity`.
+
+### `place_entity`
+
+Builds one entity from an item in the engineer's inventory. Operation: `place_entity`.
+
+| Parameter          | Type    | Default  | Description                                                              |
+| ------------------ | ------- | -------- | ------------------------------------------------------------------------ |
+| `item`             | string  | required | Item to place. The entity that is built is the place result of the item. |
+| `position`         | object  | required | Where to build                                                           |
+| `direction`        | integer | `0`      | Direction of the entity, 0 to 15                                         |
+| `quality`          | string  | `normal` | Quality of the item and of the entity                                    |
+| `underground_type` | string  | unset    | `input` or `output` for an underground belt                              |
+
+Returns `unit_number`, `name`, `position` and `quality` of the new entity.
+
+- Any item with a place result works. The engine decides whether the spot is free.
+- One item leaves the inventory. It comes back when the engine refuses the placement.
+- The position must be within build reach and no action may be running.
+- Tiles, wires and whole layouts go through [construction plans](#construction-plans).
+
+Errors: `Unknown item prototype`, `Item does not place an entity; use native blueprints for tiles`, `position is outside map bounds or not numeric`, `Invalid direction`, `Another action is running`, `Item is missing from the AI inventory`, `Placement is blocked`, `Position is outside building reach`, `Placement failed; item returned`.
+
+### `transfer_items`
+
+Moves items between the engineer's main inventory and an entity within reach. Operation: `transfer_items`.
+
+| Parameter     | Type              | Default  | Description                                                                                             |
+| ------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `item`        | string            | required | Item name                                                                                               |
+| `count`       | integer           | required | Number of items, a positive integer                                                                     |
+| `direction`   | string            | required | `to_entity` or `from_entity`                                                                            |
+| `unit_number` | integer           | unset    | Target entity                                                                                           |
+| `name`        | string            | unset    | Prototype name of the target                                                                            |
+| `position`    | object            | unset    | Position of the target                                                                                  |
+| `surface`     | string            | unset    | Surface the caller expects the engineer to be on                                                        |
+| `inventory`   | string or integer | unset    | Inventory of the entity: a numeric index or a `defines.inventory` name. Unset means its main inventory. |
+| `quality`     | string            | `normal` | Quality of the items                                                                                    |
+
+Returns `transferred`, `source_count` and `destination_count`. The two counts say how many of that item each side holds after the transfer.
+
+- Give `unit_number`, or `position` with an optional `name`. With a unit number, `name` and `position` must match that entity when they are given.
+- Fewer items move when the source runs out or the destination fills up. Items that do not fit go back to the source.
+- `inspect_entity` lists the inventories of an entity with their indexes and names.
+
+Errors: `Another action is running`, `Target no longer exists`, `Target is on another surface`, `Target is outside interaction reach`, `No main inventory`, `Unknown inventory index`, `This entity has no such inventory`, `Invalid count`, `Invalid unit_number`, `unit_number or name/position is required`.
+
+### `configure_entity`
+
+Changes the settings of an entity within reach that belongs to the engineer's force. Operation: `configure_entity`.
+
+| Parameter            | Type    | Default | Description                                                             |
+| -------------------- | ------- | ------- | ----------------------------------------------------------------------- |
+| `unit_number`        | integer | unset   | Target entity                                                           |
+| `name`               | string  | unset   | Prototype name, used together with `position`                           |
+| `position`           | object  | unset   | Position of the target                                                  |
+| `surface`            | string  | unset   | Surface for the lookup by position. Unset means the engineer's surface. |
+| `recipe`             | string  | unset   | Recipe to set on a crafting machine                                     |
+| `rotate`             | boolean | `false` | Rotate the entity one step                                              |
+| `direction`          | integer | unset   | Direction to set                                                        |
+| `station_name`       | string  | unset   | New name for a train stop                                               |
+| `control_parameters` | object  | unset   | Value to assign to the `parameters` of the entity's control behavior    |
+
+Returns `name`, `position` and `direction` of the entity after the changes.
+
+- Every setting is optional. The ones that are given apply in the order of the table.
+
+Errors: `Target no longer exists`, `Target is on another surface`, `Target is outside interaction reach`, `Cannot configure another force's entity`, `Target is not a station`, `Entity has no control behavior`.
+
+## Prototypes, Recipes and Research
+
+### `list_prototypes`
+
+Lists the prototypes the game has loaded, from the base game and from every mod. Operation: `prototypes`.
+
+| Parameter | Type    | Default  | Description                                        |
+| --------- | ------- | -------- | -------------------------------------------------- |
+| `kind`    | string  | `entity` | `entity`, `item`, `recipe`, `technology` or `tile` |
+| `query`   | string  | unset    | Case-sensitive substring of the prototype name     |
+| `offset`  | integer | `0`      | Prototypes to skip                                 |
+| `limit`   | integer | `100`    | Page size, at most 1000                            |
+
+Returns `prototypes`, `total` and `next_offset`. Each prototype has `name`, and `type` and `collision_box` where the kind has them. The list is sorted by name.
+
+### `list_recipes`
+
+Lists the recipes of the engineer's force with what they need and what they make. Operation: `recipes`.
+
+| Parameter        | Type    | Default | Description                                        |
+| ---------------- | ------- | ------- | -------------------------------------------------- |
+| `query`          | string  | unset   | Case-sensitive substring of the recipe name        |
+| `include_locked` | boolean | `false` | Include recipes that are not enabled for the force |
+| `offset`         | integer | `0`     | Recipes to skip                                    |
+| `limit`          | integer | `50`    | Page size, at most 500                             |
+
+Returns `recipes`, `total` and `next_offset`. Each recipe has `name`, `enabled`, `categories`, `energy`, `ingredients` and `products`. The list is sorted by name.
+
+### `research`
+
+Reads the research state of a force and can queue a technology. Operation: `research`.
+
+| Parameter | Type   | Default  | Description                             |
+| --------- | ------ | -------- | --------------------------------------- |
+| `start`   | string | unset    | Technology to add to the research queue |
+| `force`   | string | `player` | Force to read and to change             |
+
+Returns `current` (the technology being researched), `progress` (from 0 to 1) and `available` (the sorted names of the technologies that are enabled, not researched and have every prerequisite researched).
+
+Errors: `Research could not be queued`.
+
+## Trains
+
+### `trains`
+
+Lists the trains of the `player` force and can change one of them. Operation: `trains`.
+
+| Parameter       | Type    | Default | Description                                       |
+| --------------- | ------- | ------- | ------------------------------------------------- |
+| `train_id`      | integer | unset   | Only this train. Required for any change.         |
+| `surface`       | string  | unset   | Only trains on this surface                       |
+| `manual_mode`   | boolean | unset   | Switch the train to manual or to automatic mode   |
+| `schedule`      | object  | unset   | New schedule in Factorio's `TrainSchedule` format |
+| `go_to_station` | integer | unset   | Index of the schedule record to head for          |
+
+Returns `trains`. Each train has `id`, `state` (the engine's numeric train state), `manual_mode`, `speed`, `schedule`, `group`, `station` (the name of the stop the train is at) and `carriages` (basic [entity records](mod-api.md#entity-records)).
+
+- Changes apply in the order `manual_mode`, `schedule`, `go_to_station`.
+- The tool does not act through the engineer. It works on any train of the force.
+
+Errors: `An explicit train_id is required when modifying a train`.
+
+## Blueprints
+
+### `blueprint_catalog`
+
+Lists the blueprints and blueprint books the mod can reach. Operation: `blueprint_catalog`.
+
+| Parameter   | Type    | Default | Description                                                                    |
+| ----------- | ------- | ------- | ------------------------------------------------------------------------------ |
+| `ref`       | string  | unset   | List this record and everything inside it, instead of every source             |
+| `query`     | string  | unset   | Case-insensitive substring of the label. A query always searches inside books. |
+| `recursive` | boolean | `false` | Also list the contents of books                                                |
+| `offset`    | integer | `0`     | Entries to skip                                                                |
+| `limit`     | integer | `100`   | Page size, at most 1000                                                        |
+
+Returns `blueprints`, `total` and `next_offset`. Each entry has `ref`, `label` and `kind` (`blueprint` or `book`). A blueprint also has `entity_count`, `cost` and `snap_to_grid`.
+
+- Without `ref` the catalog covers the game blueprint library, the library and the main inventory of every player, and the blueprints stored by the mod.
+- Entries are sorted by `ref` as text.
+- The catalog only reads. It never changes a library record.
+
+Errors: `Blueprint reference no longer exists`, `Reference is not a book`, `Player no longer exists`.
+
+### `capture_blueprint`
+
+Makes a blueprint of what stands in an area and stores it in the mod. Operation: `blueprint_capture`.
+
+| Parameter        | Type    | Default           | Description                                     |
+| ---------------- | ------- | ----------------- | ----------------------------------------------- |
+| `surface`        | string  | required          | Surface to capture from                         |
+| `area`           | object  | required          | Box to capture                                  |
+| `label`          | string  | `Captured layout` | Label of the new blueprint                      |
+| `include_tiles`  | boolean | `false`           | Sets the engine's `always_include_tiles` option |
+| `include_trains` | boolean | `false`           | Include trains                                  |
+
+Returns the catalog entry of the new blueprint (`ref`, `label`, `kind`, `entity_count`, `cost`, `snap_to_grid`) and `captured_entities`.
+
+- Entities of the `player` force are captured with their modules and station names.
+- The new blueprint gets a `stored/<slot>` reference.
+
+Errors: `Unknown surface`.
+
+### `import_blueprint`
+
+Stores a blueprint string in the mod. Operation: `blueprint_import`.
+
+| Parameter | Type   | Default  | Description                                           |
+| --------- | ------ | -------- | ----------------------------------------------------- |
+| `data`    | string | required | Exchange string of a blueprint or of a blueprint book |
+
+Returns the catalog entry of the stored record, with a `stored/<slot>` reference.
+
+Errors: `Invalid blueprint string`.
+
+### `export_blueprint`
+
+Returns the exchange string of a blueprint or of a book. Operation: `blueprint_export`.
+
+| Parameter | Type   | Default  | Description         |
+| --------- | ------ | -------- | ------------------- |
+| `ref`     | string | required | Blueprint reference |
+
+Returns `data`, the exchange string.
+
+Errors: `Blueprint reference no longer exists`, `Reference is not a book`, `Player no longer exists`.
+
+### `inspect_blueprint`
+
+Summarises a blueprint. Operation: `blueprint_inspect`.
+
+| Parameter          | Type    | Default  | Description                              |
+| ------------------ | ------- | -------- | ---------------------------------------- |
+| `ref`              | string  | required | Blueprint reference                      |
+| `include_entities` | boolean | `false`  | Add the full lists of entities and tiles |
+
+Returns the catalog entry and adds `counts` (the number of entities per prototype name), `stations` (the name, position and direction of each train stop) and `bounds` (the footprint relative to the origin of the blueprint). With `include_entities` it also returns `entities` and `tiles` in the engine's blueprint format. A book returns only its catalog entry.
+
+Errors: `Blueprint is empty`, and the reference errors of `export_blueprint`.
+
+### `find_sites`
+
+Scans an area for spots where the footprint of a blueprint is free. Operation: `find_sites`.
+
+| Parameter         | Type    | Default  | Description                                   |
+| ----------------- | ------- | -------- | --------------------------------------------- |
+| `ref`             | string  | required | Reference of a blueprint, not of a book       |
+| `surface`         | string  | required | Surface to scan                               |
+| `area`            | object  | required | Area to scan                                  |
+| `direction`       | integer | `0`      | Direction of the blueprint: 0, 4, 8 or 12     |
+| `step`            | integer | `32`     | Grid spacing in tiles, at least 1             |
+| `allow_resources` | boolean | `false`  | Accept footprints that cover resources        |
+| `offset`          | integer | `0`      | Grid points to skip                           |
+| `limit`           | integer | `200`    | Grid points to test in one call, at most 1000 |
+
+Returns `sites`, `scanned`, `total_grid_points`, `next_offset` and `note`. Each site has `position`, `bounds`, and the counts `trees` and `resources` inside the footprint.
+
+- A grid point qualifies when its footprint holds no entity of the `player` force, no water tile and no cliff, and no resource unless `allow_resources` is set.
+- `offset` and `limit` count grid points, not sites. Follow `next_offset` to cover the whole area.
+- The scan only screens terrain. It does not check rail connections, grid alignment or power.
+
+Errors: `Invalid search grid`, `Blueprint direction must be 0, 4, 8 or 12`, `Blueprint is empty`, `Unknown surface`.
+
+## Construction Plans
+
+A plan is an ordered list of blueprints with positions. It is created, previewed and then applied as ghosts, which the factory's own construction robots build.
+
+### `create_plan`
+
+Freezes a list of blueprint placements as a plan. Nothing is built. Operation: `plan_create`.
+
+| Parameter    | Type            | Default             | Description                |
+| ------------ | --------------- | ------------------- | -------------------------- |
+| `surface`    | string          | required            | Surface the plan is for    |
+| `components` | list of objects | required            | Placements, in build order |
+| `label`      | string          | `Construction plan` | Label of the plan          |
+
+Each component has `ref` (a blueprint, not a book), `position`, `direction` (0, 4, 8 or 12, with 0 as the default) and an optional `label`.
+
+Returns the [plan record](mod-api.md#plan-records) with its `id`.
+
+- Every component blueprint is copied into the blueprints stored by the mod. Later changes to the original do not affect the plan.
+- The plan belongs to the `player` force and starts with the status `draft`.
+
+Errors: `Plan components are required`, `A blueprint reference is required`, `A plan component must reference a blueprint, not a book`, `Component position is required`, `Blueprint direction must be 0, 4, 8 or 12`, `Blueprint is empty`, `Unknown surface`, and the reference errors of `export_blueprint`.
+
+### `inspect_plan`
+
+Returns a stored plan. Operation: `plan_inspect`.
+
+| Parameter | Type   | Default  | Description                |
+| --------- | ------ | -------- | -------------------------- |
+| `plan_id` | string | required | Plan ID from `create_plan` |
+
+Returns the [plan record](mod-api.md#plan-records). After `apply_plan` its status is `applied` and it has `applied_tick` and `created_ghosts`.
+
+Errors: `Unknown plan`.
+
+### `preview_plan`
+
+Draws the footprint of every component of a plan in the game for a while. Operation: `plan_preview`.
+
+| Parameter | Type    | Default  | Description                                         |
+| --------- | ------- | -------- | --------------------------------------------------- |
+| `plan_id` | string  | required | Plan ID                                             |
+| `seconds` | integer | `60`     | How long the overlay stays, in seconds of game time |
+
+Returns `plan_id`, `status` (`preview`), `created_ghosts` (0) and `note`.
+
+- The overlay is a rectangle and a label for each component, visible to the force of the plan. It creates no ghosts and no entities.
+
+Errors: `Unknown plan`.
+
+### `apply_plan`
+
+Places every component of a plan as ghosts. Operation: `plan_apply`.
+
+| Parameter | Type   | Default  | Description      |
+| --------- | ------ | -------- | ---------------- |
+| `plan_id` | string | required | Plan ID          |
+| `mode`    | string | required | Must be `ghosts` |
+
+Returns `plan_id`, `status`, `created_ghosts` and `note`. `status` is `applied`, or `already_applied` when the plan was applied before.
+
+- Construction robots build the ghosts with real materials, as they do for any blueprint.
+- Blueprints are placed in the normal build mode, which marks nothing for deconstruction.
+- When a component creates no ghosts, the ghosts created so far are removed and the call fails.
+
+Errors: `Unknown plan`, `A component created no ghosts; placement may be blocked or already built`.
+
+## Camera
+
+### `request_camera_shot`
+
+Asks the game client of a volunteering player to save a screenshot centred on the engineer. Operation: `camera_shot`.
+
+| Parameter          | Type    | Default | Description                                                                             |
+| ------------------ | ------- | ------- | --------------------------------------------------------------------------------------- |
+| `preset`           | string  | unset   | `detail`, `work`, `overview` or `survey`                                                |
+| `resolution`       | string  | unset   | `WIDTHxHEIGHT`, from `320x180` to `1920x1080`                                           |
+| `show_entity_info` | boolean | unset   | Show the Alt-mode icons. Unset means on for `detail` and `work` and off for the others. |
+
+Returns `status` and `tick`. `status` is `queued`, `invalid`, `no-viewer`, `cooldown` or `not-visible`. See [Remote Shots](mod-api.md#remote-shots).
+
+- A player must first click _Allow remote shots_ in the [camera panel](mod-api.md#camera-panel). Without a volunteer the status is `no-viewer`.
+- The game client of that player writes the PNG to `script-output/rivet-camera/latest.png` in its user data directory and replaces the previous shot. The tool does not return the image.
+- With `preset` and `resolution` both unset, the shot uses the preset and the size saved in the volunteer's panel.
+- The mod accepts one remote shot every 300 ticks.
+
+## Lua
+
+### `execute_lua`
+
+Runs Lua in the game with full scripting access. It does not use the operations of the mod.
+
+| Parameter | Type   | Default  | Description |
+| --------- | ------ | -------- | ----------- |
+| `code`    | string | required | Lua source  |
+
+Returns the raw text that the command prints, without an envelope.
+
+- The code runs through `/silent-command`. Print with `rcon.print(helpers.table_to_json(value))` to return data.
+- The [remote interface](mod-api.md#remote-interface) gives the code access to the engineer and to every operation.
+- Factorio disables achievements for a save once a Lua command runs in it.
+- The call is not retried. The tool returns whatever Factorio prints and does not inspect it, so a Lua error is not reported as a tool error.
+
+```lua
+local engineer = remote.call("factorio_mcp", "get_agent")
+rcon.print(helpers.table_to_json({surface = engineer.surface.name, position = engineer.position}))
+```

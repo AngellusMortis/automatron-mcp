@@ -1,0 +1,38 @@
+# Credits
+
+Automatron MCP is built from two upstream projects. Both are MIT licensed. The license text is in [LICENSE.md](LICENSE.md), and each part carries its own copy as `mcp/LICENSE` and `mod/factorio_mcp/LICENSE`.
+
+## Factorio LLM Use
+
+The original project by Tsyklop: the mod, the request protocol, the independent engineer and the MCP server.
+
+| Item       | Value                                          |
+| ---------- | ---------------------------------------------- |
+| Author     | Tsyklop                                        |
+| Source     | https://github.com/Tsyklop/factorio-llm-use    |
+| Mod Portal | https://mods.factorio.com/mod/factorio_llm_use |
+| License    | MIT, Copyright (c) 2026 Tsyklop                |
+
+## Factorio MCP
+
+A fork of Factorio LLM Use 0.1.1 by Eisai, published on the Factorio Mod Portal. Its changelog lists what it adds: the engineer camera with consented screenshots, belt and fluid inspection, placement and pickup previews, walking progress, inventory aliases, and the `factorio_mcp` names for the command and the remote interface.
+
+| Item       | Value                                      |
+| ---------- | ------------------------------------------ |
+| Author     | Eisai (Mod Portal user `eisaiii`)          |
+| Mod Portal | https://mods.factorio.com/mod/factorio_mcp |
+| License    | MIT                                        |
+
+## Contributors Credited Upstream
+
+- Antaguana: the fix that recovers the engineer after death. The 0.1.2 changelog entry credits it to https://github.com/Antaguana/factorio-llm-use, a fork of Factorio LLM Use.
+
+## Origin of Each Part
+
+| Path                                | Origin                                                                                                                                                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mod/factorio_mcp/`                 | Factorio MCP 0.1.5 as published on the Mod Portal: `factorio_mcp_0.1.5.zip`, SHA-1 `1b8093db2541c840dd3481ac67c7644c515360bc`                                                                                          |
+| `mcp/src/factorio_llm_use/`         | The MCP server of Factorio LLM Use at commit `7a02d81af4fd354f4bf577f76703b4d3dbbecb0a`, plus the four tools of the fork in `server.py`: `inspect_flow`, `respawn_agent`, `preflight_action` and `request_camera_shot` |
+| `mcp/pyproject.toml`, `mcp/uv.lock` | Factorio LLM Use at the same commit, unchanged                                                                                                                                                                         |
+
+Both parts are snapshots of published artifacts and carry no upstream git history.
