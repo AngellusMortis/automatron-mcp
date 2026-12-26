@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# build the mcp package, the mod zip, and/or the container image
+# build the mcp package, the mod zip, the docs site, and/or the container image
 # usage: build [TARGET] [ARGS...]
-# TARGET: "" or all (package + mod + image), mcp, mod, or container
+# TARGET: "" or all (package + mod + image), mcp, mod, docs, or container
 # extra args pass through to the build being run
 set -o errexit
 set -o pipefail
@@ -12,7 +12,7 @@ PARSED_ARGS=()
 
 function usage() {
     echo "Usage: build [TARGET] [ARGS...]"
-    echo "TARGET: \"\" or all (package + mod + image), mcp, mod, or container"
+    echo "TARGET: \"\" or all (package + mod + image), mcp, mod, docs, or container"
     echo "Extra args pass through to the build being run (e.g. build mcp --sdist-only)"
 }
 
@@ -52,11 +52,15 @@ function main() {
         mod)
             .bin/build-mod
             ;;
+        docs)
+            uvx --python 3.15 --from zensical --with mkdocstrings \
+                --with mkdocstrings-python zensical build --clean "${build_args[@]}"
+            ;;
         container)
             docker build --progress=plain --target prod -f mcp/Dockerfile -t ghcr.io/angellusmortis/automatron-mcp:local . "${build_args[@]}"
             ;;
         *)
-            echo "unknown build target '${target}' (expected 'mcp', 'mod', 'container' or 'all')" >&2
+            echo "unknown build target '${target}' (expected 'mcp', 'mod', 'docs', 'container' or 'all')" >&2
             exit 1
             ;;
     esac

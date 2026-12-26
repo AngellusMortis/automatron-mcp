@@ -36,13 +36,17 @@ just build         # package + mod zip + container image
 just build mcp     # Python package only (mcp/dist/)
 just build mod     # mod zip only (mod/dist/)
 just build container  # ghcr.io/angellusmortis/automatron-mcp:local only
+just build docs     # production docs site only (site/)
+just docs           # serve the docs site with live reload
+just lint docs      # build the docs site and check its internal links
 just server        # run the MCP server (extra args pass through)
 just lock          # uv lock --project mcp
 just diagrams      # re-render docs/diagrams/*.mmd to PNG
 ```
 
-`just build` / `just build all` build all three; `just build mcp`, `just build mod`
-and `just build container` build one. `just build` needs a Docker daemon; the
+`just build` / `just build all` build the package, the mod and the image (not
+the docs site); `just build mcp`, `just build mod`, `just build docs` and
+`just build container` build one. `just build` needs a Docker daemon; the
 container build is only validated in CI. Complex inline bash (control
 structures) lives in `.bin/` scripts called by the justfile; CI-only
 scripts live in `.github/scripts/`. `CONTRIBUTING.md` is the human-facing

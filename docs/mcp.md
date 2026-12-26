@@ -56,7 +56,7 @@ uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
 The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`.
 The console script and the `-m` form both run `automatron_mcp.__main__:main`; the tool
 definitions live in `server.py` and the bridge in `bridge.py`. The full setup, with
-Factorio and the mod, is in the [README](../README.md#setup).
+Factorio and the mod, is in [Home](index.md).
 
 The server starts without contacting Factorio. Calls fail until the game is reachable
 and succeed once it is.
@@ -170,5 +170,5 @@ none:
 
 ## Development
 
-Set up, recipes and CI live in [CONTRIBUTING.md](../CONTRIBUTING.md). The repository
+Set up, recipes and CI live in [Contributing](contributing.md). The repository
 currently has no tests.

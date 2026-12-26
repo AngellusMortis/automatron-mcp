@@ -17,22 +17,27 @@ install:
     .bin/lua-bundle
 
 # Lint the mcp package (`.bin/lint`). `just lint` / `just lint all` runs
-# ruff, ty, rumdl, shellcheck, yamllint and actionlint; `just lint ruff`
-# runs only ruff, `just lint ty` only ty, `just lint rumdl` only rumdl,
-# `just lint shell` only shellcheck, `just lint yaml` only yamllint and
-# `just lint actions` only actionlint. `just lint --check` (or
-# `just lint <target> --check`) reports problems without modifying
-# anything; `--ci` uses the GitHub output format (used by CI). Run
-# `just install` first: --no-sync keeps the synced environment intact.
+# ruff, ty, rumdl, shellcheck, yamllint, actionlint and emmylua_check;
+# `just lint ruff` runs only ruff, `just lint ty` only ty,
+# `just lint rumdl` only rumdl, `just lint shell` only shellcheck,
+# `just lint yaml` only yamllint, `just lint actions` only actionlint,
+# `just lint lua` only emmylua_check, and `just lint docs` builds the
+# docs site (zensical --strict) and checks its internal links.
+# `just lint --check` (or `just lint <target> --check`) reports problems
+# without modifying anything; `--ci` uses the GitHub output format (used
+# by CI). Run `just install` first: --no-sync keeps the synced environment
+# intact.
 lint *ARGS:
     .bin/lint {{ ARGS }}
 
 # Build everything (`.bin/build`): sdist + wheel into mcp/dist/, the mod
 # zip into mod/dist/, then the container image. `just build mcp` builds just
-# the Python package, `just build mod` just the mod zip, and
-# `just build container` just the container image (the `prod` target).
-# Extra args pass through to the build being run (e.g. `just build mcp
-# --sdist-only`).
+# the Python package, `just build mod` just the mod zip, `just build docs`
+# just the production docs site (site/), and `just build container` just
+# the container image (the `prod` target). `just build` / `just build all`
+# build the package, the mod and the image (not the docs site, which CI
+# builds and publishes on its own). Extra args pass through to the build
+# being run (e.g. `just build mcp --sdist-only`).
 build *ARGS:
     .bin/build {{ ARGS }}
 
@@ -59,6 +64,13 @@ diagrams:
 # fmtk-cli.js. Extra args pass through: `just fmtk docs --help`
 fmtk *ARGS:
     .bin/fmtk {{ ARGS }}
+
+# Serve the docs site with live reload (extra args pass through:
+# `just docs --port 8000`). zensical and mkdocstrings run in an isolated
+# uvx environment on Python 3.15; mkdocstrings reads the sources from
+# mcp/src (paths option), not a wheel.
+docs *ARGS:
+    uvx --python 3.15 --from zensical --with mkdocstrings --with mkdocstrings-python zensical serve {{ ARGS }}
 
 # Generate the EmmyLua Factorio library bundle (mod/emmylua/) from the
 # online Factorio Lua API (lua-api.factorio.com) if it is missing or stale.

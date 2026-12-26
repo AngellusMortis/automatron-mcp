@@ -2,7 +2,8 @@
 # lint the mcp package and the mod
 # usage: lint [TARGET] [--check] [--ci]
 # TARGET: "" or all (ruff, ty, rumdl, shellcheck, yamllint, actionlint,
-# luacheck), ruff, ty, rumdl, shell, yaml, actions, or lua
+# luacheck), ruff, ty, rumdl, shell, yaml, actions, lua, or docs
+# docs builds the site (zensical --strict) and checks its internal links
 # --check reports without modifying anything; --ci uses the GitHub output
 # format (used by CI)
 # run `just install` first: --no-sync keeps the synced environment intact
@@ -17,7 +18,7 @@ CI="false"
 
 function usage() {
     echo "Usage: lint [TARGET] [--check] [--ci]"
-    echo "TARGET: \"\" or all, ruff, ty, rumdl, shell, yaml, actions, or lua"
+    echo "TARGET: \"\" or all, ruff, ty, rumdl, shell, yaml, actions, lua, or docs"
     echo "--check reports without modifying anything; --ci uses the GitHub output format"
 }
 
@@ -96,6 +97,14 @@ function run_actions() {
     actionlint -color
 }
 
+function run_docs() {
+    # the site build is strict, so a broken link in a page fails here
+    # before the link checker runs
+    uvx --python 3.15 --from zensical --with mkdocstrings \
+        --with mkdocstrings-python zensical build --clean --strict
+    uv run --script .bin/check-site-links
+}
+
 function run_lua() {
     # EmmyLua (`.luarc.json` at the repo root) covers types, globals, unused
     # variables and redefined locals; `awk` covers the 120-character line
@@ -143,8 +152,11 @@ function main() {
         lua)
             run_lua
             ;;
+        docs)
+            run_docs
+            ;;
         *)
-            echo "unknown lint target '${target}' (expected 'ruff', 'ty', 'rumdl', 'shell', 'yaml', 'actions', 'lua' or 'all')" >&2
+            echo "unknown lint target '${target}' (expected 'ruff', 'ty', 'rumdl', 'shell', 'yaml', 'actions', 'lua', 'docs' or 'all')" >&2
             exit 1
             ;;
     esac

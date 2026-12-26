@@ -1,7 +1,8 @@
 # Credits
 
 Automatron MCP is built from two upstream projects (Factorio LLM Use and Factorio MCP).
-Both are MIT licensed. The license text is in [LICENSE.md](LICENSE.md).
+Both are MIT licensed. The license text is in
+[LICENSE.md](https://github.com/AngellusMortis/automatron-mcp/blob/master/LICENSE.md).
 
 ## Factorio LLM Use
 

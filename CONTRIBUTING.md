@@ -27,25 +27,28 @@ this recipe synced it. Run `just install` again after pulling a dependency chang
 
 Run everything from the repository root. `just --list` prints every recipe.
 
-| Recipe                   | Does                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
-| `just install`           | Syncs `mcp/.venv` with the project and all dependency groups                                |
-| `just lint`              | Lints and formats everything: ruff, ty, rumdl, shellcheck, yamllint, actionlint and EmmyLua |
-| `just lint --check`      | Runs the same checks without modifying a file                                               |
-| `just lint ruff`         | Ruff only (check with `--fix`, then format)                                                 |
-| `just lint ty`           | Ty only                                                                                     |
-| `just lint rumdl`        | Markdown only (rumdl)                                                                       |
-| `just lint shell`        | Shellcheck only                                                                             |
-| `just lint yaml`         | Yamllint only                                                                               |
-| `just lint actions`      | Actionlint only                                                                             |
-| `just lint lua`          | Luacheck only                                                                               |
-| `just build`             | Builds the Python package, the mod zip and the container image                              |
-| `just build mcp`         | Builds just the Python package into `mcp/dist/`                                             |
-| `just build mod`         | Builds just the mod zip into `mod/dist/`                                                    |
-| `just build container`   | Builds just the container image                                                             |
-| `just server`            | Runs the MCP server from the checkout, with any options you add                             |
-| `just lock`              | Recreates `mcp/uv.lock`; pass `--upgrade` to bump versions                                  |
-| `just diagrams`          | Re-renders `docs/diagrams/*.mmd` to PNG                                                     |
+| Recipe                 | Does                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `just install`         | Syncs `mcp/.venv` with the project and all dependency groups                                |
+| `just lint`            | Lints and formats everything: ruff, ty, rumdl, shellcheck, yamllint, actionlint and EmmyLua |
+| `just lint --check`    | Runs the same checks without modifying a file                                               |
+| `just lint ruff`       | Ruff only (check with `--fix`, then format)                                                 |
+| `just lint ty`         | Ty only                                                                                     |
+| `just lint rumdl`      | Markdown only (rumdl)                                                                       |
+| `just lint shell`      | Shellcheck only                                                                             |
+| `just lint yaml`       | Yamllint only                                                                               |
+| `just lint actions`    | Actionlint only                                                                             |
+| `just lint lua`        | Luacheck only                                                                               |
+| `just lint docs`       | Builds the docs site (zensical `--strict`) and checks its internal links                    |
+| `just build`           | Builds the Python package, the mod zip and the container image                              |
+| `just build mcp`       | Builds just the Python package into `mcp/dist/`                                             |
+| `just build mod`       | Builds just the mod zip into `mod/dist/`                                                    |
+| `just build container` | Builds just the container image                                                             |
+| `just build docs`      | Builds just the production docs site into `site/`                                           |
+| `just docs`            | Serves the docs site with live reload                                                       |
+| `just server`          | Runs the MCP server from the checkout, with any options you add                             |
+| `just lock`            | Recreates `mcp/uv.lock`; pass `--upgrade` to bump versions                                  |
+| `just diagrams`        | Re-renders `docs/diagrams/*.mmd` to PNG                                                     |
 
 `just lint` with no target (or `just lint all`) runs every linter.
 `just lint <target> --check` reports problems without modifying anything, and `--ci`
@@ -103,8 +106,9 @@ A pull request needs:
 
 For maintainers. The mod release is automatic, and it is currently disabled.
 
-The [release workflow](.github/workflows/release.yml) runs
-[semantic-release](https://semantic-release.gitlab.io/) from `mod/src/`, where
+The
+[release workflow](https://github.com/AngellusMortis/automatron-mcp/blob/master/.github/workflows/release.yml)
+runs [semantic-release](https://semantic-release.gitlab.io/) from `mod/src/`, where
 `semantic-release-factorio` resolves `./info.json` and `./changelog.txt` from its
 working directory. It reads the conventional commit history since the last tag, bumps
 the version in `info.json`, rewrites `changelog.txt`, tags the release and publishes the
