@@ -36,7 +36,29 @@ jobs:
           npm install semantic-release@^24
 
       - name: 🚀 Run semantic-release
+        id: release
         working-directory: ${{ inputs.container }}
-        run: npx semantic-release
+        run: |
+          tag="$(npx semantic-release | grep -oE 'Created tag [^ ]+' | cut -d' ' -f3)"
+          if [[ -n "${tag}" ]]; then
+            echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # semantic-release pushes the tag with GITHUB_TOKEN, which does not
+      # trigger workflows, so dispatch the container build explicitly.
+      - name: 📦 Build Container
+        if: ${{ steps.release.outputs.tag != '' }}
+        uses: actions/github-script@v9.1.0
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'container.yml',
+              ref: 'master',
+              inputs: { ref: process.env.RELEASE_TAG },
+            });
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}

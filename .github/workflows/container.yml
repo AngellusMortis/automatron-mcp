@@ -11,6 +11,14 @@ name: 📦 Container Image
     tags:
       # monorepo tagging: only mcp-v<version> pushes the MCP container
       - "mcp-v*"
+  # semantic-release pushes the tag with GITHUB_TOKEN, which does not
+  # trigger workflows, so the release workflow dispatches this instead.
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag to build and push (e.g. mcp-v0.1.0)
+        type: string
+        required: true
   pull_request:
     branches: [master]
     paths:
@@ -35,11 +43,15 @@ jobs:
       - name: ⬇️ Checkout Repo
         uses: actions/checkout@v7.0.1
         with:
+          # a dispatch carries the tag as input, not as GITHUB_REF
+          ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0  # full history so hatch-vcs can resolve the version from tags
 
       - name: 🏷️ Compute Image Tag
         id: version
         shell: bash
+        env:
+          GITHUB_REF: ${{ inputs.ref && format('refs/tags/{0}', inputs.ref) || github.ref }}
         run: .github/scripts/compute-version
 
       - name: 🛠️ Setup Buildx
@@ -60,5 +72,5 @@ jobs:
           context: .
           file: mcp/Dockerfile
           target: ${{ matrix.target }}
-          push: ${{ matrix.target == 'prod' && startsWith(github.ref, 'refs/tags/') }}
+          push: ${{ matrix.target == 'prod' && (startsWith(github.ref, 'refs/tags/') || inputs.ref != '') }}
           tags: ghcr.io/angellusmortis/automatron-mcp:${{ steps.version.outputs.version }}
