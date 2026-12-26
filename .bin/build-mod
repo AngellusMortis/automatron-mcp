@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# build the mod zip into mod/dist/, mirroring semantic-release-factorio's
+# `publish` step: git archive HEAD from mod/src/ with the
+# automatron_mcp/ prefix and --worktree-attributes
+set -o errexit
+set -o pipefail
+set -o nounset
+
+REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+INFO_JSON="mod/src/info.json"
+
+function usage() {
+    echo "Usage: build-mod"
+}
+
+function parse_args() {
+    local arg
+    for arg in "$@"; do
+        case "${arg}" in
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            *)
+                echo "unknown argument '${arg}'" >&2
+                exit 1
+                ;;
+        esac
+    done
+}
+
+function main() {
+    parse_args "$@"
+    cd "${REPO_ROOT}"
+    local version
+    version="$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['version'])" "${INFO_JSON}")"
+    mkdir -p mod/dist
+    (cd mod/src && git archive --format zip --prefix automatron_mcp/ \
+        --worktree-attributes --output "../dist/automatron_mcp_${version}.zip" HEAD)
+    echo "built mod/dist/automatron_mcp_${version}.zip"
+}
+
+main "$@"

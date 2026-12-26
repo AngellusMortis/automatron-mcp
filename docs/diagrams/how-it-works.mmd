@@ -1,0 +1,7 @@
+flowchart LR
+    client["MCP client"]
+    server["MCP server<br/><i>mcp/</i>"]
+    factorio["Factorio<br/>with the mod<br/><i>mod/src/</i>"]
+
+    client <-->|stdio| server
+    server <-->|RCON on loopback| factorio

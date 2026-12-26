@@ -26,7 +26,9 @@ end
 
 local function children(record)
   if record.object_name == "LuaRecord" then return attempt(function() return record.contents end) end
-  if record.valid_for_read and record.is_blueprint_book then return record.get_inventory(defines.inventory.item_main) end
+  if record.valid_for_read and record.is_blueprint_book then
+    return record.get_inventory(defines.inventory.item_main)
+  end
 end
 
 local function resolve(s, ref)
@@ -34,16 +36,24 @@ local function resolve(s, ref)
   local parts = {}
   for value in ref:gmatch("[^/]+") do parts[#parts + 1] = value end
   local record, index
+  ---@diagnostic disable-next-line: undefined-field
   if parts[1] == "stored" then record, index = owned(s)[tonumber(parts[2])], 3
+  ---@diagnostic disable-next-line: undefined-field
   elseif parts[1] == "game" then record, index = game.blueprints[tonumber(parts[2])], 3
   elseif parts[1] == "player" then
+    ---@diagnostic disable-next-line: param-type-mismatch
     local player = assert(game.get_player(tonumber(parts[2])), "Player no longer exists")
+    ---@diagnostic disable-next-line: undefined-field, param-type-mismatch
     record, index = player.blueprints[tonumber(parts[3])], 4
   elseif parts[1] == "inventory" then
+    ---@diagnostic disable-next-line: param-type-mismatch
     local player = assert(game.get_player(tonumber(parts[2])), "Player no longer exists")
+    ---@diagnostic disable-next-line: undefined-field, param-type-mismatch, need-check-nil
     record, index = player.get_main_inventory()[tonumber(parts[3])], 4
   end
+  ---@diagnostic disable-next-line: unnecessary-assert
   assert(record and record.valid, "Blueprint reference no longer exists")
+  ---@diagnostic disable-next-line: undefined-field
   for i = index or 1, #parts do record = assert(children(record), "Reference is not a book")[tonumber(parts[i])] end
   assert(record and record.valid, "Blueprint reference no longer exists")
   return record
@@ -51,6 +61,7 @@ end
 
 local function metadata(record, ref)
   local book = children(record)
+  ---@type table<string, any>
   local result = {ref = ref, label = attempt(function() return record.label end), kind = book and "book" or "blueprint"}
   if not book then
     result.entity_count = attempt(function() return record.get_blueprint_entity_count() end)
@@ -88,7 +99,11 @@ M.operations.blueprint_catalog = function(s, p)
         visit(record, "player/" .. player.index .. "/" .. i, output, p.query, recursive)
       end
       local inv = player.get_main_inventory()
-      if inv then for i = 1, #inv do visit(inv[i], "inventory/" .. player.index .. "/" .. i, output, p.query, recursive) end end
+      if inv then
+        for i = 1, #inv do
+          visit(inv[i], "inventory/" .. player.index .. "/" .. i, output, p.query, recursive)
+        end
+      end
     end
     local inv = owned(s)
     for i = 1, #inv do visit(inv[i], "stored/" .. i, output, p.query, recursive) end
@@ -148,8 +163,10 @@ local function bounds(record, position, direction)
   for _, entity in pairs(record.get_blueprint_entities() or {}) do
     local proto = prototypes.entity[entity.name]
     local selection = proto and proto.selection_box
+    ---@diagnostic disable: param-type-mismatch, need-check-nil
     local dx = selection and math.max(math.abs(selection.left_top.x), math.abs(selection.right_bottom.x)) or 0.5
     local dy = selection and math.max(math.abs(selection.left_top.y), math.abs(selection.right_bottom.y)) or 0.5
+    ---@diagnostic enable: param-type-mismatch, need-check-nil
     if ((entity.direction or 0) + (direction or 0)) % 8 == 4 then dx, dy = dy, dx end
     include(entity.position, dx, dy)
   end
@@ -166,7 +183,13 @@ M.operations.blueprint_inspect = function(s, p)
   local counts, stations = {}, {}
   for _, entity in pairs(entities) do
     counts[entity.name] = (counts[entity.name] or 0) + 1
-    if entity.station then stations[#stations + 1] = {name = entity.station, position = entity.position, direction = entity.direction} end
+    if entity.station then
+      stations[#stations + 1] = {
+        name = entity.station,
+        position = entity.position,
+        direction = entity.direction,
+      }
+    end
   end
   result.counts, result.stations = counts, stations
   result.bounds = bounds(record, {x = 0, y = 0}, p.direction)
@@ -178,7 +201,8 @@ M.operations.find_sites = function(s, p)
   local record = resolve(s, p.ref)
   local surface = world.surface(s, p)
   local area = assert(p.area, "Search area is required")
-  local lt, rb = area.left_top or {x = area[1][1], y = area[1][2]}, area.right_bottom or {x = area[2][1], y = area[2][2]}
+  local lt, rb = area.left_top or {x = area[1][1], y = area[1][2]},
+    area.right_bottom or {x = area[2][1], y = area[2][2]}
   local step, offset = p.step or 32, p.offset or 0
   assert(step >= 1 and offset >= 0, "Invalid search grid")
   local result, scanned, index = {}, 0, 0
@@ -231,13 +255,14 @@ end
 
 M.operations.plan_preview = function(s, p)
   local plan = M.operations.plan_inspect(s, p)
+  local ttl = math.floor(60 * (p.seconds or 60))
   for _, component in ipairs(plan.components) do
     rendering.draw_rectangle{surface = plan.surface, left_top = component.bounds.left_top,
       right_bottom = component.bounds.right_bottom, color = {r = 0.2, g = 0.8, b = 1},
-      width = 3, time_to_live = 60 * (p.seconds or 60), forces = {plan.force}}
+      width = 3, time_to_live = ttl, forces = {plan.force}}
     rendering.draw_text{surface = plan.surface, target = component.bounds.left_top,
       text = component.label or component.ref, color = {r = 0.2, g = 0.8, b = 1},
-      scale = 1.5, time_to_live = 60 * (p.seconds or 60), forces = {plan.force}}
+      scale = 1.5, time_to_live = ttl, forces = {plan.force}}
   end
   return {plan_id = plan.id, status = "preview", created_ghosts = 0,
           note = "Visual overlay only. No buildings, ghosts or deconstruction orders were created."}

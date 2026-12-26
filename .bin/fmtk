@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# FMTK (justarandomgeek/vscode-factoriomod-debug) CLI: clone, build once,
+# then run dist/fmtk-cli.js
+# usage: fmtk <args...>
+set -o errexit
+set -o pipefail
+set -o nounset
+
+REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+CACHE="${REPO_ROOT}/.cache/fmtk"
+REPO_URL="https://github.com/justarandomgeek/vscode-factoriomod-debug.git"
+
+function usage() {
+    echo "Usage: fmtk <args...>"
+    echo "e.g. fmtk docs --online latest mod/emmylua"
+}
+
+function parse_args() {
+    if [[ $# -eq 1 && ( "${1}" == "-h" || "${1}" == "--help" ) ]]; then
+        usage
+        exit 0
+    fi
+}
+
+function ensure_fmtk() {
+    if [[ -x "${CACHE}/dist/fmtk-cli.js" ]]; then
+        return 0
+    fi
+    rm -rf "${CACHE}"
+    git clone --depth 1 --branch current "${REPO_URL}" "${CACHE}"
+    (cd "${CACHE}" && npm ci --no-audit --no-fund && npm run esbuild)
+}
+
+function main() {
+    parse_args "$@"
+    ensure_fmtk
+    exec node "${CACHE}/dist/fmtk-cli.js" "$@"
+}
+
+main "$@"

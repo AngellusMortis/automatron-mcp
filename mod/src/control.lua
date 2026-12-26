@@ -3,14 +3,28 @@ local world = require("lib.world")
 local blueprints = require("lib.blueprints")
 local camera = require("lib.camera")
 
+---@class AutomatronState
+---@field cache table<string, string>
+---@field cache_order string[]
+---@field heartbeat integer
+---@field entity_refs? table<integer, LuaEntity>
+---@field agent? table
+---@field paths? table
+---@field camera? table
+---@field camera_shots? table
+---@field camera_next_id? integer
+---@return AutomatronState
 local function state()
-  storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}}
+  ---@type AutomatronState
+  storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}, heartbeat = 0}
   return storage.automatron_mcp
 end
 
+---@type table<string, fun(...): any>
 local operations = {}
 -- A shutter is a server request, not a general remote.invoke operation. Only a
 -- player's explicit GUI action can grant consent to render on that client.
+---@type table<string, fun(...): any>
 local server_only = {camera_shot = camera.shot}
 for _, group in ipairs({agent.operations, world.operations, blueprints.operations}) do
   for name, handler in pairs(group) do operations[name] = handler end
@@ -18,7 +32,7 @@ end
 operations.ping = function(s)
   s.heartbeat = game.tick
   return {version = script.active_mods[script.mod_name], factorio_version = script.active_mods.base,
-          connected_players = #game.connected_players, capabilities = operations.help(s)}
+          connected_players = #game.connected_players, capabilities = operations.help()}
 end
 operations.help = function()
   local names = {}
@@ -43,11 +57,15 @@ local function dispatch(command)
   end
   local s = state()
   s.heartbeat = game.tick
+  ---@type string|nil
   local cached = s.cache[request.id]
   if cached then rcon.print(cached) return end
   local handler = operations[request.operation] or server_only[request.operation]
   local ok, result = pcall(function()
+    ---@diagnostic disable-next-line: unnecessary-assert
     assert(handler, "Unknown operation: " .. tostring(request.operation))
+    -- Operations are dynamic; the registry is typed as a single signature.
+    ---@diagnostic disable-next-line: redundant-parameter
     -- Missing parameters mean defaults. Do not turn an explicit false into a shot.
     local params = request.params
     if params == nil then params = {} end
@@ -105,7 +123,9 @@ listen(ev.on_player_removed, camera.player_removed)
 local interface = {
   get_agent = function() return state().agent end,
   invoke = function(operation, params)
+    ---@diagnostic disable-next-line: unnecessary-assert
     assert(operations[operation], "Unknown operation")
+    ---@diagnostic disable-next-line: redundant-parameter
     return operations[operation](state(), params or {})
   end
 }

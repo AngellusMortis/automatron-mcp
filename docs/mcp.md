@@ -151,23 +151,5 @@ none:
 
 ## Development
 
-The root `justfile` drives the mcp package from the repository root:
-
-```sh
-just install      # uv sync --project mcp --all-groups into mcp/.venv
-just lint         # ruff (check --fix + format) and ty (mutates files)
-just lint --check # ruff + ty, report only (used by CI)
-just lint ruff    # ruff only
-just lint ty      # ty only
-just build        # uv build --project mcp into mcp/dist/, then the container image
-just lock         # uv lock --project mcp
-```
-
-- Development tools are Ruff and ty, configured in `mcp/pyproject.toml`: line length 88,
-  Python 3.15 as the target, Ruff `ALL` rules with NumPy docstrings, and ty with every
-  rule an error. Run `just lint --check` from the repository root.
-- CI runs the build and lint jobs in `.github/workflows/python.yml`, and
-  `.github/workflows/container.yml` builds and pushes
-  `ghcr.io/angellusmortis/automatron-mcp` on `vX.Y.Z` tags. The image runs only the MCP
-  server (`mcp/Dockerfile`).
-- The repository has no tests.
+Set up, recipes and CI live in [CONTRIBUTING.md](../CONTRIBUTING.md). The repository
+currently has no tests.

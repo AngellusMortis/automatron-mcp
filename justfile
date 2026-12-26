@@ -6,13 +6,15 @@
 export VIRTUAL_ENV := ""
 
 # Install the mcp package and all dependency groups into mcp/.venv (creates
-# it if needed). The lint/build recipes run uv with --no-sync to keep the
-# environment exactly as this recipe synced it, so re-run this recipe after
-# pulling new dependencies.
+# it if needed), and generate the EmmyLua Factorio bundle (mod/emmylua/)
+# if it is missing or stale. The lint/build recipes run uv with --no-sync
+# to keep the environment exactly as this recipe synced it, so re-run this
+# recipe after pulling new dependencies.
 install:
     #!/usr/bin/env bash
     set -euo pipefail
     uv sync --project mcp --all-groups
+    .bin/lua-bundle
 
 # Lint the mcp package (`.bin/lint`). `just lint` / `just lint all` runs
 # ruff, ty, rumdl, shellcheck, yamllint and actionlint; `just lint ruff`
@@ -25,10 +27,11 @@ install:
 lint *ARGS:
     .bin/lint {{ ARGS }}
 
-# Build everything (`.bin/build`): sdist + wheel into mcp/dist/, then the
-# container image. `just build mcp` builds just the Python package;
-# `just build container` builds just the container image. Extra args pass
-# through to the build being run (e.g. `just build mcp --sdist-only`).
+# Build everything (`.bin/build`): sdist + wheel into mcp/dist/, the mod
+# zip into mod/dist/, then the container image. `just build mcp` builds just
+# the Python package, `just build mod` just the mod zip, and
+# `just build container` just the container image. Extra args pass through
+# to the build being run (e.g. `just build mcp --sdist-only`).
 build *ARGS:
     .bin/build {{ ARGS }}
 
@@ -39,3 +42,22 @@ server *ARGS:
 # Recreate the mcp lockfile (mcp/uv.lock); pass --upgrade to bump versions
 lock *ARGS:
     uv lock --project mcp {{ ARGS }}
+
+# Render docs/diagrams/*.mmd to PNG (`.bin/render-diagram`, PIL only)
+diagrams:
+    .bin/render-diagram
+
+# Run the FMTK CLI (`.bin/fmtk`): clones and builds justarandomgeek's
+# vscode-factoriomod-debug into .cache/fmtk on first use, then runs its
+# fmtk-cli.js. Extra args pass through: `just fmtk docs --help`
+fmtk *ARGS:
+    .bin/fmtk {{ ARGS }}
+
+# Generate the EmmyLua Factorio library bundle (mod/emmylua/) from the
+# online Factorio Lua API (lua-api.factorio.com) if it is missing or stale.
+# Used by EmmyLua LS and `just lint lua` (emmylua_check). The version is
+# pinned in mod/.factorio-version; pass one to override it, and --force to
+# regenerate even when the bundle is current:
+# `just lua-bundle 2.1.10 --force`
+lua-bundle *ARGS:
+    .bin/lua-bundle {{ ARGS }}

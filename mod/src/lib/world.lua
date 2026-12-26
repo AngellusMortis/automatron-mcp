@@ -16,6 +16,7 @@ end
 -- Inventory IDs are shared across prototype types. Describe the engine's enum
 -- instead of pretending whichever name pairs() yielded first is the unique role.
 -- Build this immutable lookup lazily; a detailed area scan reuses it for every entity.
+---@type table<integer, {index: integer, name: string, aliases: string[]}>|nil
 local inventory_slots
 local function slots()
   if inventory_slots then return inventory_slots end
@@ -79,6 +80,7 @@ end
 
 function M.surface(s, p)
   local surface = game.surfaces[p.surface or (s.agent and s.agent.surface.name) or "nauvis"]
+  ---@diagnostic disable-next-line: unnecessary-assert
   return assert(surface, "Unknown surface")
 end
 
@@ -189,18 +191,22 @@ M.operations.inspect_flow = function(s, p)
     underground = underground}
 end
 
-M.operations.prototypes = function(s, p)
+M.operations.prototypes = function(_, p)
   local group = p.kind or "entity"
   local source = assert(prototypes[group], "Unknown prototype kind")
   local names = {}
+  ---@diagnostic disable-next-line: param-type-mismatch
   for name in pairs(source) do
     if not p.query or name:find(p.query, 1, true) then names[#names + 1] = name end
   end
   table.sort(names)
   local result, offset, limit = {}, p.offset or 0, math.min(p.limit or 100, 1000)
   for i = offset + 1, math.min(offset + limit, #names) do
+    ---@diagnostic disable-next-line: undefined-field
     local proto = source[names[i]]
+    ---@diagnostic disable-next-line: need-check-nil
     result[#result + 1] = {name = names[i], type = safe(function() return proto.type end),
+      ---@diagnostic disable-next-line: need-check-nil
       collision_box = safe(function() return proto.collision_box end)}
   end
   return {prototypes = result, total = #names,

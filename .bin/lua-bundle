@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# ensure the EmmyLua Factorio library bundle (mod/emmylua/) exists and is
+# current
+# usage: lua-bundle [version] [--force]
+# the bundle is generated from the online Factorio Lua API
+# (lua-api.factorio.com) via FMTK (`.bin/fmtk docs --online`) and is
+# gitignored, so it is regenerated here when missing or stale. the default
+# version is pinned in mod/.factorio-version (an exact Factorio patch
+# version, so a new release invalidates the bundle and the GitHub cache
+# keyed on it). a generated bundle is stamped with its Factorio version in
+# mod/emmylua/.factorio-version; the bundle is regenerated whenever that
+# stamp is missing or differs from the pinned version. --force regenerates
+# the bundle even when it is current
+set -o errexit
+set -o pipefail
+set -o nounset
+
+REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+BUNDLE="${REPO_ROOT}/mod/emmylua"
+PIN_FILE="${REPO_ROOT}/mod/.factorio-version"
+PARSED_ARGS=()
+FORCE="false"
+
+function usage() {
+    echo "Usage: lua-bundle [version] [--force]"
+    echo "Generate the EmmyLua Factorio bundle if missing or stale."
+    echo "The version defaults to the pin in mod/.factorio-version."
+    echo "--force regenerates even when the bundle is current."
+}
+
+function parse_args() {
+    PARSED_ARGS=()
+    local force="false"
+    while [[ $# -gt 0 ]]; do
+        case "${1}" in
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            --force)
+                force="true"
+                ;;
+            *)
+                PARSED_ARGS+=("${1}")
+                ;;
+        esac
+        shift
+    done
+    FORCE="${force}"
+}
+
+function is_current() {
+    local version="${1}"
+    local stamp="${BUNDLE}/.factorio-version"
+    if [[ "${FORCE}" == "true" ]]; then
+        return 1
+    fi
+    if [[ ! -f "${stamp}" ]]; then
+        return 1
+    fi
+    if [[ "$(cat "${stamp}")" != "${version}" ]]; then
+        return 1
+    fi
+    if [[ ! -d "${BUNDLE}/factorio/library" ]]; then
+        return 1
+    fi
+    return 0
+}
+
+function main() {
+    parse_args "$@"
+    local version="${PARSED_ARGS[0]:-$(cat "${PIN_FILE}")}"
+    if is_current "${version}"; then
+        return 0
+    fi
+    # FMTK overwrites individual files but leaves stale ones behind, so
+    # remove the old bundle first for a clean regeneration
+    rm -rf "${BUNDLE}"
+    "${REPO_ROOT}/.bin/fmtk" docs --online "${version}" "${BUNDLE}"
+    printf '%s\n' "${version}" > "${BUNDLE}/.factorio-version"
+}
+
+main "$@"

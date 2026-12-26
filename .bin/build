@@ -1,29 +1,65 @@
 #!/usr/bin/env bash
-# Build the mcp package and/or the container image.
-# Usage: build [TARGET] [ARGS...]
-# TARGET: "" or all (package + image), mcp, or container. Extra args pass
-# through to the build being run (e.g. build mcp --sdist-only).
-set -euo pipefail
-cd "$(dirname "$0")/.."
+# build the mcp package, the mod zip, and/or the container image
+# usage: build [TARGET] [ARGS...]
+# TARGET: "" or all (package + mod + image), mcp, mod, or container
+# extra args pass through to the build being run
+set -o errexit
+set -o pipefail
+set -o nounset
 
-TARGET="${1:-}"
-if [[ -n "$TARGET" ]]; then
-    shift
-fi
+REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+PARSED_ARGS=()
 
-case "$TARGET" in
-    ""|all)
-        uv build --project mcp "$@"
-        docker build --progress=plain -t ghcr.io/angellusmortis/automatron-mcp:local mcp "$@"
-        ;;
-    mcp)
-        uv build --project mcp "$@"
-        ;;
-    container)
-        docker build --progress=plain -t ghcr.io/angellusmortis/automatron-mcp:local mcp "$@"
-        ;;
-    *)
-        echo "unknown build target '$TARGET' (expected 'mcp', 'container' or 'all')" >&2
-        exit 1
-        ;;
-esac
+function usage() {
+    echo "Usage: build [TARGET] [ARGS...]"
+    echo "TARGET: \"\" or all (package + mod + image), mcp, mod, or container"
+    echo "Extra args pass through to the build being run (e.g. build mcp --sdist-only)"
+}
+
+function parse_args() {
+    PARSED_ARGS=()
+    while [[ $# -gt 0 ]]; do
+        case "${1}" in
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            *)
+                PARSED_ARGS+=("${1}")
+                ;;
+        esac
+        shift
+    done
+}
+
+function main() {
+    parse_args "$@"
+    local target="${PARSED_ARGS[0]:-}"
+    local build_args=()
+    if [[ -n "${target}" ]]; then
+        build_args=("${PARSED_ARGS[@]:1}")
+    fi
+    cd "${REPO_ROOT}"
+    case "${target}" in
+        ""|all)
+            uv build --project mcp "${build_args[@]}"
+            .bin/build-mod
+            docker build --progress=plain -t ghcr.io/angellusmortis/automatron-mcp:local mcp "${build_args[@]}"
+            ;;
+        mcp)
+            uv build --project mcp "${build_args[@]}"
+            ;;
+        mod)
+            .bin/build-mod
+            ;;
+        container)
+            docker build --progress=plain -t ghcr.io/angellusmortis/automatron-mcp:local mcp "${build_args[@]}"
+            ;;
+        *)
+            echo "unknown build target '${target}' (expected 'mcp', 'mod', 'container' or 'all')" >&2
+            exit 1
+            ;;
+    esac
+}
+
+main "$@"

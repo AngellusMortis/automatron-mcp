@@ -52,6 +52,7 @@ local function panel_event(s, event, expected)
       and element.player_index == event.player_index and (not expected or expected == element.name)) then return end
   local player = game.get_player(event.player_index)
   local frame = panel(player)
+  ---@diagnostic disable-next-line: need-check-nil
   if not (frame and player.connected and element == frame[element.name]) then return end
   local pref = camera.players[event.player_index]
   if pref and pref.player == player then return camera, player, frame, element, pref end
@@ -119,8 +120,10 @@ local function refresh_view(player, frame, pref, entity)
   end
   if not entity then set_view_visible(frame, false); return end
   local width, height = effective_inset_pixels(player, view)
+  if not width or not height then set_view_visible(frame, false); return end
+  ---@diagnostic disable-next-line: param-type-mismatch
   local effective_zoom = math.min(zoom, view.zoom)
-  if not width or effective_zoom <= 0 then set_view_visible(frame, false); return end
+  if effective_zoom <= 0 then set_view_visible(frame, false); return end
   local position, surface = entity.position, entity.surface
   local divisor = 2 * PIXELS_PER_TILE * effective_zoom
   local half_width = math.max(INSET_MIN_MARGIN, width / divisor + INSET_EDGE_PAD)
@@ -143,6 +146,7 @@ end
 local function open_view(camera, index)
   local player = game.get_player(index)
   local frame, pref = panel(player), camera.players[index]
+  ---@diagnostic disable-next-line: need-check-nil
   if frame and player.connected and pref and pref.player == player then return player, frame, pref end
   close(camera, index, player)
 end
@@ -155,8 +159,8 @@ local function parse_size(text)
   if type(text) ~= "string" or #text > 9 then return end
   local w, h = text:match("^([1-9][0-9][0-9][0-9]?)x([1-9][0-9][0-9][0-9]?)$")
   if not w then return end
-  w, h = tonumber(w), tonumber(h)
-  if w >= 320 and w <= 1920 and h >= 180 and h <= 1080 then return w, h end
+  local width, height = assert(tonumber(w)), assert(tonumber(h))
+  if width >= 320 and width <= 1920 and height >= 180 and height <= 1080 then return width, height end
 end
 
 local function take_shot(player, entity, pref, preset, width, height, show_entity_info)
@@ -224,17 +228,32 @@ function C.toggle(s, player)
   local view = frame.add{type = "camera", name = VIEW, visible = false, position = {x = 0, y = 0},
     zoom = PRESETS[pref.preset].zoom, ignored_by_interaction = true}
   view.style.width, view.style.height = INSET_WIDTH, INSET_HEIGHT
-  frame.add{type = "label", name = UNAVAILABLE, caption = "Live view unavailable",
-    tooltip = "Requires a normal character on the engineer's force and surface, and a fully visible area. Try a closer preset."}
+  frame.add{
+    type = "label",
+    name = UNAVAILABLE,
+    caption = "Live view unavailable",
+    tooltip = "Requires a normal character on the engineer's force and surface, and a fully "
+      .. "visible area. Try a closer preset.",
+  }
   frame.add{type = "drop-down", name = PRESET, items = ITEMS, selected_index = pref.preset,
     tooltip = "Choose the live view zoom and the default PNG framing."}
   frame.add{type = "textfield", name = SIZE, text = pref.size, tooltip = SIZE_HELP}
   frame.add{type = "button", name = SAVE, caption = "Save local PNG",
     tooltip = "Overwrites script-output/" .. SCREENSHOT_PATH .. " on your client only."}
-  frame.add{type = "button", name = REFRESH, caption = REFRESH_CAPTION,
-    tooltip = "While the panel is open, refresh the same local PNG every 300 ticks for up to 3600 ticks. Click again to stop."}
-  frame.add{type = "button", name = REMOTE, caption = remote_caption(camera, player),
-    tooltip = "Volunteer for server-requested PNGs until you click Stop. Closing the panel or reconnecting does not revoke this permission."}
+  frame.add{
+    type = "button",
+    name = REFRESH,
+    caption = REFRESH_CAPTION,
+    tooltip = "While the panel is open, refresh the same local PNG every 300 ticks for up to "
+      .. "3600 ticks. Click again to stop.",
+  }
+  frame.add{
+    type = "button",
+    name = REMOTE,
+    caption = remote_caption(camera, player),
+    tooltip = "Volunteer for server-requested PNGs until you click Stop. Closing the panel or "
+      .. "reconnecting does not revoke this permission.",
+  }
   frame.add{type = "button", name = CLOSE, caption = "Close"}
   camera.open[player.index] = {}
   refresh_view(player, frame, pref, eligible_engineer(s, player))
@@ -276,9 +295,14 @@ function C.gui_click(s, event)
     local preset, w, h = local_settings(frame, pref)
     if not preset then player.print(SIZE_HELP); return end
     local entity = eligible_engineer(s, player)
-    if not entity then player.print("No live engineer is available to your character on this force and surface."); return end
+    if not entity then
+      player.print("No live engineer is available to your character on this force and surface.")
+      return
+    end
     if element.name == REFRESH then
-      session.refresh_until, session.next_shot, session.unit = game.tick + REFRESH_WINDOW, game.tick + 1, entity.unit_number
+      session.refresh_until = game.tick + REFRESH_WINDOW
+      session.next_shot = game.tick + 1
+      session.unit = entity.unit_number
       element.caption = "Stop refreshing local PNG"
       return
     end
@@ -379,7 +403,9 @@ function C.shot(s, params)
   local player = camera and camera.owner_index and game.get_player(camera.owner_index)
   local entity = player and player == camera.owner and eligible_engineer(s, player)
   if not entity then return {status = "no-viewer", tick = tick} end
-  if camera.last_remote and tick - camera.last_remote < REMOTE_INTERVAL then return {status = "cooldown", tick = tick} end
+  if camera.last_remote and tick - camera.last_remote < REMOTE_INTERVAL then
+    return {status = "cooldown", tick = tick}
+  end
   local pref = preferences(camera, player)
   -- Remote shots never consult a GUI draft: use the last valid persisted settings.
   if not width and not preset then width, height = parse_size(pref.size) end

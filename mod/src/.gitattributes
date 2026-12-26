@@ -1,0 +1,12 @@
+# Set the default behavior to automatically detect text files and perform LF
+# normalization. The semantic-release-factorio plugin runs `git archive HEAD`
+# from this directory, so only the mod subtree is packaged.
+* text=auto
+
+# files that should not be modified
+*.xcf binary
+*.ase binary
+*.blend binary
+
+# release tooling, not part of the mod
+.releaserc export-ignore

@@ -1,30 +1,57 @@
 #!/usr/bin/env bash
-# Lint the mcp package. Usage: lint [TARGET] [--check] [--ci]
-# TARGET: "" or all (ruff, ty, rumdl, shellcheck, yamllint, actionlint),
-# ruff, ty, rumdl, shell, yaml, or actions. --check reports without
-# modifying anything; --ci uses the GitHub output format (used by CI).
-# Run `just install` first: --no-sync keeps the synced environment intact.
-set -euo pipefail
-cd "$(dirname "$0")/.."
+# lint the mcp package and the mod
+# usage: lint [TARGET] [--check] [--ci]
+# TARGET: "" or all (ruff, ty, rumdl, shellcheck, yamllint, actionlint,
+# luacheck), ruff, ty, rumdl, shell, yaml, actions, or lua
+# --check reports without modifying anything; --ci uses the GitHub output
+# format (used by CI)
+# run `just install` first: --no-sync keeps the synced environment intact
+set -o errexit
+set -o pipefail
+set -o nounset
 
-TARGET="${1:-}"
-check=""
-ci=""
-if [[ "$TARGET" == "--check" || "$TARGET" == "--ci" ]]; then
-    TARGET=""
-fi
-for arg in "$@"; do
-    case "$arg" in
-        --check) check="--check" ;;
-        --ci) ci="--ci" ;;
-    esac
-done
+REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+PARSED_ARGS=()
+CHECK="false"
+CI="false"
 
-run_ruff() {
-    if [[ "$ci" == "--ci" ]]; then
+function usage() {
+    echo "Usage: lint [TARGET] [--check] [--ci]"
+    echo "TARGET: \"\" or all, ruff, ty, rumdl, shell, yaml, actions, or lua"
+    echo "--check reports without modifying anything; --ci uses the GitHub output format"
+}
+
+function parse_args() {
+    PARSED_ARGS=()
+    local check="false"
+    local ci="false"
+    while [[ $# -gt 0 ]]; do
+        case "${1}" in
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            --check)
+                check="true"
+                ;;
+            --ci)
+                ci="true"
+                ;;
+            *)
+                PARSED_ARGS+=("${1}")
+                ;;
+        esac
+        shift
+    done
+    CHECK="${check}"
+    CI="${ci}"
+}
+
+function run_ruff() {
+    if [[ "${CI}" == "true" ]]; then
         uv run --project mcp --no-sync ruff check --output-format github .
         uv run --project mcp --no-sync ruff format --check .
-    elif [[ "$check" == "--check" ]]; then
+    elif [[ "${CHECK}" == "true" ]]; then
         uv run --project mcp --no-sync ruff check .
         uv run --project mcp --no-sync ruff format --check .
     else
@@ -33,8 +60,8 @@ run_ruff() {
     fi
 }
 
-run_ty() {
-    if [[ "$ci" == "--ci" ]]; then
+function run_ty() {
+    if [[ "${CI}" == "true" ]]; then
         uv run --project mcp --no-sync ty check --project mcp \
             --error-on-warning --output-format github
     else
@@ -42,62 +69,85 @@ run_ty() {
     fi
 }
 
-# The rumdl config lives in mcp/pyproject.toml; rumdl does not discover it
-# from the repo root, so pass it explicitly or MD013 falls back to 80 and
-# the HISTORY.md / LICENSE.md exclusions are ignored.
-run_rumdl() {
-    if [[ "$ci" == "--ci" ]]; then
+function run_rumdl() {
+    # the rumdl config lives in mcp/pyproject.toml; rumdl does not discover
+    # it from the repo root, so pass it explicitly or MD013 falls back to
+    # 80 and the LICENSE.md exclusion is ignored
+    if [[ "${CI}" == "true" ]]; then
         uv run --project mcp --no-sync rumdl check --config mcp/pyproject.toml \
             --output-format github .
-    elif [[ "$check" == "--check" ]]; then
+    elif [[ "${CHECK}" == "true" ]]; then
         uv run --project mcp --no-sync rumdl check --config mcp/pyproject.toml .
     else
         uv run --project mcp --no-sync rumdl check --config mcp/pyproject.toml --fix .
     fi
 }
 
-run_shell() {
-    shellcheck .bin/lint .bin/build .github/scripts/compute-version
+function run_shell() {
+    shellcheck .bin/lint .bin/build .bin/build-mod .bin/fmtk .bin/lua-bundle .github/scripts/compute-version
 }
 
-run_yaml() {
+function run_yaml() {
     uv run --project mcp --no-sync yamllint -c .yamllint.yaml --strict \
         .github/workflows .github/scripts .bin
 }
 
-run_actions() {
+function run_actions() {
     actionlint -color
 }
 
-case "$TARGET" in
-    ""|all)
-        run_ruff
-        run_ty
-        run_rumdl
-        run_shell
-        run_yaml
-        run_actions
-        ;;
-    ruff)
-        run_ruff
-        ;;
-    ty)
-        run_ty
-        ;;
-    rumdl)
-        run_rumdl
-        ;;
-    shell)
-        run_shell
-        ;;
-    yaml)
-        run_yaml
-        ;;
-    actions)
-        run_actions
-        ;;
-    *)
-        echo "unknown lint target '$TARGET' (expected 'ruff', 'ty', 'rumdl', 'shell', 'yaml', 'actions' or 'all')" >&2
-        exit 1
-        ;;
-esac
+function run_lua() {
+    # EmmyLua (`.luarc.json` at the repo root) covers types, globals, unused
+    # variables and redefined locals; `awk` covers the 120-character line
+    # limit, which EmmyLua has no setting for. the bundle in mod/emmylua/
+    # is gitignored and generated on demand by `.bin/lua-bundle` (also run
+    # by `just install`)
+    .bin/lua-bundle
+    emmylua_check --config .luarc.json mod/src
+    awk 'length($0) > 120 { printf "%s:%d: line is too long (%d > 120)\n", FILENAME, FNR, length($0); bad = 1 } END { exit bad }' \
+        mod/src/control.lua mod/src/lib/*.lua
+}
+
+function main() {
+    parse_args "$@"
+    local target="${PARSED_ARGS[0]:-}"
+    cd "${REPO_ROOT}"
+    case "${target}" in
+        ""|all)
+            run_ruff
+            run_ty
+            run_rumdl
+            run_shell
+            run_yaml
+            run_actions
+            run_lua
+            ;;
+        ruff)
+            run_ruff
+            ;;
+        ty)
+            run_ty
+            ;;
+        rumdl)
+            run_rumdl
+            ;;
+        shell)
+            run_shell
+            ;;
+        yaml)
+            run_yaml
+            ;;
+        actions)
+            run_actions
+            ;;
+        lua)
+            run_lua
+            ;;
+        *)
+            echo "unknown lint target '${target}' (expected 'ruff', 'ty', 'rumdl', 'shell', 'yaml', 'actions', 'lua' or 'all')" >&2
+            exit 1
+            ;;
+    esac
+}
+
+main "$@"

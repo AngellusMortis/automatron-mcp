@@ -152,6 +152,7 @@ local function target(s, p)
   if p.unit_number then entity = world.target(s, p) end
   if not entity and p.position then
     local surface = game.surfaces[p.surface or character.surface.name]
+    ---@diagnostic disable-next-line: unnecessary-assert
     assert(surface, "Unknown surface")
     entity = target_at_position(surface, character, p.name, p.position)
   end
@@ -276,6 +277,7 @@ local function requested_surface_matches(a, surface)
 end
 
 local function check_placement(s, a, p)
+  ---@diagnostic disable-next-line: unnecessary-assert
   local item = assert(prototypes.item[p.item], "Unknown item prototype")
   local prototype = assert(item.place_result, "Item does not place an entity; use native blueprints for tiles")
   local pos = map_position(p.position, "position")
@@ -301,9 +303,13 @@ local function check_placement(s, a, p)
   return checks, reason, args, stack
 end
 
-local placement_errors = {action_running = "Another action is running", wrong_surface = "Position is on another surface",
-  missing_item = "Item is missing from the AI inventory", placement_blocked = "Placement is blocked",
-  out_of_reach = "Position is outside building reach"}
+local placement_errors = {
+  action_running = "Another action is running",
+  wrong_surface = "Position is on another surface",
+  missing_item = "Item is missing from the AI inventory",
+  placement_blocked = "Placement is blocked",
+  out_of_reach = "Position is outside building reach",
+}
 
 local function inventory(entity, index)
   if not index then return assert(entity.get_main_inventory(), "No main inventory") end
@@ -339,8 +345,11 @@ local function transfer_target(s, a, p, allow_position_only)
   return entity, a.can_reach_entity(entity) and "ok" or "out_of_reach"
 end
 
-local transfer_target_errors = {target_missing = "Target no longer exists", wrong_surface = "Target is on another surface",
-  out_of_reach = "Target is outside interaction reach"}
+local transfer_target_errors = {
+  target_missing = "Target no longer exists",
+  wrong_surface = "Target is on another surface",
+  out_of_reach = "Target is outside interaction reach",
+}
 
 M.operations.preflight_action = function(s, p)
   local a = alive(s)
@@ -490,7 +499,7 @@ function M.tick(s)
     elseif game.tick - progress.last_progress_tick >= 180 then
       progress.phase = "stalled"
     end
-    local angle = math.atan2(pos.x - a.position.x, a.position.y - pos.y)
+    local angle = math.atan(pos.x - a.position.x, a.position.y - pos.y)
     local direction = (math.floor(angle / (math.pi / 4) + 0.5) * 2) % 16
     a.walking_state = {walking = true, direction = direction}
   elseif action.type == "mine" then

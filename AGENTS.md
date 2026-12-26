@@ -10,9 +10,9 @@ character. The server speaks stdio, the mod answers JSON over RCON.
 - Path friendly: `automatron_mcp` (underscores; e.g. `mcp/src/automatron_mcp/`)
 - User friendly: `Automatron MCP`
 
-History and credits keep the old project names (`CREDITS.md`, `HISTORY.md`,
-pre-0.1.6 entries in `mod/src/changelog.txt`). Everything else uses the new
-names. The mod's command is `/automatron-mcp`.
+History and credits keep the old project names (`CREDITS.md`, pre-0.1.6
+entries in `mod/src/changelog.txt`). Everything else uses the new names.
+The mod's command is `/automatron-mcp`.
 
 ## Layout
 
@@ -29,22 +29,24 @@ Run from the repository root. The root `justfile` drives everything:
 
 ```sh
 just install       # uv sync --project mcp --all-groups (creates mcp/.venv)
-just lint          # ruff (check --fix + format) and ty (mutates files)
-just lint --check  # ruff + ty, report only (CI)
-just lint ruff     # ruff only
-just lint ty       # ty only
-just build         # uv build --project mcp, then the container image
+just lint          # ruff + ty + rumdl + shellcheck + yamllint + actionlint + emmylua_check (mutates files)
+just lint --check  # same, report only (CI)
+just lint ruff     # ruff only (ty, rumdl, shell, yaml, actions, lua likewise)
+just build         # package + mod zip + container image
 just build mcp     # Python package only (mcp/dist/)
+just build mod     # mod zip only (mod/dist/)
 just build container  # ghcr.io/angellusmortis/automatron-mcp:local only
 just server        # run the MCP server (extra args pass through)
 just lock          # uv lock --project mcp
+just diagrams      # re-render docs/diagrams/*.mmd to PNG
 ```
 
-`just build` / `just build all` build both; `just build mcp` and
-`just build container` build one. `just build` needs a Docker daemon; the
+`just build` / `just build all` build all three; `just build mcp`, `just build mod`
+and `just build container` build one. `just build` needs a Docker daemon; the
 container build is only validated in CI. Complex inline bash (control
 structures) lives in `.bin/` scripts called by the justfile; CI-only
-scripts live in `.github/scripts/`.
+scripts live in `.github/scripts/`. `CONTRIBUTING.md` is the human-facing
+version of these commands.
 
 ## Python conventions
 
@@ -83,7 +85,18 @@ scripts live in `.github/scripts/`.
 
 ## Mod conventions
 
-- Lua in `mod/src/` is a future pass — do not touch it unless told to.
+- The mod is the Lua at `mod/src/` plus `info.json` and `changelog.txt`.
+  `.releaserc` (semantic-release) and `mod/src/.gitattributes` (release zip)
+  live there too, because `semantic-release-factorio` resolves `./info.json`
+  and `./changelog.txt` from its working directory. Run it from `mod/src/`.
+- Release is `just build mod` (zip) and `.github/workflows/release.yml`
+  (semantic-release, currently disabled with `paths-ignore: ["*"]`).
+- Lua is typed and linted with EmmyLua (`.luarc.json` at the repo root);
+  `just lint lua` runs `emmylua_check` plus a 120-character line check.
+  The Factorio type defs in `mod/emmylua/` are gitignored and generated
+  on demand by `.bin/lua-bundle` (FMTK, `fmtk docs --online`) from the
+  version pinned in `mod/.factorio-version`; `just install` and
+  `just lint lua` regenerate them when missing or stale.
 - The mod's console command is `/automatron-mcp`.
 
 ## Do not touch
@@ -91,11 +104,32 @@ scripts live in `.github/scripts/`.
 - `mod/` Lua (future pass).
 - History/credits old names (see Names above).
 
+## Style guide
+
+Abbreviated from the global style guide; repo lint config wins over it.
+Indent 4 spaces (2 in YAML), no tabs. Comments say
+_why_, not what: lowercase, one line, no trailing period, no banners.
+
+- **Python:** modern syntax only (`X | None`, `list[str]`); annotate every
+  parameter and return; NumPy docstrings; keyword-only options after `*`;
+  early returns and private `_name` helpers; `pathlib.Path` over `os.path`;
+  suppressions carry a code (`# type: ignore[ty:rule]`, `# noqa: CODE`).
+- **Lua:** double quotes, no semicolons, spaces around `=` and every binary
+  operator; `require("a.b")` with parentheses; camelCase functions, PascalCase
+  classes, `UPPER_SNAKE` constants; explicit `== nil` checks and guard clauses.
+- **Shell:** `#!/usr/bin/env bash`; three explicit strict-mode lines
+  (`set -o errexit` / `pipefail` / `nounset`, never `set -euo pipefail`);
+  `function name() {`; `[[ ]]` with `==`; brace and quote variables
+  (`"${VAR}"`); full `if ...; then ... fi` blocks, no short-circuit
+  conditionals. Scripts follow: header comment → strict mode → script-level
+  vars → `usage` → `parse_args` → helpers → `main` → `main "$@"`.
+
 ## Validation
 
 ```sh
 just lint --check
 just build mcp
+just build mod
 ```
 
 `just build` (all) stops at the docker step without a Docker daemon — that

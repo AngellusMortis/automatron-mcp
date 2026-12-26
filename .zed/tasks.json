@@ -1,0 +1,23 @@
+[
+    { "label": "install", "command": "just install", "reveal": "always" },
+    { "label": "lock", "command": "just lock", "reveal": "always" },
+    { "label": "lint", "command": "just lint", "reveal": "always" },
+    {
+        "label": "lint: check only",
+        "command": "just lint --check",
+        "reveal": "always"
+    },
+    {
+        "label": "lint: lua",
+        "command": "just lint lua --check",
+        "reveal": "always"
+    },
+    { "label": "lua-bundle", "command": "just lua-bundle", "reveal": "always" },
+    { "label": "fmtk", "command": "just fmtk", "reveal": "always" },
+    { "label": "build", "command": "just build", "reveal": "always" },
+    { "label": "build mcp", "command": "just build mcp", "reveal": "always" },
+    { "label": "build mod", "command": "just build mod", "reveal": "always" },
+    { "label": "build container", "command": "just build container", "reveal": "always" },
+    { "label": "server", "command": "just server", "reveal": "always" },
+    { "label": "diagrams", "command": "just diagrams", "reveal": "always" }
+]

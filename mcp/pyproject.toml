@@ -134,9 +134,8 @@ all = "error"
 respect-type-ignore-comments = true
 
 [tool.rumdl]
-# HISTORY.md and LICENSE.md keep their byte-for-byte legal/changelog text.
+# LICENSE.md keeps its byte-for-byte legal text.
 exclude = [
-    "HISTORY.md",
     "LICENSE.md",
 ]
 disable = [

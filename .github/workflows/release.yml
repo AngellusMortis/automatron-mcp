@@ -1,0 +1,38 @@
+name: Release
+
+permissions: write-all
+
+"on":
+  # Disabled for now: drop `paths-ignore` to release on push to master.
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - "*"
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # full history so semantic-release can find the last tag
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Install release dependencies
+        working-directory: mod/src
+        run: |
+          npm install semantic-release@^24 \
+          @semantic-release/git@^10 semantic-release-factorio@^1.5.1 \
+          conventional-changelog-conventionalcommits@^8
+      - name: Run semantic-release
+        working-directory: mod/src
+        run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FACTORIO_TOKEN: ${{ secrets.FACTORIO_TOKEN }}
