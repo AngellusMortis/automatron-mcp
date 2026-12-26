@@ -62,11 +62,15 @@ function run_ruff() {
 }
 
 function run_ty() {
+    # [tool.ty.src] only covers mcp/src, so pass every Python file
+    # explicitly (docs/macros.py, mcp/tests, ...) or they go unchecked
     if [[ "${CI}" == "true" ]]; then
         uv run --project mcp --no-sync ty check --project mcp \
-            --error-on-warning --output-format github
+            --error-on-warning --output-format github \
+            mcp/src mcp/tests docs/macros.py
     else
-        uv run --project mcp --no-sync ty check --project mcp
+        uv run --project mcp --no-sync ty check --project mcp \
+            mcp/src mcp/tests docs/macros.py
     fi
 }
 
@@ -85,7 +89,7 @@ function run_rumdl() {
 }
 
 function run_shell() {
-    shellcheck .bin/lint .bin/build .bin/build-mod .bin/fmtk .bin/lua-bundle .github/scripts/compute-version
+    shellcheck .bin/lint .bin/build .bin/build-mod .bin/fmtk .bin/lua-bundle .bin/test .github/scripts/compute-version
 }
 
 function run_yaml() {

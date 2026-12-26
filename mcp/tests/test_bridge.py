@@ -1,0 +1,169 @@
+"""Tests for Bridge: Source RCON transport and the mod request protocol."""
+
+from __future__ import annotations
+
+import json
+from uuid import UUID
+
+import pytest
+
+from automatron_mcp.bridge import (
+    MAX_PACKET_SIZE,
+    MIN_PACKET_SIZE,
+    Bridge,
+    BridgeError,
+)
+from tests.conftest import fake, packet, sized_packet
+
+
+def test_init_rejects_empty_password() -> None:
+    with pytest.raises(ValueError, match="password and port"):
+        Bridge("")
+
+
+@pytest.mark.parametrize("port", [0, 65536, -1])
+def test_init_rejects_bad_port(port: int) -> None:
+    with pytest.raises(ValueError, match="password and port"):
+        Bridge("secret", port=port)
+
+
+def test_command_auth_and_response(queue: list) -> None:
+    sock = fake(queue, packet(1, 2, ""), packet(2, 0, "hello"))
+    assert Bridge("secret").command("ping") == "hello"
+    assert sock.sent[0] == packet(1, 3, "secret")
+    assert sock.sent[1] == packet(2, 2, "ping")
+    assert sock.closed
+
+
+def test_command_skips_stray_packets_before_auth_ok(queue: list) -> None:
+    fake(queue, packet(2, 0, "stray"), packet(1, 2, ""), packet(2, 0, "ok"))
+    assert Bridge("secret").command("ping") == "ok"
+
+
+def test_command_auth_failure(queue: list) -> None:
+    fake(queue, packet(-1, 2, ""))
+    with pytest.raises(BridgeError, match="authentication failed"):
+        Bridge("secret").command("ping")
+
+
+def test_command_bad_packet_size(queue: list) -> None:
+    fake(queue, sized_packet(MIN_PACKET_SIZE - 1))
+    with pytest.raises(BridgeError, match="packet size"):
+        Bridge("secret").command("ping")
+
+
+def test_command_too_large_packet_size(queue: list) -> None:
+    fake(queue, sized_packet(MAX_PACKET_SIZE + 1))
+    with pytest.raises(BridgeError, match="packet size"):
+        Bridge("secret").command("ping")
+
+
+def test_command_closed_connection(queue: list) -> None:
+    fake(queue)
+    with pytest.raises(ConnectionError, match="closed"):
+        Bridge("secret").command("ping")
+
+
+def test_command_reads_across_small_chunks(queue: list) -> None:
+    fake(queue, packet(1, 2, ""), packet(2, 0, "hello"), chunk_size=3)
+    assert Bridge("secret").command("ping") == "hello"
+
+
+def test_call_sends_request_and_returns_response(queue: list) -> None:
+    response = {"id": "req-1", "ok": True, "value": 42}
+    sock = fake(queue, packet(1, 2, ""), packet(2, 0, json.dumps(response)))
+    assert Bridge("secret").call("ping", request_id="req-1") == response
+    assert sock.sent[1] == packet(
+        2,
+        2,
+        '/automatron-mcp {"id":"req-1","operation":"ping","params":{}}',
+    )
+
+
+def test_call_keeps_unicode_ascii(queue: list) -> None:
+    response = {"id": "req-1", "ok": True}
+    sock = fake(queue, packet(1, 2, ""), packet(2, 0, json.dumps(response)))
+    Bridge("secret").call("observe", {"name": "caf\u00e9"}, request_id="req-1")
+    assert b"caf\\u00e9" in sock.sent[1]
+
+
+def test_call_skips_non_json_and_other_ids(queue: list) -> None:
+    fake(
+        queue,
+        packet(1, 2, ""),
+        packet(2, 0, 'noise\n{"id":"other","ok":true}\n{"id":"req-1","ok":true}'),
+    )
+    assert Bridge("secret").call("ping", request_id="req-1") == {
+        "id": "req-1",
+        "ok": True,
+    }
+
+
+def test_call_ok_false_raises(queue: list) -> None:
+    fake(
+        queue,
+        packet(1, 2, ""),
+        packet(2, 0, json.dumps({"id": "req-1", "ok": False, "error": "boom"})),
+    )
+    with pytest.raises(BridgeError, match="boom"):
+        Bridge("secret").call("ping", request_id="req-1")
+
+
+def test_call_ok_false_without_error(queue: list) -> None:
+    fake(
+        queue,
+        packet(1, 2, ""),
+        packet(2, 0, json.dumps({"id": "req-1", "ok": False})),
+    )
+    with pytest.raises(BridgeError, match="Game operation failed"):
+        Bridge("secret").call("ping", request_id="req-1")
+
+
+def test_call_missing_response(queue: list) -> None:
+    fake(queue, packet(1, 2, ""), packet(2, 0, "no json here"))
+    with pytest.raises(BridgeError, match="No matching mod response"):
+        Bridge("secret").call("ping", request_id="req-1")
+
+
+def test_call_retries_with_same_request_id(queue: list) -> None:
+    # First attempt: auth OK, then the connection drops mid-response.
+    # Second attempt: same request_id, response OK.
+    first = fake(queue, packet(1, 2, ""))
+    second = fake(
+        queue,
+        packet(1, 2, ""),
+        packet(2, 0, json.dumps({"id": "req-1", "ok": True})),
+    )
+    assert Bridge("secret").call("ping", request_id="req-1") == {
+        "id": "req-1",
+        "ok": True,
+    }
+    # Both attempts sent the identical command, reusing the request_id.
+    assert first.sent[1] == second.sent[1]
+
+
+def test_call_generates_request_id(
+    queue: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    generated = UUID("12345678-1234-5678-1234-567812345678")
+    monkeypatch.setattr("automatron_mcp.bridge.uuid4", lambda: generated)
+    sock = fake(
+        queue,
+        packet(1, 2, ""),
+        packet(2, 0, json.dumps({"id": str(generated), "ok": True})),
+    )
+    assert Bridge("secret").call("ping") == {"id": str(generated), "ok": True}
+    assert b'"id":"12345678-1234-5678-1234-567812345678"' in sock.sent[1]
+
+
+def test_call_unavailable_after_two_attempts(queue: list) -> None:
+    fake(queue, packet(1, 2, ""))
+    fake(queue, packet(1, 2, ""))
+    with pytest.raises(BridgeError, match="RCON unavailable"):
+        Bridge("secret").call("ping", request_id="req-1")
+
+
+def test_lua_wraps_command(queue: list) -> None:
+    sock = fake(queue, packet(1, 2, ""), packet(2, 0, "42"))
+    assert Bridge("secret").lua("return 42") == "42"
+    assert sock.sent[1] == packet(2, 2, "/silent-command return 42")

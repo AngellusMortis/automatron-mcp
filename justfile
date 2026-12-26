@@ -47,6 +47,11 @@ build *ARGS:
 compose *ARGS:
     docker compose {{ ARGS }}
 
+# Run tests. `just test mcp` runs the pure-Python MCP unit tests
+# (mcp/tests, no Factorio); `just test` runs every test target.
+test *ARGS:
+    .bin/test {{ ARGS }}
+
 # Run the MCP server (extra args pass through: `just server --help`)
 server *ARGS:
     uv run --project mcp --no-sync automatron-mcp {{ ARGS }}

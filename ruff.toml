@@ -1,0 +1,7 @@
+# ruff discovers config by walking up from each file, so a file outside
+# mcp/ (docs/macros.py) would fall back to defaults. This root config
+# re-uses the mcp one so `ruff check .` and the Zed ruff server agree.
+extend = "mcp/pyproject.toml"
+# docs/ is a namespace package by design (loaded by module path, not
+# installed), so INP001 does not apply there.
+namespace-packages = ["docs"]

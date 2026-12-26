@@ -16,7 +16,7 @@ updates:
       - dependencies
       - ci
 
-  # uv.lock in mcp/
+  # uv.lock in mcp/; one entry per Python group so each bump is its own PR
   - package-ecosystem: pip
     directory: /mcp
     schedule:
@@ -29,3 +29,22 @@ updates:
     labels:
       - dependencies
       - mcp
+    groups:
+      ruff:
+        patterns:
+          - "ruff"
+      ty:
+        patterns:
+          - "ty"
+      pytest:
+        patterns:
+          - "pytest"
+          - "pytest-*"
+      everything-else:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "ruff"
+          - "ty"
+          - "pytest"
+          - "pytest-*"

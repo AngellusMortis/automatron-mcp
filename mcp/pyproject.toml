@@ -53,7 +53,7 @@ root = ".."
 packages = ["src/automatron_mcp"]
 
 [dependency-groups]
-dev = ["ruff>=0.17,<0.18", "ty>=1.0", "rumdl>=0.4", "yamllint"]
+dev = ["pytest>=8", "ruff>=0.17,<0.18", "ty>=1.0", "rumdl>=0.4", "yamllint"]
 
 [tool.ruff]
 # line-length 88, ALL rules, mccabe 10, NumPy docstrings. `preview` is on;
@@ -161,3 +161,11 @@ style = "aligned"
 [tool.ruff.lint.per-file-ignores]
 # Command line entry points print their output.
 "**/__main__.py" = ["T201"]
+# docs/macros.py is loaded by module path (zensical.extensions.macros),
+# not as a package, so it is an implicit namespace package by design.
+# (per-file-ignores patterns are resolved against the config file's
+# directory, so a ** glob is needed to reach outside mcp/.)
+"**/docs/macros.py" = ["INP001"]
+# Tests are written from public interfaces and use assert as the test
+# idiom, so they do not need NumPy docstrings.
+"tests/**/*.py" = ["D", "DOC", "S101"]

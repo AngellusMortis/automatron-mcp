@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# run the test suite
+# usage: test [TARGET]
+# TARGET: "" or all (every test target), or mcp
+# run `just install` first: --no-sync keeps the synced environment intact
+set -o errexit
+set -o pipefail
+set -o nounset
+
+REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+
+function usage() {
+    echo "Usage: test [TARGET]"
+    echo "TARGET: \"\" or all, or mcp"
+}
+
+function parse_args() {
+    local target="${1:-}"
+    case "${target}" in
+        ""|all|mcp)
+            echo "${target}"
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "unknown test target '${target}' (expected 'mcp' or 'all')" >&2
+            exit 1
+            ;;
+    esac
+}
+
+function run_mcp() {
+    uv run --project mcp --no-sync pytest mcp/tests
+}
+
+function main() {
+    local target
+    target="$(parse_args "$@")"
+    cd "${REPO_ROOT}"
+    case "${target}" in
+        ""|all)
+            run_mcp
+            ;;
+        mcp)
+            run_mcp
+            ;;
+    esac
+}
+
+main "$@"
