@@ -19,7 +19,7 @@ function firstRelease() {
     };
 }
 
-async function analyzeCommits(_, __, { lastRelease }) {
+async function analyzeCommits(_, { lastRelease }) {
     const release = firstRelease();
     if (release === null) {
         return null;
