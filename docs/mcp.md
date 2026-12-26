@@ -15,8 +15,8 @@ holds all game logic and all state.
 
 - Declares 33 tools. Each one forwards to a single mod operation and returns the mod's
   JSON response as a string. [MCP Tools](mcp-tools.md) documents every tool.
-- Talks to Factorio over RCON on a loopback address, one command at a time, with a new
-  connection for each command.
+- Talks to Factorio over RCON, one command at a time, with a new connection for each
+  command.
 - Sends a `ping` every 2 seconds. The mod cancels the engineer's running action when the
   pings stop.
 - Retries a call once after a socket error and reuses the request ID, so the mod never
@@ -30,12 +30,14 @@ protocol between the server and the mod.
 ## Configuration
 
 The server reads four environment variables and takes no command-line arguments.
+The password can come from either `FACTORIO_RCON_PASSWORD` or
+`FACTORIO_RCON_PASSWORD_FILE`, but not both: setting both exits at startup.
 
 | Variable                      | Default     | Purpose                                                                                                                                                                                            |
 | ----------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FACTORIO_RCON_PASSWORD`      | none        | RCON password                                                                                                                                                                                      |
-| `FACTORIO_RCON_PASSWORD_FILE` | none        | Path of a file that holds the password. Used when `FACTORIO_RCON_PASSWORD` is unset or empty. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed. |
-| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host. Must be `127.0.0.1`, `localhost` or `::1`.                                                                                                                                              |
+| `FACTORIO_RCON_PASSWORD_FILE` | none        | Path of a file that holds the password. Mutually exclusive with `FACTORIO_RCON_PASSWORD`. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed. |
+| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                                                                                                                                                                                                                                                 |
 | `FACTORIO_RCON_PORT`          | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                              |
 
 ## Running
@@ -59,6 +61,24 @@ Factorio and the mod, is in the [README](../README.md#setup).
 The server starts without contacting Factorio. Calls fail until the game is reachable
 and succeed once it is.
 
+## Credentials With Compose
+
+`just compose up` runs the `dev` container with the source bind-mounted in.
+It reads a `.env` file at the repo root (gitignored; copy `.env.example` to
+`.env`) and passes it through `env_file`, so the container sees the same
+variables as the host. The password comes from `FACTORIO_RCON_PASSWORD` or
+`FACTORIO_RCON_PASSWORD_FILE` (default `/factorio/config/rconpw`, the path
+the Factorio server container writes), and the host and port default to
+`host.docker.internal` and `27015`. Compose sets both defaults, and defines
+`host.docker.internal` with `extra_hosts: host-gateway`, which resolves to
+the host gateway on Linux, macOS and Windows: the built-in name only exists
+on Docker Desktop, so the `extra_hosts` entry is what makes it work on all
+three.
+
+The same two password variables work when the server runs directly, for
+example `FACTORIO_RCON_PASSWORD=secret just server` or
+`FACTORIO_RCON_PASSWORD_FILE=.runtime/rcon-password.txt just server`.
+
 ## Connection Errors
 
 The server exits at startup with one of these:
@@ -66,7 +86,6 @@ The server exits at startup with one of these:
 | Message                                                   | Cause                                                                          |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `ValueError: A valid RCON password and port are required` | Neither password variable yields a password, or the port is outside 1 to 65535 |
-| `ValueError: Use a loopback RCON address`                 | `FACTORIO_RCON_HOST` is not one of the three loopback names                    |
 
 A tool call fails with one of these. The MCP client sees them as
 `Error executing tool <tool>: <message>`.

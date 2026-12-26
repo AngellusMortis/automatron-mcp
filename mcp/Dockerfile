@@ -1,7 +1,17 @@
 # syntax=docker/dockerfile:1
 # Fixed base tag: never a rolling/alias tag. Python 3.15 matches
 # mcp/.python-version and requires-python >=3.15.
-FROM python:3.15.3-slim-trixie
+# Build context is the repo root (see .dockerignore): hatch-vcs resolves
+# the version from git tags, so .git must be in the context. The project
+# is built at /src/mcp, one level below /src/.git, so hatch-vcs's
+# `root = ".."` finds it.
+FROM python:3.15.3-slim-trixie AS base
+
+LABEL org.opencontainers.image.source=https://github.com/AngellusMortis/automatron-mcp
+
+# uv from the official image, pinned to the version that produced uv.lock.
+# The prod stage drops it again: only the entrypoint binary is needed.
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
 # Run the MCP server only (stdio transport, no HTTP layer). The server reads
 # FACTORIO_RCON_* from the environment; the RCON password comes from
@@ -12,20 +22,42 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     UV_NO_CACHE=1
 
-# Same uid/gid as the upstream Factorio image's factorio user: the server
-# reads /factorio/config/rconpw (owned 845) from the factorio-data PVC.
+# Same uid/gid as the factorio user in the Factorio server container
+# (ghcr.io/factoriogame/factorio): the server reads
+# /factorio/config/rconpw (owned 845) from the Factorio server.
 RUN useradd --uid 845 --user-group --no-create-home --shell /usr/sbin/nologin factorio
 
-WORKDIR /src
-COPY pyproject.toml uv.lock README.md ./
-COPY src/automatron_mcp src/automatron_mcp
+# git: setuptools-scm (via hatch-vcs) shells out to it to resolve the
+# version from .git at build time.
+RUN --mount=type=cache,id=apt,target=/var/cache/apt,sharing=locked \
+    apt-get update -qq && apt-get install -yqq --no-install-recommends git
 
-# Locked runtime environment into /opt/venv. uv is pinned to the version
-# that produced uv.lock; hatch-vcs needs the git history for the version,
-# so the build context includes .git (see .dockerignore).
-RUN pip install --no-cache-dir "uv==0.14.0" \
-    && uv sync --frozen --no-dev --no-editable \
+# Dev layer: dependencies only, no source. The source is bind-mounted at
+# runtime (see compose.yml) so edits take effect without rebuilding.
+FROM base AS dev
+
+COPY .git /src/.git
+WORKDIR /src/mcp
+COPY mcp/pyproject.toml mcp/uv.lock mcp/README.md ./
+RUN --mount=type=cache,id=uv,target=/root/.cache/uv \
+    uv sync --frozen --all-groups --no-editable \
+    && rm -rf /src
+WORKDIR /workspaces/automatron-mcp
+USER 845:845
+ENV PYTHONPATH=/workspaces/automatron-mcp/mcp/src
+# The venv Python, not the system one: the dependencies live in /opt/venv
+CMD ["/opt/venv/bin/python", "-m", "automatron_mcp"]
+
+# Prod layer: the locked, non-editable package baked into /opt/venv.
+FROM base AS prod
+
+COPY .git /src/.git
+WORKDIR /src/mcp
+COPY mcp/pyproject.toml mcp/uv.lock mcp/README.md ./
+COPY mcp/src/automatron_mcp src/automatron_mcp
+RUN --mount=type=cache,id=uv,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-editable \
     && rm -rf /src
 
 USER 845:845
-ENTRYPOINT ["/opt/venv/bin/automatron-mcp"]
+CMD ["/opt/venv/bin/automatron-mcp"]

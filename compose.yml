@@ -1,0 +1,19 @@
+services:
+  mcp:
+    build:
+      context: .
+      dockerfile: mcp/Dockerfile
+      target: dev
+    volumes:
+      - .:/workspaces/automatron-mcp
+    # host-gateway resolves to the host gateway on Linux, macOS and
+    # Windows, so FACTORIO_RCON_HOST=host.docker.internal works everywhere.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      FACTORIO_RCON_HOST: host.docker.internal
+      FACTORIO_RCON_PORT: "27015"
+    # Optional: compose still works without it (defaults above apply).
+    env_file:
+      - path: .env
+        required: false

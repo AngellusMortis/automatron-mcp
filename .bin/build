@@ -44,7 +44,7 @@ function main() {
         ""|all)
             uv build --project mcp "${build_args[@]}"
             .bin/build-mod
-            docker build --progress=plain -t ghcr.io/angellusmortis/automatron-mcp:local mcp "${build_args[@]}"
+            docker build --progress=plain --target prod -f mcp/Dockerfile -t ghcr.io/angellusmortis/automatron-mcp:local . "${build_args[@]}"
             ;;
         mcp)
             uv build --project mcp "${build_args[@]}"
@@ -53,7 +53,7 @@ function main() {
             .bin/build-mod
             ;;
         container)
-            docker build --progress=plain -t ghcr.io/angellusmortis/automatron-mcp:local mcp "${build_args[@]}"
+            docker build --progress=plain --target prod -f mcp/Dockerfile -t ghcr.io/angellusmortis/automatron-mcp:local . "${build_args[@]}"
             ;;
         *)
             echo "unknown build target '${target}' (expected 'mcp', 'mod', 'container' or 'all')" >&2

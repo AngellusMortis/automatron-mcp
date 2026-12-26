@@ -26,9 +26,6 @@ class Bridge:
     def __init__(
         self, password: str, host: str = "127.0.0.1", port: int = 27075
     ) -> None:
-        if host not in {"127.0.0.1", "localhost", "::1"}:
-            msg = "Use a loopback RCON address"
-            raise ValueError(msg)
         if not password or not 0 < port < MAX_PORT:
             msg = "A valid RCON password and port are required"
             raise ValueError(msg)

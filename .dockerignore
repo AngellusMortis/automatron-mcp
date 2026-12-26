@@ -1,0 +1,11 @@
+# Build context is the repo root (mcp/Dockerfile); keep everything out
+# except mcp/ and .git: hatch-vcs resolves the version from git tags at
+# build time, and the Dockerfile reads .git from the parent of /src.
+*
+!mcp
+!mcp/**
+!.git
+!.git/**
+!.dockerignore
+mcp/.venv
+mcp/dist

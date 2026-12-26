@@ -10,12 +10,18 @@ from pathlib import Path
 from .bridge import Bridge
 from .server import create_server
 
+ERROR_BOTH_PASSWORDS = (
+    "Set only one of FACTORIO_RCON_PASSWORD and FACTORIO_RCON_PASSWORD_FILE"
+)
+
 
 def main() -> None:
     """Run the MCP server from environment configuration."""
     password = os.environ.get("FACTORIO_RCON_PASSWORD", "")
     password_file = os.environ.get("FACTORIO_RCON_PASSWORD_FILE")
-    if not password and password_file is not None:
+    if password and password_file is not None:
+        raise ValueError(ERROR_BOTH_PASSWORDS)
+    if password_file is not None:
         password = Path(password_file).read_text(encoding="utf-8-sig").strip()
     bridge = Bridge(
         password,

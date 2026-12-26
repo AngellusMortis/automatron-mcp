@@ -81,7 +81,11 @@ version of these commands.
   always sent and replaces the mod's own default — use `None` to let the mod
   decide.
 - The container (`mcp/Dockerfile`) only runs the MCP server over stdio; it
-  is not an HTTP service.
+  is not an HTTP service. It has `dev` and `prod` stages: `prod` bakes the
+  the locked, non-editable package into `/opt/venv`; `dev` installs only the
+  dependencies and bind-mounts the source at runtime (see `compose.yml` at the
+  repo root). `just build container` and CI build `prod`; CI also builds
+  `dev` but only ever pushes `prod`, and only on a tag.
 
 ## Mod conventions
 

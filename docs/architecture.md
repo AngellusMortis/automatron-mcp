@@ -51,7 +51,6 @@ an `int32` type, a UTF-8 body and two zero bytes.
   returns the body of the first packet that carries the command's ID.
 - A lock lets one command run at a time, so tool calls and the heartbeat never
   interleave.
-- The host must be `127.0.0.1`, `localhost` or `::1`.
 - A packet that declares a size under 10 bytes or over 64 MiB is rejected.
 
 ### Request

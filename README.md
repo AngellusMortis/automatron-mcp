@@ -121,7 +121,7 @@ FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt just server
 | ----------------------------- | ----------- | ---------------------------------------------------------------- |
 | `FACTORIO_RCON_PASSWORD`      | none        | RCON password. Wins over the password file.                      |
 | `FACTORIO_RCON_PASSWORD_FILE` | none        | File that holds the RCON password                                |
-| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host. Only `127.0.0.1`, `localhost` and `::1` are accepted. |
+| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                                                             |
 | `FACTORIO_RCON_PORT`          | `27075`     | RCON port                                                        |
 
 ### 5. Check the Connection

@@ -30,10 +30,17 @@ lint *ARGS:
 # Build everything (`.bin/build`): sdist + wheel into mcp/dist/, the mod
 # zip into mod/dist/, then the container image. `just build mcp` builds just
 # the Python package, `just build mod` just the mod zip, and
-# `just build container` just the container image. Extra args pass through
-# to the build being run (e.g. `just build mcp --sdist-only`).
+# `just build container` just the container image (the `prod` target).
+# Extra args pass through to the build being run (e.g. `just build mcp
+# --sdist-only`).
 build *ARGS:
     .bin/build {{ ARGS }}
+
+# Build and run the dev container (compose.yml at the repo root): the `dev`
+# target, with the source bind-mounted in. Extra args pass through to
+# docker compose (e.g. `just compose up`)
+compose *ARGS:
+    docker compose {{ ARGS }}
 
 # Run the MCP server (extra args pass through: `just server --help`)
 server *ARGS:
