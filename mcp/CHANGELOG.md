@@ -6,6 +6,13 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-26
+
+### Fixed
+
+- The container build is dispatched on the release tag, not `master`,
+  so the `mcp-v*` image is built and pushed from the tagged commit.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

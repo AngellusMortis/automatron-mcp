@@ -63,7 +63,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               workflow_id: 'container.yml',
-              ref: 'master',
+              ref: process.env.RELEASE_TAG,
               inputs: { ref: process.env.RELEASE_TAG },
             });
         env:
