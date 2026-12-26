@@ -1,0 +1,42 @@
+name: 📦 Release Container
+
+permissions: write-all
+
+"on":
+  # Only ever manual: the release creates the mcp-v<version> tag itself.
+  workflow_dispatch:
+    inputs:
+      container:
+        description: Which container to release
+        type: choice
+        required: true
+        default: mcp
+        options:
+          - mcp
+          # test: add test/.releaserc (tagFormat test-v<version>) and a
+          # test job in container.yml when the test harness lands
+
+jobs:
+  release:
+    name: 📦 Release ${{ inputs.container }} Container
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout Repo
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0  # full history so semantic-release can find the last tag
+
+      - name: 🟢 Install Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: lts/*
+
+      - name: 📦 Install release dependencies
+        run: |
+          npm install semantic-release@^24
+
+      - name: 🚀 Run semantic-release
+        working-directory: ${{ inputs.container }}
+        run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

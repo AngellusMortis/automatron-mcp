@@ -107,14 +107,14 @@ A pull request needs:
 For maintainers. The mod release is automatic, and it is currently disabled.
 
 The
-[release workflow](https://github.com/AngellusMortis/automatron-mcp/blob/master/.github/workflows/release.yml)
+[release workflow](https://github.com/AngellusMortis/automatron-mcp/blob/master/.github/workflows/release-mod.yml)
 runs [semantic-release](https://semantic-release.gitlab.io/) from `mod/src/`, where
 `semantic-release-factorio` resolves `./info.json` and `./changelog.txt` from its
 working directory. It reads the conventional commit history since the last tag, bumps
 the version in `info.json`, rewrites `changelog.txt`, tags the release and publishes the
 mod zip to the [Mod Portal](https://mods.factorio.com/mod/automatron-mcp).
 
-It is disabled for now: `release.yml` carries `paths-ignore: ["*"]` on its push trigger,
-so it only runs on manual dispatch. Drop the `paths-ignore` to release on push to
-`master`. It needs a `FACTORIO_TOKEN` secret in the repo settings, and the Python
+It is disabled for now: `release-mod.yml` carries `paths-ignore: ["*"]` on its push
+trigger, so it only runs on manual dispatch. Drop the `paths-ignore` to release on push
+to `master`. It needs a `FACTORIO_TOKEN` secret in the repo settings, and the Python
 package is not published to PyPI.

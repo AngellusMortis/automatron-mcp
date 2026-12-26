@@ -1,4 +1,4 @@
-name: Release
+name: 🧩 Release Mod
 
 permissions: write-all
 
@@ -8,24 +8,24 @@ permissions: write-all
 
 jobs:
   release:
-    name: release
+    name: 🧩 Release Mod
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: ⬇️ Checkout Repo
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0  # full history so semantic-release can find the last tag
-      - name: Set up Node.js
+      - name: 🟢 Install Node.js
         uses: actions/setup-node@v7.2.0
         with:
           node-version: lts/*
-      - name: Install release dependencies
+      - name: 📦 Install release dependencies
         working-directory: mod/src
         run: |
           npm install semantic-release@^24 \
           @semantic-release/git@^10 semantic-release-factorio@^1.5.1 \
           conventional-changelog-conventionalcommits@^8
-      - name: Run semantic-release
+      - name: 🚀 Run semantic-release
         working-directory: mod/src
         run: npx semantic-release
         env:

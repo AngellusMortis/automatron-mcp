@@ -18,13 +18,14 @@ nav = [
     { "MCP Server" = [
         { "MCP Server" = "mcp/index.md" },
         { "Tools" = "mcp/tools.md" },
+        { "Changelog" = "mcp/changelog.md" },
     ] },
     { "Mod" = [
         { "Overview" = "mod/index.md" },
         { "API" = "mod/api.md" },
+        { "Changelog" = "mod/changelog.md" },
     ] },
     { "Contributing" = "contributing.md" },
-    { "Changelog" = "changelog.md" },
     { "Credits" = "credits.md" },
 ]
 

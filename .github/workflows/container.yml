@@ -9,7 +9,8 @@ name: 📦 Container Image
       - ".bin/**"
       - ".github/workflows/container.yml"
     tags:
-      - "v*"
+      # monorepo tagging: only mcp-v<version> pushes the MCP container
+      - "mcp-v*"
   pull_request:
     branches: [master]
     paths:

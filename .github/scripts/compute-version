@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # append version=<version> to GITHUB_OUTPUT
-# tag pushes use the tag, validated as v<version>; other refs use local
-# (built, not pushed)
+# tag pushes use the tag, validated as <prefix>-v<version> (e.g. mcp-v0.1.3);
+# other refs use local (built, not pushed)
 set -o errexit
 set -o pipefail
 set -o nounset
@@ -30,9 +30,10 @@ function main() {
     parse_args "$@"
     local version
     if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-        version="${GITHUB_REF_NAME#v}"
+        # monorepo tagging: strip the prefix (e.g. mcp-v0.1.3 -> 0.1.3)
+        version="${GITHUB_REF_NAME#*-v}"
         if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "tag must be v<version> (e.g. v0.1.3), got '${GITHUB_REF_NAME}'" >&2
+            echo "tag must be <prefix>-v<version> (e.g. mcp-v0.1.3), got '${GITHUB_REF_NAME}'" >&2
             exit 1
         fi
     else

@@ -97,7 +97,7 @@ version of these commands.
   `.releaserc` (semantic-release) and `mod/src/.gitattributes` (release zip)
   live there too, because `semantic-release-factorio` resolves `./info.json`
   and `./changelog.txt` from its working directory. Run it from `mod/src/`.
-- Release is `just build mod` (zip) and `.github/workflows/release.yml`
+- Release is `just build mod` (zip) and `.github/workflows/release-mod.yml`
   (semantic-release, currently disabled with `paths-ignore: ["*"]`).
 - Lua is typed and linted with EmmyLua (`.luarc.json` at the repo root);
   `just lint lua` runs `emmylua_check` plus a 120-character line check.
