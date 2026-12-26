@@ -56,7 +56,7 @@ jobs:
       # trigger workflows, so dispatch the container build explicitly.
       - name: 📦 Build Container
         if: ${{ steps.release.outputs.tag != '' }}
-        uses: actions/github-script@v9.1.0
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             await github.rest.actions.createWorkflowDispatch({
