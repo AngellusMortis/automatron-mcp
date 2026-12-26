@@ -25,6 +25,10 @@ nav = [
         { "API" = "mod/api.md" },
         { "Changelog" = "mod/changelog.md" },
     ] },
+    { "Test Harness" = [
+        { "Test Harness" = "test/index.md" },
+        { "Changelog" = "test/changelog.md" },
+    ] },
     { "Contributing" = "contributing.md" },
     { "Credits" = "credits.md" },
 ]

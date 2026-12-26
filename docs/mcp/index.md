@@ -76,8 +76,8 @@ on Docker Desktop, so the `extra_hosts` entry is what makes it work on all
 three.
 
 The same two password variables work when the server runs directly, for
-example `FACTORIO_RCON_PASSWORD=secret just server` or
-`FACTORIO_RCON_PASSWORD_FILE=.runtime/rcon-password.txt just server`.
+example `FACTORIO_RCON_PASSWORD=secret just mcp` or
+`FACTORIO_RCON_PASSWORD_FILE=.runtime/rcon-password.txt just mcp`.
 
 ## Connection Errors
 

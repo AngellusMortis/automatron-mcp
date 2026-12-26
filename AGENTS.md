@@ -18,6 +18,8 @@ The mod's command is `/automatron-mcp`.
 
 - `mcp/` — installable Python package (`mcp/src/automatron_mcp/`), Python 3.15.
 - `mod/src/` — the Factorio mod (`automatron_mcp`).
+- `test/` — the standalone FactorioTest container (see Test harness
+  conventions below).
 - `docs/` — all documentation (global, not per-package).
 - `mcp/README.md` and `mod/README.md` are stubs pointing at `docs/`.
 - Root `LICENSE.md` is the only license file; do not recreate
@@ -32,6 +34,8 @@ just install       # uv sync --project mcp --all-groups (creates mcp/.venv)
 just lint          # ruff + ty + rumdl + shellcheck + yamllint + actionlint + emmylua_check (mutates files)
 just lint --check  # same, report only (CI)
 just lint ruff     # ruff only (ty, rumdl, shell, yaml, actions, lua likewise)
+just test mcp      # MCP unit tests (mcp/tests, no Factorio)
+just test mod      # FactorioTest headless in the test container
 just build         # package + mod zip + container image
 just build mcp     # Python package only (mcp/dist/)
 just build mod     # mod zip only (mod/dist/)
@@ -39,7 +43,8 @@ just build container  # ghcr.io/angellusmortis/automatron-mcp:local only
 just build docs     # production docs site only (site/)
 just docs           # serve the docs site with live reload
 just lint docs      # build the docs site and check its internal links
-just server        # run the MCP server (extra args pass through)
+just mcp        # run the MCP server (extra args pass through)
+just server     # run a Factorio server with the mod active (compose)
 just lock          # uv lock --project mcp
 just diagrams      # re-render docs/diagrams/*.mmd to PNG
 ```
@@ -107,10 +112,38 @@ version of these commands.
   `just lint lua` regenerate them when missing or stale.
 - The mod's console command is `/automatron-mcp`.
 
-## Do not touch
+## Test harness conventions
 
-- `mod/` Lua (future pass).
-- History/credits old names (see Names above).
+- `test/` is completely standalone: it must know nothing about this
+  repo. No reference to `automatron` (including the image name), `mcp/`,
+  `mod/src/`, `just`, `justfile`, `.bin/`, `docs/`, or `plans/` in
+  `test/Dockerfile`, `test/factorio-test-runner`, `test/.dockerignore`,
+  or `docs/test/`. The published image is
+  `ghcr.io/angellusmortis/factorio-test`, never `automatron-mcp-test`.
+  The Dockerfile's build context is `test/` itself (`COPY
+  factorio-test-runner`, not `COPY test/factorio-test-runner`), with a
+  `test/.dockerignore` next to it. Other parts of the repo may reference
+  `test/`; `test/` never references them back.
+- `docs/test/` documents the harness only, as if it were its own repo:
+  no `just` recipes, no root `compose.yml`. A compose example must be
+  a complete, self-contained compose file inside the docs, not a
+  pointer at a file elsewhere.
+- The harness is a wrapper for FactorioTest only: Factorio, Node,
+  `factorio-test-cli`, the `factorio-test` mod. No Python/uv in the
+  image — Python tests run on the host. RCON is opt-in (`RCON=true` in
+  the `server` mode). The runner links every entry under `/mods` into
+  the destination mods folder; the mod under test is the first entry
+  unless a path is passed explicitly.
+- Comments in `test/` and `docs/test/` are present-tense, current
+  state only, one line, lowercase, no trailing period, why not what.
+  No design background, no instructions, no "standalone" repetition,
+  no "nothing else baked in" callouts, and never reference `plans/`
+  or "step N" — plans do not persist.
+- `just server` is the Factorio server; `just mcp` is the MCP server.
+  There is a single root `compose.yml`: the `test` service is under
+  `profiles: ["test"]`, the `server` service under
+  `profiles: ["server"]`, so a bare `docker compose up` starts
+  neither.
 
 ## Style guide
 

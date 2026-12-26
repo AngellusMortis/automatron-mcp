@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# factorio-test container entrypoint
+# usage: factorio-test-runner [MODE] [MOD_PATH]
+# MODE: test, server, shell. MOD_PATH defaults to the first entry in
+# /mods, which holds the mod under test plus any dependency zips/dirs.
+set -o errexit
+set -o pipefail
+set -o nounset
+
+FACTORIO_BIN="/opt/factorio/bin/x64/factorio"
+FACTORIO_TEST_MOD="/opt/factorio-test/factorio-test_3.2.0"
+DATA_DIR="/factorio-test-data"
+MODS_DIR="/mods"
+RCON_PORT="${RCON_PORT:-27015}"
+
+function usage() {
+    echo "Usage: factorio-test-runner [test|server|shell] [MOD_PATH]"
+}
+
+function parse_args() {
+    local mode="${1:-}"
+    case "${mode}" in
+        ""|test|server|shell)
+            echo "${mode:-test}"
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "unknown mode '${mode}' (expected test, server or shell)" >&2
+            exit 1
+            ;;
+    esac
+}
+
+# Link every entry in /mods (the mod under test plus dependencies) into
+# the destination mods folder, so FactorioTest sees them all.
+function link_mods() {
+    local dest="${1}"
+    local entry
+    mkdir -p "${dest}"
+    for entry in "${MODS_DIR}"/*; do
+        if [[ -e "${entry}" ]]; then
+            ln -sfn "${entry}" "${dest}/$(basename "${entry}")"
+        fi
+    done
+}
+
+function run_test() {
+    local mod_path="${1:-/mods}"
+    mkdir -p "${DATA_DIR}/mods"
+    link_mods "${DATA_DIR}/mods"
+    ln -sfn "${FACTORIO_TEST_MOD}" "${DATA_DIR}/mods/factorio-test"
+    factorio-test run \
+        --factorio-path "${FACTORIO_BIN}" \
+        --data-directory "${DATA_DIR}" \
+        --output-timeout 15 \
+        -p "${mod_path}"
+}
+
+# RCON needs an "rcon" key in server-settings.json
+function run_server() {
+    local mod_path="${1:-/mods}"
+    local rcon="${RCON:-false}"
+    local mod_name
+    mod_name="$(jq -r '.name' "${mod_path}/info.json")"
+    ln -sfn "${mod_path}" "/factorio/mods/${mod_name}"
+    local entry
+    for entry in "${MODS_DIR}"/*; do
+        if [[ -e "${entry}" && "${entry}" != "${mod_path}" ]]; then
+            ln -sfn "${entry}" "/factorio/mods/$(basename "${entry}")"
+        fi
+    done
+    if [[ "${rcon}" == "true" ]]; then
+        mkdir -p /factorio/config
+        if [[ ! -f /factorio/config/server-settings.json ]]; then
+            cp /opt/factorio/data/server-settings.example.json \
+                /factorio/config/server-settings.json
+        fi
+        jq --argjson port "${RCON_PORT}" \
+            '. + {"rcon": {"port": $port, "password": "test-password"}}' \
+            /factorio/config/server-settings.json \
+            > /factorio/config/server-settings.json.tmp
+        mv /factorio/config/server-settings.json.tmp /factorio/config/server-settings.json
+    fi
+    exec /docker-entrypoint.sh
+}
+
+# The mod under test is the first entry in /mods, unless MOD_PATH is
+# given (e.g. when several mods are mounted in).
+function main() {
+    local mode
+    local mod_path="${2:-}"
+    mode="$(parse_args "$@")"
+    if [[ -z "${mod_path}" ]]; then
+        # shellcheck disable=SC2012  # mod directory names are alphanumeric
+        mod_path="${MODS_DIR}/$(ls -1 "${MODS_DIR}" | head -n 1)"
+    fi
+    case "${mode}" in
+        test)
+            run_test "${mod_path}"
+            ;;
+        server)
+            run_server "${mod_path}"
+            ;;
+        shell)
+            exec bash
+            ;;
+    esac
+}
+
+main "$@"

@@ -13,8 +13,7 @@ permissions: write-all
         default: mcp
         options:
           - mcp
-          # test: add test/.releaserc (tagFormat test-v<version>) and a
-          # test job in container.yml when the test harness lands
+          - test
 
 jobs:
   release:
@@ -32,12 +31,15 @@ jobs:
           node-version: lts/*
 
       - name: 📦 Install release dependencies
+        working-directory: ${{ inputs.container }}
         run: |
           npm install semantic-release@^24
 
       - name: 🚀 Run semantic-release
         id: release
         working-directory: ${{ inputs.container }}
+        # semantic-release resolves ./… plugins relative to the config
+        # file, so test/.releaserc's ../mcp/.release-notes works as-is
         run: |
           tag="$(npx semantic-release | grep -oE 'Created tag [^ ]+' | cut -d' ' -f3)"
           if [[ -z "${tag}" ]]; then

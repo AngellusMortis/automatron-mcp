@@ -31,34 +31,36 @@ only for mocking/asserts). Shared fakes live in `mcp/tests/conftest.py`.
   `ty`, `pytest` (+ `pytest-*` plugins), `everything-else`; all entries
   (pip and github-actions) wait 14 days for a release before bumping.
 
-## 2. Test harness: all-in-one test container
+## 2. Test harness: standalone FactorioTest container ✅ done
 
-One container, built on `factoriotools/factorio:2.1.28`, runs every
-Factorio test (tiers 3 and 4). Nothing test-related is installed on the
-host: no Factorio binary, no Node/npm, no Python. The container is built
-once (cached), the repo is bind-mounted in, and the container runs the
-tests and returns the result as its exit code.
+`test/` is completely standalone: `Dockerfile`, `factorio-test-runner`,
+`CHANGELOG.md`, `.releaserc`, `.release-notes.js`. It knows nothing
+about this repo — take the directory and it works. It runs the Factorio
+tests (step 3); Python tests run on the host, not in here (step 4).
 
 ### The image: `test/Dockerfile`
 
 `FROM factoriotools/factorio:2.1.28` (`factoriotools/factorio-docker`):
 `/opt/factorio/bin/x64/factorio` as uid 845, `/factorio/{mods,config,saves}`,
-entrypoint generates a save and starts `--start-server-load-latest` with
-RCON on 27015 (password from `/factorio/config/rconpw`). Layer on top:
+entrypoint generates a save and starts `--start-server-load-latest`.
+Layer on top:
 
-- `factorio-test` mod zip into `/factorio/mods` (headless `factorio-test`
-  needs 2.1.24+; the base image is 2.1.28, and `mod/.factorio-version`
-  already pins it).
-- `factorio-test-cli` via npm — isolated to this image only. Its job in
+- ✅ `factorio-test` mod, built from source into `/opt/factorio-test`
+  (headless `factorio-test` needs 2.1.24+; the base image is 2.1.28).
+  The mod portal download needs account credentials, and the CLI only
+  reuses a mod it finds as a directory (user-managed) — a zip would be
+  re-downloaded on every run. Commit `5696d37d` pins mod 3.2.0, the
+  version `factorio-test-cli` 3.9.0 uses.
+- ✅ `factorio-test-cli` via npm — isolated to this image only. Its job in
   headless mode is just: spawn Factorio, parse stdout. The mod reads its
   run payload from `script.test_arg`, not from mod settings, so `fmtk`
   is only needed for graphics mode.
-- A Python 3.15 + `uv` toolchain (the `mcp/Dockerfile` `base` layer) for
-  the RCON pytest tier: `Bridge` over RCON, `FACTORIO_RCON_PASSWORD_FILE:
-  /factorio/config/rconpw`.
-- A `server-settings.json` with `rcon` enabled and a fixed `rconpw`.
-- **No** `mod/src`, `mcp/`, or test files baked in: they are bind-mounted
-  at runtime (dev and CI alike), so edits take effect without rebuilding.
+- ✅ A fixed `rconpw` (`/factorio/config/rconpw`); the base image's
+  entrypoint always passes `--rcon-port` (27015) and `--rcon-password`
+  from it, but RCON is only enabled when `server-settings.json` carries
+  an `rcon` key — the `server` mode writes it, off by default (step 4).
+- ✅ Nothing else baked in: the mod is bind-mounted at runtime, so edits
+  take effect without rebuilding.
 
 ### Publishing: monorepo tagging
 
@@ -70,27 +72,27 @@ prefix):
 | --- | --- | --- |
 | `mcp-v<version>` | `container.yml` | `ghcr.io/angellusmortis/automatron-mcp` |
 | `mod-v<version>` | `release-mod.yml` | Factorio mod portal (semantic-release) |
-| `test-v<version>` | `container.yml` (test job) | `ghcr.io/angellusmortis/automatron-mcp-test` |
+| `test-v<version>` | `container.yml` (test job) | `ghcr.io/angellusmortis/factorio-test` |
 
-`mcp-v*` and `mod-v*` are implemented; `test-v*` is documented here only —
-the test container workflow lands with the harness itself. Tagging is
-manual (e.g. `git tag mcp-v0.1.3`); the mod release bumps `info.json` and
-tags `mod-v<version>` via semantic-release.
+✅ `mcp-v*`, `mod-v*` and `test-v*` are implemented: `test/.releaserc`
+(tagFormat `test-v${version}`, `test/.release-notes.js` so the
+changelog drives the release), the `test` job in `container.yml`, and the
+`test` option in `release-container.yml`. Tagging is manual for the
+containers (e.g. `git tag mcp-v0.1.3`); the mod release bumps `info.json`
+and tags `mod-v<version>` via semantic-release.
 
-### The runner: `test/compose.yml` + a single entrypoint
+### The runner: `test/factorio-test-runner`
 
-One service, `test`, bind-mounting the repo at `/workspaces/automatron-mcp`.
-Its entrypoint (a `.bin/test-container` script) picks the mode from an
-argument and returns the result as the container's exit code:
+✅ `test/factorio-test-runner` picks the mode from an argument and
+returns the result as the container's exit code:
 
-- **FactorioTest** (`just test mod`): run `factorio-test` headless
-  against the bind-mounted `mod/src`, parsing `FACTORIO-TEST-EVENT:` /
+- ✅ **test** (`just test mod`): run `factorio-test` headless against the
+  bind-mounted mod, parsing `FACTORIO-TEST-EVENT:` /
   `FACTORIO-TEST-RESULT:passed|failed` lines from stdout. The mod calls
   `script.finish_test(passed)` itself; exit 0/1, kill on 15 s of silence.
-- **RCON e2e** (`just test e2e`): start the headless server with RCON,
-  wait for the RCON port, then run the Python `Bridge` tests from
-  `mcp/tests/integration/` (`call("ping")`, `call("move_to", ...)`,
-  assert JSON shape and `ok`), then stop the server.
+- ✅ **server** (`docker compose --profile test run test server`):
+  start the headless server with RCON opt-in (`RCON=true`), for step 4's
+  host-run Python tests. No Python in the container.
 
 ## 3. FactorioTest e2e — no RCON, no MCP
 
@@ -119,8 +121,9 @@ bundled lab-tile save and exits; it cannot host RCON.
 The MCP talks Source RCON to a _running_ server. FactorioTest cannot do
 this; a real headless server can.
 
-- Run the official Factorio headless server (`--start-server-load-latest`,
-  `server-settings.json` with `rcon` enabled on port 27075).
+- Run the test container's `server` mode with `RCON=true`
+  (`--start-server-load-latest`, `server-settings.json` with `rcon`
+  enabled on 27015).
 - Install `automatron-mcp` mod; start the server.
 - Python tests (`mcp/tests/integration/`) drive `Bridge` directly:
   `call("ping")`, `call("move_to", ...)`, assert JSON shape and `ok`.
@@ -140,3 +143,4 @@ needed.
 `e2e.yml` builds the test image once (cached), then runs `just test mod`
 and `just test e2e` — both are just `docker compose` runs of the same
 image, no npm or Factorio download on the runner.
+

@@ -48,13 +48,21 @@ compose *ARGS:
     docker compose {{ ARGS }}
 
 # Run tests. `just test mcp` runs the pure-Python MCP unit tests
-# (mcp/tests, no Factorio); `just test` runs every test target.
+# (mcp/tests, no Factorio); `just test mod` runs the FactorioTest
+# tier in the test container (test/Dockerfile);
+# `just test` runs every test target.
 test *ARGS:
     .bin/test {{ ARGS }}
 
-# Run the MCP server (extra args pass through: `just server --help`)
-server *ARGS:
+# Run the MCP server (extra args pass through: `just mcp --help`)
+mcp *ARGS:
     uv run --project mcp --no-sync automatron-mcp {{ ARGS }}
+
+# Run a Factorio server with the mod active (the `server` service in
+# compose.yml, RCON on 27015). Extra args pass through to docker compose
+# (e.g. `just server up -d`)
+server *ARGS:
+    docker compose --profile server {{ ARGS }}
 
 # Recreate lockfiles: mcp/uv.lock (pass --upgrade to bump versions) and
 # .github/workflows/actions.lock (gh actions-lock)

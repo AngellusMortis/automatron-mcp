@@ -46,7 +46,7 @@ Run everything from the repository root. `just --list` prints every recipe.
 | `just build container` | Builds just the container image                                                             |
 | `just build docs`      | Builds just the production docs site into `site/`                                           |
 | `just docs`            | Serves the docs site with live reload                                                       |
-| `just server`          | Runs the MCP server from the checkout, with any options you add                             |
+| `just mcp`          | Runs the MCP server from the checkout, with any options you add                             |
 | `just lock`            | Recreates `mcp/uv.lock`; pass `--upgrade` to bump versions                                  |
 | `just diagrams`        | Re-renders `docs/diagrams/*.mmd` to PNG                                                     |
 

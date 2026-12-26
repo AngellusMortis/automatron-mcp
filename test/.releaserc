@@ -1,0 +1,10 @@
+{
+    "branches": [
+        "master"
+    ],
+    "tagFormat": "test-v${version}",
+    "plugins": [
+        "./.release-notes",
+        "@semantic-release/github"
+    ]
+}

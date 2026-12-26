@@ -17,3 +17,32 @@ services:
     env_file:
       - path: .env
         required: false
+
+  # FactorioTest container: mods are mounted under /mods; RCON is
+  # opt-in via the `server` mode (RCON=true)
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: test/Dockerfile
+    image: factorio-test:local
+    volumes:
+      - ./mod/src:/mods/automatron-mcp
+
+  # Factorio server for humans: same image as `test`, but the `server`
+  # mode with RCON on. Only brought up with `--profile server`
+  # (`just server`); the default `docker compose up` never starts it.
+  server:
+    profiles: ["server"]
+    build:
+      context: .
+      dockerfile: test/Dockerfile
+    image: factorio-test:local
+    volumes:
+      - ./mod/src:/mods/automatron-mcp
+    command: ["server"]
+    environment:
+      RCON: "true"
+    ports:
+      - "27015:27015"
+      - "34197:34197/udp"

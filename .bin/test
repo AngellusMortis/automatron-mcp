@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # run the test suite
 # usage: test [TARGET]
-# TARGET: "" or all (every test target), or mcp
+# TARGET: "" or all (every test target), mcp (pure-Python unit tests),
+#         mod (FactorioTest headless, in the factorio-test container)
 # run `just install` first: --no-sync keeps the synced environment intact
 set -o errexit
 set -o pipefail
@@ -11,13 +12,13 @@ REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
 
 function usage() {
     echo "Usage: test [TARGET]"
-    echo "TARGET: \"\" or all, or mcp"
+    echo "TARGET: \"\" or all, mcp or mod"
 }
 
 function parse_args() {
     local target="${1:-}"
     case "${target}" in
-        ""|all|mcp)
+        ""|all|mcp|mod)
             echo "${target}"
             ;;
         -h|--help)
@@ -25,7 +26,7 @@ function parse_args() {
             exit 0
             ;;
         *)
-            echo "unknown test target '${target}' (expected 'mcp' or 'all')" >&2
+            echo "unknown test target '${target}' (expected mcp, mod or all)" >&2
             exit 1
             ;;
     esac
@@ -35,6 +36,10 @@ function run_mcp() {
     uv run --project mcp --no-sync pytest mcp/tests
 }
 
+function run_mod() {
+    docker compose --profile test run --rm test test
+}
+
 function main() {
     local target
     target="$(parse_args "$@")"
@@ -42,9 +47,13 @@ function main() {
     case "${target}" in
         ""|all)
             run_mcp
+            run_mod
             ;;
         mcp)
             run_mcp
+            ;;
+        mod)
+            run_mod
             ;;
     esac
 }

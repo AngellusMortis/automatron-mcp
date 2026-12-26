@@ -117,7 +117,7 @@ On its first run uv creates `mcp/.venv` from `mcp/uv.lock`. To start the server
 by hand:
 
 ```sh
-FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt just server
+FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt just mcp
 ```
 
 | Variable                      | Default     | Purpose                                                          |
