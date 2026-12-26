@@ -51,9 +51,11 @@ compose *ARGS:
 server *ARGS:
     uv run --project mcp --no-sync automatron-mcp {{ ARGS }}
 
-# Recreate the mcp lockfile (mcp/uv.lock); pass --upgrade to bump versions
+# Recreate lockfiles: mcp/uv.lock (pass --upgrade to bump versions) and
+# .github/workflows/actions.lock (gh actions-lock)
 lock *ARGS:
     uv lock --project mcp {{ ARGS }}
+    gh actions-lock
 
 # Render docs/diagrams/*.mmd to PNG (`.bin/render-diagram`, PIL only)
 diagrams:

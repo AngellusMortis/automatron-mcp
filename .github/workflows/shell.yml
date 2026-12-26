@@ -20,8 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: ⬇️ Checkout Repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
+
+      - name: 📦 Install just
+        uses: taiki-e/install-action@v2.91.9
+        with:
+          tool: just
       - name: 🐚 Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
