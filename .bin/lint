@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Lint the mcp package. Usage: lint [TARGET] [--check] [--ci]
+# TARGET: "" or all (ruff, ty, rumdl, shellcheck, yamllint, actionlint),
+# ruff, ty, rumdl, shell, yaml, or actions. --check reports without
+# modifying anything; --ci uses the GitHub output format (used by CI).
+# Run `just install` first: --no-sync keeps the synced environment intact.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+TARGET="${1:-}"
+check=""
+ci=""
+if [[ "$TARGET" == "--check" || "$TARGET" == "--ci" ]]; then
+    TARGET=""
+fi
+for arg in "$@"; do
+    case "$arg" in
+        --check) check="--check" ;;
+        --ci) ci="--ci" ;;
+    esac
+done
+
+run_ruff() {
+    if [[ "$ci" == "--ci" ]]; then
+        uv run --project mcp --no-sync ruff check --output-format github .
+        uv run --project mcp --no-sync ruff format --check .
+    elif [[ "$check" == "--check" ]]; then
+        uv run --project mcp --no-sync ruff check .
+        uv run --project mcp --no-sync ruff format --check .
+    else
+        uv run --project mcp --no-sync ruff check --fix .
+        uv run --project mcp --no-sync ruff format .
+    fi
+}
+
+run_ty() {
+    if [[ "$ci" == "--ci" ]]; then
+        uv run --project mcp --no-sync ty check --project mcp \
+            --error-on-warning --output-format github
+    else
+        uv run --project mcp --no-sync ty check --project mcp
+    fi
+}
+
+# The rumdl config lives in mcp/pyproject.toml; rumdl does not discover it
+# from the repo root, so pass it explicitly or MD013 falls back to 80 and
+# the HISTORY.md / LICENSE.md exclusions are ignored.
+run_rumdl() {
+    if [[ "$ci" == "--ci" ]]; then
+        uv run --project mcp --no-sync rumdl check --config mcp/pyproject.toml \
+            --output-format github .
+    elif [[ "$check" == "--check" ]]; then
+        uv run --project mcp --no-sync rumdl check --config mcp/pyproject.toml .
+    else
+        uv run --project mcp --no-sync rumdl check --config mcp/pyproject.toml --fix .
+    fi
+}
+
+run_shell() {
+    shellcheck .bin/lint .bin/build .github/scripts/compute-version
+}
+
+run_yaml() {
+    uv run --project mcp --no-sync yamllint -c .yamllint.yaml --strict \
+        .github/workflows .github/scripts .bin
+}
+
+run_actions() {
+    actionlint -color
+}
+
+case "$TARGET" in
+    ""|all)
+        run_ruff
+        run_ty
+        run_rumdl
+        run_shell
+        run_yaml
+        run_actions
+        ;;
+    ruff)
+        run_ruff
+        ;;
+    ty)
+        run_ty
+        ;;
+    rumdl)
+        run_rumdl
+        ;;
+    shell)
+        run_shell
+        ;;
+    yaml)
+        run_yaml
+        ;;
+    actions)
+        run_actions
+        ;;
+    *)
+        echo "unknown lint target '$TARGET' (expected 'ruff', 'ty', 'rumdl', 'shell', 'yaml', 'actions' or 'all')" >&2
+        exit 1
+        ;;
+esac

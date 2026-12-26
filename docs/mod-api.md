@@ -19,9 +19,12 @@ The mod registers `/automatron-mcp`. Its handler runs on the mod's state.
 | A player | `/automatron-mcp` with anything else | Prints `Usage: /automatron-mcp camera` to that player |
 | RCON     | `/automatron-mcp <json>`             | Runs one operation and prints a JSON response       |
 
-- A command that a player types never reaches the JSON dispatcher, so operations cannot be run from the chat.
-- [Wire Protocol](architecture.md#wire-protocol) describes the JSON request and its response.
-- A request typed at the server console runs too, but the response is only printed to an RCON connection.
+- A command that a player types never reaches the JSON dispatcher, so operations cannot
+  be run from the chat.
+- [Wire Protocol](architecture.md#wire-protocol) describes the JSON request and its
+  response.
+- A request typed at the server console runs too, but the response is only printed to an
+  RCON connection.
 
 A raw request from an RCON client:
 
@@ -57,18 +60,29 @@ The panel is titled _Engineer camera_ and sits on the left of the screen.
 | `survey`   | 0.2  | 1920 by 1080 | No                        |
 
 - `work` is the preset of a new player. Preset and size are saved per player.
-- Every screenshot overwrites `script-output/automatron_camera/latest.png` in the user data directory of the client that renders it. The server and the other players get no file.
-- The live view and every shot need an eligible viewer: a connected player who controls a normal character, stands on the surface of the engineer and belongs to its force. The engineer must be alive.
-- The whole frame must be visible to the viewer's force. A shot of an area that is partly hidden is refused, which is why a closer preset or a smaller size can help.
+- Every screenshot overwrites `script-output/automatron_camera/latest.png` in the user
+  data directory of the client that renders it. The server and the other players get no
+  file.
+- The live view and every shot need an eligible viewer: a connected player who controls
+  a normal character, stands on the surface of the engineer and belongs to its force.
+  The engineer must be alive.
+- The whole frame must be visible to the viewer's force. A shot of an area that is
+  partly hidden is refused, which is why a closer preset or a smaller size can help.
 
 ### Remote Shots
 
-`camera_shot` is the operation behind the `request_camera_shot` tool. It takes a screenshot through the client of one volunteer.
+`camera_shot` is the operation behind the `request_camera_shot` tool. It takes a
+screenshot through the client of one volunteer.
 
-- A player volunteers by clicking _Allow remote shots_. The button then reads _Stop allowing remote shots_.
-- One player can volunteer at a time. A second player is told that another player has already volunteered.
-- The consent stays until the volunteer clicks the button again or is removed from the game. Closing the panel or reconnecting does not revoke it.
-- With `preset` and `resolution` both missing, the shot uses the volunteer's saved preset and size. With only `preset`, it uses the size of that preset. With only `resolution`, it uses the saved preset at that size.
+- A player volunteers by clicking _Allow remote shots_. The button then reads
+  _Stop allowing remote shots_.
+- One player can volunteer at a time. A second player is told that another player has
+  already volunteered.
+- The consent stays until the volunteer clicks the button again or is removed from the
+  game. Closing the panel or reconnecting does not revoke it.
+- With `preset` and `resolution` both missing, the shot uses the volunteer's saved
+  preset and size. With only `preset`, it uses the size of that preset. With only
+  `resolution`, it uses the saved preset at that size.
 
 The operation returns `status` and `tick`:
 
@@ -80,7 +94,8 @@ The operation returns `status` and `tick`:
 | `cooldown`    | Less than 300 ticks have passed since the last remote shot, or less than 60 ticks since the volunteer's last shot |
 | `not-visible` | Part of the frame is not visible to the volunteer's force                                                         |
 
-`camera_shot` accepts only the parameters `preset`, `resolution` and `show_entity_info`. Any other key makes the request `invalid`.
+`camera_shot` accepts only the parameters `preset`, `resolution` and `show_entity_info`.
+Any other key makes the request `invalid`.
 
 ## Remote Interface
 
@@ -97,15 +112,24 @@ local status = remote.call("automatron_mcp", "invoke", "agent_status")
 remote.call("automatron_mcp", "invoke", "move_to", {x = 10, y = -4})
 ```
 
-- `invoke` returns the result directly, without the response envelope and without the response cache. A failed operation raises a Lua error.
-- `invoke` fails with `Unknown operation` for a name it does not know. `camera_shot` is not available through it.
-- `invoke` does not refresh the heartbeat. A caller that starts an action has to invoke `ping` at least every 600 ticks, or the mod cancels the action. See [Heartbeat](architecture.md#heartbeat).
+- `invoke` returns the result directly, without the response envelope and without the
+  response cache. A failed operation raises a Lua error.
+- `invoke` fails with `Unknown operation` for a name it does not know. `camera_shot` is
+  not available through it.
+- `invoke` does not refresh the heartbeat. A caller that starts an action has to invoke
+  `ping` at least every 600 ticks, or the mod cancels the action. See
+  [Heartbeat](architecture.md#heartbeat).
 
 ## Operations
 
-An operation is a Lua function that receives the state of the mod and a table of parameters. It returns a table, or raises an error whose message becomes the `error` of the response. The mod has 34 operations. `ping` lists them as `capabilities`.
+An operation is a Lua function that receives the state of the mod and a table of
+parameters. It returns a table, or raises an error whose message becomes the `error` of
+the response. The mod has 34 operations. `ping` lists them as `capabilities`.
 
-[MCP Tools](mcp-tools.md) describes what each operation does, its parameters and its result under the name of its tool. The tables below list each operation with every parameter it accepts, its defaults in parentheses, and the parameters that the tool does not pass on.
+[MCP Tools](mcp-tools.md) describes what each operation does, its parameters and its
+result under the name of its tool. The tables below list each operation with every
+parameter it accepts, its defaults in parentheses, and the parameters that the tool does
+not pass on.
 
 ### Connection and World
 
@@ -191,15 +215,24 @@ An operation is a Lua function that receives the state of the mod and a table of
 
 ### Defaults
 
-- A missing `surface` means the surface of the engineer, or `nauvis` when there is no engineer. The tools `observe`, `inspect_entity` and `inspect_flow` always send `nauvis` unless the caller names a surface.
-- A missing `force` means `player` for trains, blueprints, sites and plans. For `recipes` and `research` it means the force of the engineer, or `player` when there is no engineer. The `research` tool always sends `player` unless the caller names a force. For `observe` it means every force.
-- `prototypes` accepts every key of the engine's `prototypes` object as `kind`. The tool allows five of them.
-- The engineer operations accept a position as `{x, y}` fields or as a two-element array. `find_sites` accepts its area as `left_top` and `right_bottom` or as two such arrays.
+- A missing `surface` means the surface of the engineer, or `nauvis` when there is no
+  engineer. The tools `observe`, `inspect_entity` and `inspect_flow` always send
+  `nauvis` unless the caller names a surface.
+- A missing `force` means `player` for trains, blueprints, sites and plans. For
+  `recipes` and `research` it means the force of the engineer, or `player` when there is
+  no engineer. The `research` tool always sends `player` unless the caller names a
+  force. For `observe` it means every force.
+- `prototypes` accepts every key of the engine's `prototypes` object as `kind`. The tool
+  allows five of them.
+- The engineer operations accept a position as `{x, y}` fields or as a two-element
+  array. `find_sites` accepts its area as `left_top` and `right_bottom` or as two such
+  arrays.
 - `limit` is capped at 1000, and at 500 for `recipes`.
 
 ## Entity Records
 
-World operations describe an entity with the same record. `observe` returns the basic record unless `detailed` is set. `inspect_entity` always returns the detailed one.
+World operations describe an entity with the same record. `observe` returns the basic
+record unless `detailed` is set. `inspect_entity` always returns the detailed one.
 
 | Field                           | In       | Contents                                                                       |
 | ------------------------------- | -------- | ------------------------------------------------------------------------------ |
@@ -218,10 +251,14 @@ World operations describe an entity with the same record. `observe` returns the 
 | `inventories`                   | Detailed | One entry for each inventory the entity has                                    |
 | `rail_connections`              | Detailed | Connected rails. Rails only.                                                   |
 
-- An inventory entry has `index`, `name`, `aliases`, `slots` and `contents`. The engine uses one index for different inventory names, so `aliases` lists every name of the index. `name` is one of them. Pass `index` or any alias as the `inventory` parameter.
-- A rail connection has `unit_number`, `name`, `position`, `rail_direction` and `rail_connection_direction`.
+- An inventory entry has `index`, `name`, `aliases`, `slots` and `contents`. The engine
+  uses one index for different inventory names, so `aliases` lists every name of the
+  index. `name` is one of them. Pass `index` or any alias as the `inventory` parameter.
+- A rail connection has `unit_number`, `name`, `position`, `rail_direction` and
+  `rail_connection_direction`.
 - A detailed field is missing when the entity type does not support it.
-- Every entity an operation returns is remembered by unit number, which keeps later lookups by `unit_number` working.
+- Every entity an operation returns is remembered by unit number, which keeps later
+  lookups by `unit_number` working.
 
 ## Flow Records
 
@@ -233,10 +270,16 @@ World operations describe an entity with the same record. `observe` returns the 
 | `fluids`      | `supported`, `total` (the number of fluid storages), `storages` and `truncated`          |
 | `underground` | `supported`, and for an underground belt `type`, `paired` and `partner` (a basic record) |
 
-- A transport line has `index`, `name` (the `defines.transport_line` name of the index), `contents`, `contents_total` and `contents_truncated`.
-- A fluid storage has `index`, `filter`, `fluid`, `empty`, `connections_supported`, `connections`, `connections_total` and `connections_truncated`.
-- A fluid connection has `position`, `target_position`, `flow_direction`, `connection_type`, `connected`, `target` (a basic record of the connected entity), `target_fluidbox_index` and `target_pipe_connection_index`.
-- The limits are 32 transport lines, 64 entries for each line, 32 fluid storages and 32 connections for each storage. The `truncated` flags say when a limit cut something off.
+- A transport line has `index`, `name` (the `defines.transport_line` name of the index),
+  `contents`, `contents_total` and `contents_truncated`.
+- A fluid storage has `index`, `filter`, `fluid`, `empty`, `connections_supported`,
+  `connections`, `connections_total` and `connections_truncated`.
+- A fluid connection has `position`, `target_position`, `flow_direction`,
+  `connection_type`, `connected`, `target` (a basic record of the connected entity),
+  `target_fluidbox_index` and `target_pipe_connection_index`.
+- The limits are 32 transport lines, 64 entries for each line, 32 fluid storages and 32
+  connections for each storage. The `truncated` flags say when a limit cut something
+  off.
 
 ## Actions
 
@@ -250,14 +293,20 @@ An action is work that takes game time. The engineer runs one at a time.
 | `shoot` | `shoot_at`    | The time is up                                                     |                                                        |
 
 - Action IDs are consecutive integers as strings: `1`, `2` and so on.
-- `status` is `running`, `succeeded`, `failed` or `cancelled`. `detail` says why an action failed or was cancelled.
-- The deadline is 60 ticks for each second of `timeout`. A `shoot` action instead ends as `succeeded` after `seconds`, at most 30.
+- `status` is `running`, `succeeded`, `failed` or `cancelled`. `detail` says why an
+  action failed or was cancelled.
+- The deadline is 60 ticks for each second of `timeout`. A `shoot` action instead ends
+  as `succeeded` after `seconds`, at most 30.
 - Every action fails with the detail `Character died` when the engineer dies.
 - `cancel_action` ends the action as `cancelled` with the detail `Cancelled by caller`.
-- A missing heartbeat ends it as `cancelled` with the detail `Controller heartbeat expired`. See [Heartbeat](architecture.md#heartbeat).
-- When an action ends by its deadline, the crafts of a `craft` action stay in the crafting queue.
-- The mod keeps the running action and the one that finished last. `action_status` answers `unknown` for any other ID.
-- While an action runs, the mod refuses `move_to`, `mine_entity`, `craft`, `shoot_at`, `place_entity` and `transfer_items`.
+- A missing heartbeat ends it as `cancelled` with the detail
+  `Controller heartbeat expired`. See [Heartbeat](architecture.md#heartbeat).
+- When an action ends by its deadline, the crafts of a `craft` action stay in the
+  crafting queue.
+- The mod keeps the running action and the one that finished last. `action_status`
+  answers `unknown` for any other ID.
+- While an action runs, the mod refuses `move_to`, `mine_entity`, `craft`, `shoot_at`,
+  `place_entity` and `transfer_items`.
 
 ### Move Progress
 
@@ -273,7 +322,8 @@ An action is work that takes game time. The engineer runs one at a time.
 
 ## Preflight Results
 
-`preflight_action` returns `can_now`, `reason`, `tick`, `surface` and `checks`, plus `candidate` when `stand_position` is given.
+`preflight_action` returns `can_now`, `reason`, `tick`, `surface` and `checks`, plus
+`candidate` when `stand_position` is given.
 
 | Reason              | Kind     | Meaning                                                                                         |
 | ------------------- | -------- | ----------------------------------------------------------------------------------------------- |
@@ -286,11 +336,21 @@ An action is work that takes game time. The engineer runs one at a time.
 | `inventory_full`    | `pickup` | The engineer cannot take the item                                                               |
 | `target_missing`    | `pickup` | No entity matches the selector                                                                  |
 
-- The first failing check decides the reason. For `place` the order is `action_running`, `wrong_surface`, `missing_item`, `placement_blocked`, `out_of_reach`. For `pickup` it is `target_missing` or `wrong_surface`, then `action_running`, `missing_item`, `inventory_full`, `out_of_reach`.
-- `checks` for `place` has the booleans `idle`, `same_surface`, `reach`, `stock` and `placement`.
-- `checks` for `pickup` has `idle`, `same_surface`, `reach`, `stock` (the count in the source), `capacity` (how many the engineer can take) and `insertable`.
-- A pickup also returns `transferable` (the smallest of `count`, `stock` and `capacity`), `partial` (`true` when that is less than `count`) and `capacity_is_estimate` (always `true`).
-- `candidate` has `position`, `standable`, `in_reach`, `reach_is_estimate` and `path_checked`. `path_checked` is always `false`. For a pickup, `in_reach` compares the distance between the centres with the reach distance, so `reach_is_estimate` is `true`.
+- The first failing check decides the reason. For `place` the order is `action_running`,
+  `wrong_surface`, `missing_item`, `placement_blocked`, `out_of_reach`. For `pickup` it
+  is `target_missing` or `wrong_surface`, then `action_running`, `missing_item`,
+  `inventory_full`, `out_of_reach`.
+- `checks` for `place` has the booleans `idle`, `same_surface`, `reach`, `stock` and
+  `placement`.
+- `checks` for `pickup` has `idle`, `same_surface`, `reach`, `stock` (the count in the
+  source), `capacity` (how many the engineer can take) and `insertable`.
+- A pickup also returns `transferable` (the smallest of `count`, `stock` and
+  `capacity`), `partial` (`true` when that is less than `count`) and
+  `capacity_is_estimate` (always `true`).
+- `candidate` has `position`, `standable`, `in_reach`, `reach_is_estimate` and
+  `path_checked`. `path_checked` is always `false`. For a pickup, `in_reach` compares
+  the distance between the centres with the reach distance, so `reach_is_estimate` is
+  `true`.
 
 ## Blueprint References
 
@@ -303,7 +363,8 @@ A reference names one blueprint or book.
 | `player/<player index>/<index>`   | A record of the blueprint library of a player                         |
 | `inventory/<player index>/<slot>` | An item in the main inventory of a player                             |
 
-- Each further `/<n>` steps into a book. `player/1/4/2` is the second entry of the book at index 4 in the library of player 1.
+- Each further `/<n>` steps into a book. `player/1/4/2` is the second entry of the book
+  at index 4 in the library of player 1.
 - `blueprint_catalog` returns ready-made references.
 - Stored blueprints live in a script inventory in the save. Nothing removes them.
 
@@ -318,4 +379,6 @@ A reference names one blueprint or book.
 | `components`                     | The placements, in build order              |
 | `applied_tick`, `created_ghosts` | Set when the plan is applied                |
 
-A component has `ref` (the stored copy), `source_ref` (the reference the caller gave), `position`, `direction`, `bounds` (the footprint on the map), `entity_count` and `label`. Plans stay in the save and are never removed.
+A component has `ref` (the stored copy), `source_ref` (the reference the caller gave),
+`position`, `direction`, `bounds` (the footprint on the map), `entity_count` and
+`label`. Plans stay in the save and are never removed.

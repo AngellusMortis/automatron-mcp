@@ -1,0 +1,10 @@
+extends: default
+
+rules:
+  # GitHub Actions `on:` is a YAML 1.1 boolean; yamllint parses it as true.
+  truthy:
+    allowed-values: ['true', 'false', 'yes', 'no']
+  # Document start markers are unnecessary in workflow files.
+  document-start: disable
+  # Workflow files use 2-space indentation and can exceed 80 characters.
+  line-length: disable

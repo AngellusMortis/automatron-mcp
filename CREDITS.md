@@ -1,10 +1,12 @@
 # Credits
 
-Automatron MCP is built from two upstream projects (Factorio LLM Use and Factorio MCP). Both are MIT licensed. The license text is in [LICENSE.md](LICENSE.md).
+Automatron MCP is built from two upstream projects (Factorio LLM Use and Factorio MCP).
+Both are MIT licensed. The license text is in [LICENSE.md](LICENSE.md).
 
 ## Factorio LLM Use
 
-The original project by Tsyklop: the mod, the request protocol, the independent engineer and the MCP server.
+The original project by Tsyklop: the mod, the request protocol, the independent engineer
+and the MCP server.
 
 | Item       | Value                                          |
 | ---------- | ---------------------------------------------- |
@@ -15,7 +17,10 @@ The original project by Tsyklop: the mod, the request protocol, the independent 
 
 ## Factorio MCP
 
-A fork of Factorio LLM Use 0.1.1 by Eisai, published on the Factorio Mod Portal. Its changelog lists what it adds: the engineer camera with consented screenshots, belt and fluid inspection, placement and pickup previews, walking progress, inventory aliases, and the `factorio_mcp` names for the command and the remote interface.
+A fork of Factorio LLM Use 0.1.1 by Eisai, published on the Factorio Mod Portal. Its
+changelog lists what it adds: the engineer camera with consented screenshots, belt and
+fluid inspection, placement and pickup previews, walking progress, inventory aliases,
+and the `factorio_mcp` names for the command and the remote interface.
 
 | Item       | Value                                      |
 | ---------- | ------------------------------------------ |
@@ -25,7 +30,9 @@ A fork of Factorio LLM Use 0.1.1 by Eisai, published on the Factorio Mod Portal.
 
 ## Contributors Credited Upstream
 
-- Antaguana: the fix that recovers the engineer after death. The 0.1.2 changelog entry credits it to https://github.com/Antaguana/factorio-llm-use, a fork of Factorio LLM Use.
+- Antaguana: the fix that recovers the engineer after death. The 0.1.2 changelog entry
+  credits it to https://github.com/Antaguana/factorio-llm-use, a fork of Factorio LLM
+  Use.
 
 ## Origin of Each Part
 

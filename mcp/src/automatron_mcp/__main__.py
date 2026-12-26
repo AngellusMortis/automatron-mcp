@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import threading
 from pathlib import Path
@@ -11,9 +12,10 @@ from .server import create_server
 
 
 def main() -> None:
+    """Run the MCP server from environment configuration."""
     password = os.environ.get("FACTORIO_RCON_PASSWORD", "")
     password_file = os.environ.get("FACTORIO_RCON_PASSWORD_FILE")
-    if not password and password_file:
+    if not password and password_file is not None:
         password = Path(password_file).read_text(encoding="utf-8-sig").strip()
     bridge = Bridge(
         password,
@@ -24,10 +26,8 @@ def main() -> None:
 
     def heartbeat() -> None:
         while not stop.wait(2):
-            try:
+            with contextlib.suppress(OSError, RuntimeError):
                 bridge.call("ping")
-            except (OSError, RuntimeError):
-                pass
 
     threading.Thread(target=heartbeat, daemon=True).start()
     try:

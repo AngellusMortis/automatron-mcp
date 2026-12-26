@@ -1,0 +1,56 @@
+name: 🧺 Python
+
+"on":
+  push:
+    branches: [master]
+    paths:
+      - "mcp/**"
+      - "justfile"
+      - ".bin/**"
+  pull_request:
+    branches: [master]
+    paths:
+      - "mcp/**"
+      - "justfile"
+      - ".bin/**"
+
+jobs:
+  build:
+    name: 📦 Build Package
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # full history so hatch-vcs can resolve the version from tags
+
+      - name: 📦 Install uv
+        # matches mcp/.python-version
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.15"
+
+      - name: 📦 Build sdist and wheel
+        run: uv build --project mcp
+
+  lint:
+    name: 🧹 Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: 📦 Install uv
+        # matches mcp/.python-version
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.15"
+
+      - name: 📦 Install dependencies
+        run: uv sync --project mcp --all-groups
+
+      - name: 🧹 Lint
+        run: just lint ruff --check --ci
+
+      - name: 🔍 Type Check
+        run: just lint ty --check --ci

@@ -2,19 +2,30 @@
 
 ## What It Is
 
-The MCP server is the Python package `automatron_mcp` in `mcp/`, distributed as `automatron-mcp`. It is a [Model Context Protocol](https://modelcontextprotocol.io) server named `Automatron MCP` that runs over stdio. It needs Python 3.12 or later and has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0). The version is derived from git tags by hatch-vcs; releases are made by tagging `vX.Y.Z`.
+The MCP server is the Python package `automatron_mcp` in `mcp/`, distributed as
+`automatron-mcp`. It is a [Model Context Protocol](https://modelcontextprotocol.io)
+server named `Automatron MCP` that runs over stdio. It needs Python 3.15 or later and
+has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0). The version is derived
+from git tags by hatch-vcs; releases are made by tagging `vX.Y.Z`.
 
-It does nothing without the companion mod. Every tool is a call into the mod, which holds all game logic and all state.
+It does nothing without the companion mod. Every tool is a call into the mod, which
+holds all game logic and all state.
 
 ## What It Does
 
-- Declares 33 tools. Each one forwards to a single mod operation and returns the mod's JSON response as a string. [MCP Tools](mcp-tools.md) documents every tool.
-- Talks to Factorio over RCON on a loopback address, one command at a time, with a new connection for each command.
-- Sends a `ping` every 2 seconds. The mod cancels the engineer's running action when the pings stop.
-- Retries a call once after a socket error and reuses the request ID, so the mod never runs it twice.
-- Offers `execute_lua`, which bypasses the operations and runs arbitrary Lua through `/silent-command`.
+- Declares 33 tools. Each one forwards to a single mod operation and returns the mod's
+  JSON response as a string. [MCP Tools](mcp-tools.md) documents every tool.
+- Talks to Factorio over RCON on a loopback address, one command at a time, with a new
+  connection for each command.
+- Sends a `ping` every 2 seconds. The mod cancels the engineer's running action when the
+  pings stop.
+- Retries a call once after a socket error and reuses the request ID, so the mod never
+  runs it twice.
+- Offers `execute_lua`, which bypasses the operations and runs arbitrary Lua through
+  `/silent-command`.
 
-It defines no prompts and no resources. [Architecture](architecture.md) describes the protocol between the server and the mod.
+It defines no prompts and no resources. [Architecture](architecture.md) describes the
+protocol between the server and the mod.
 
 ## Configuration
 
@@ -29,7 +40,8 @@ The server reads four environment variables and takes no command-line arguments.
 
 ## Running
 
-An MCP client starts the server as a child process. Either command works from any directory:
+An MCP client starts the server as a child process. Either command works from any
+directory:
 
 ```sh
 uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
@@ -39,9 +51,13 @@ uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
 /absolute/path/to/automatron-mcp/mcp/.venv/bin/python -m automatron_mcp
 ```
 
-The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`. The console script and the `-m` form both run `automatron_mcp.__main__:main`; the tool definitions live in `server.py` and the bridge in `bridge.py`. The full setup, with Factorio and the mod, is in the [README](../README.md#setup).
+The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`.
+The console script and the `-m` form both run `automatron_mcp.__main__:main`; the tool
+definitions live in `server.py` and the bridge in `bridge.py`. The full setup, with
+Factorio and the mod, is in the [README](../README.md#setup).
 
-The server starts without contacting Factorio. Calls fail until the game is reachable and succeed once it is.
+The server starts without contacting Factorio. Calls fail until the game is reachable
+and succeed once it is.
 
 ## Connection Errors
 
@@ -52,7 +68,8 @@ The server exits at startup with one of these:
 | `ValueError: A valid RCON password and port are required` | Neither password variable yields a password, or the port is outside 1 to 65535 |
 | `ValueError: Use a loopback RCON address`                 | `FACTORIO_RCON_HOST` is not one of the three loopback names                    |
 
-A tool call fails with one of these. The MCP client sees them as `Error executing tool <tool>: <message>`.
+A tool call fails with one of these. The MCP client sees them as
+`Error executing tool <tool>: <message>`.
 
 | Message                                                  | Cause                                                                                                                        |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -62,7 +79,8 @@ A tool call fails with one of these. The MCP client sees them as `Error executin
 | `Invalid RCON packet size`                               | The reply is not a valid RCON packet                                                                                         |
 | `Unknown operation: <name>`                              | The mod does not have the operation a tool asks for, for example because it is an older version                              |
 
-`execute_lua` reports a transport failure as `Error executing tool execute_lua` with no further message.
+`execute_lua` reports a transport failure as `Error executing tool execute_lua` with no
+further message.
 
 ## Source Guide
 
@@ -98,11 +116,18 @@ A tool call fails with one of these. The MCP client sees them as `Error executin
 | `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops the closure names `invoke` and `server`.                                                                                                          |
 | `main`             | Reads the environment, creates the `Bridge`, starts the heartbeat thread and runs the server on stdio                                                                                                                        |
 
-Most tools are one line: `return await invoke("<operation>", locals_to_params(locals()))`. The tools with a single argument build `params` by hand: `get_action_status`, `import_blueprint`, `export_blueprint` and `inspect_plan`. `execute_lua` calls `Bridge.lua` instead of `invoke`.
+Most tools are one line:
+`return await invoke("<operation>", locals_to_params(locals()))`. The tools with a
+single argument build `params` by hand: `get_action_status`, `import_blueprint`,
+`export_blueprint` and `inspect_plan`. `execute_lua` calls `Bridge.lua` instead of
+`invoke`.
 
 ## Adding a Tool
 
-A tool needs an operation in the mod first. See [Adding an Operation](mod.md#adding-an-operation). Then add a function inside `create_server`. This example is a tool for `entity_inventory`, an operation that has none:
+A tool needs an operation in the mod first. See
+[Adding an Operation](mod.md#adding-an-operation). Then add a function inside
+`create_server`. This example is a tool for `entity_inventory`, an operation that has
+none:
 
 ```python
     @server.tool()
@@ -117,9 +142,12 @@ A tool needs an operation in the mod first. See [Adding an Operation](mod.md#add
         return await invoke("entity_inventory", locals_to_params(locals()))
 ```
 
-- Parameter names go to the mod unchanged, so they must be the names the Lua handler reads from `p`.
-- `locals_to_params` forwards every local variable. Call it before the function defines any other local.
-- A default in the signature is always sent and replaces the mod's own default. Use `None` to let the mod decide.
+- Parameter names go to the mod unchanged, so they must be the names the Lua handler
+  reads from `p`.
+- `locals_to_params` forwards every local variable. Call it before the function defines
+  any other local.
+- A default in the signature is always sent and replaces the mod's own default. Use
+  `None` to let the mod decide.
 
 ## Development
 
@@ -127,12 +155,19 @@ The root `justfile` drives the mcp package from the repository root:
 
 ```sh
 just install      # uv sync --project mcp --all-groups into mcp/.venv
-just lint         # ruff check --fix and ruff format (mutates files)
-just lint-check   # ruff check and ruff format --check (used by CI)
-just build        # uv build --project mcp into mcp/dist/
+just lint         # ruff (check --fix + format) and ty (mutates files)
+just lint --check # ruff + ty, report only (used by CI)
+just lint ruff    # ruff only
+just lint ty      # ty only
+just build        # uv build --project mcp into mcp/dist/, then the container image
 just lock         # uv lock --project mcp
 ```
 
-- Ruff is the only development tool. It is configured in `mcp/pyproject.toml` with a line length of 100, Python 3.12 as the target and the rule sets `E`, `F`, `I`, `B` and `UP`.
-- CI runs the build and lint jobs in `.github/workflows/ci.yml`.
+- Development tools are Ruff and ty, configured in `mcp/pyproject.toml`: line length 88,
+  Python 3.15 as the target, Ruff `ALL` rules with NumPy docstrings, and ty with every
+  rule an error. Run `just lint --check` from the repository root.
+- CI runs the build and lint jobs in `.github/workflows/python.yml`, and
+  `.github/workflows/container.yml` builds and pushes
+  `ghcr.io/angellusmortis/automatron-mcp` on `vX.Y.Z` tags. The image runs only the MCP
+  server (`mcp/Dockerfile`).
 - The repository has no tests.

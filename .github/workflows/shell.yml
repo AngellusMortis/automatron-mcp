@@ -1,0 +1,29 @@
+name: 🐚 Shellcheck
+
+"on":
+  push:
+    branches: [master]
+    paths:
+      - ".bin/**"
+      - ".github/scripts/**"
+      - "justfile"
+  pull_request:
+    branches: [master]
+    paths:
+      - ".bin/**"
+      - ".github/scripts/**"
+      - "justfile"
+
+jobs:
+  shellcheck:
+    name: 🐚 Shellcheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: 🐚 Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: 🐚 Shellcheck
+        run: just lint shell --check

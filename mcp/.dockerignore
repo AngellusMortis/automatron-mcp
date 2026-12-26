@@ -1,0 +1,10 @@
+# Build context is mcp/ only; keep the rest of the repo out, but keep
+# .git: hatch-vcs resolves the version from git tags at build time.
+.*
+!.git
+!.dockerignore
+!.python-version
+dist
+__pycache__
+*.pyc
+.venv

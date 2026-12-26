@@ -14,21 +14,23 @@ install:
     set -euo pipefail
     uv sync --project mcp --all-groups
 
-# Lint and autoformat the mcp package (mutates files). Run `just install`
-# first: --no-sync keeps the synced environment intact.
-lint:
-    uv run --project mcp --no-sync ruff check --fix .
-    uv run --project mcp --no-sync ruff format .
+# Lint the mcp package (`.bin/lint`). `just lint` / `just lint all` runs
+# ruff, ty, rumdl, shellcheck, yamllint and actionlint; `just lint ruff`
+# runs only ruff, `just lint ty` only ty, `just lint rumdl` only rumdl,
+# `just lint shell` only shellcheck, `just lint yaml` only yamllint and
+# `just lint actions` only actionlint. `just lint --check` (or
+# `just lint <target> --check`) reports problems without modifying
+# anything; `--ci` uses the GitHub output format (used by CI). Run
+# `just install` first: --no-sync keeps the synced environment intact.
+lint *ARGS:
+    .bin/lint {{ ARGS }}
 
-# Report problems without modifying anything (used by CI).
-# Run `just install` first: --no-sync keeps the synced environment intact.
-lint-check:
-    uv run --project mcp --no-sync ruff check .
-    uv run --project mcp --no-sync ruff format --check .
-
-# Build the sdist and wheel of the mcp package into mcp/dist/
+# Build everything (`.bin/build`): sdist + wheel into mcp/dist/, then the
+# container image. `just build mcp` builds just the Python package;
+# `just build container` builds just the container image. Extra args pass
+# through to the build being run (e.g. `just build mcp --sdist-only`).
 build *ARGS:
-    uv build --project mcp {{ ARGS }}
+    .bin/build {{ ARGS }}
 
 # Run the MCP server (extra args pass through: `just server --help`)
 server *ARGS:

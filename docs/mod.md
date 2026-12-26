@@ -2,19 +2,28 @@
 
 ## What It Is
 
-`mod/src/` is the Factorio mod `automatron_mcp` 0.1.6, titled _Automatron MCP_. It needs Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: one `control.lua` with four libraries, and no prototypes, settings or locale files.
+`mod/src/` is the Factorio mod `automatron_mcp` 0.1.6, titled _Automatron MCP_. It needs
+Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: one `control.lua` with
+four libraries, and no prototypes, settings or locale files.
 
 ## What It Does
 
-- Keeps one independent engineer in the game: a `character` entity of the `player` force with the name tag `Automatron engineer`, which no player controls.
-- Answers JSON requests that arrive as a console command over RCON, and offers the same operations to other mods through a remote interface.
-- Runs the engineer's walking, mining, crafting and shooting tick by tick with the engine's own mechanics.
-- Reads the world: entities, belt lanes and fluid ports, prototypes, recipes, research and trains.
-- Works with native blueprints: it catalogs the libraries, imports, exports and captures blueprints, finds free sites and places plans as ghosts.
-- Gives players a camera panel that follows the engineer and saves screenshots. A shot requested by the server needs the explicit consent of a player.
+- Keeps one independent engineer in the game: a `character` entity of the `player` force
+  with the name tag `Automatron engineer`, which no player controls.
+- Answers JSON requests that arrive as a console command over RCON, and offers the same
+  operations to other mods through a remote interface.
+- Runs the engineer's walking, mining, crafting and shooting tick by tick with the
+  engine's own mechanics.
+- Reads the world: entities, belt lanes and fluid ports, prototypes, recipes, research
+  and trains.
+- Works with native blueprints: it catalogs the libraries, imports, exports and captures
+  blueprints, finds free sites and places plans as ghosts.
+- Gives players a camera panel that follows the engineer and saves screenshots. A shot
+  requested by the server needs the explicit consent of a player.
 - Stores everything in the save, under `storage.automatron_mcp`.
 
-[Mod API](mod-api.md) documents the commands, the camera panel, the remote interface and the operations. [Architecture](architecture.md) documents the request protocol.
+[Mod API](mod-api.md) documents the commands, the camera panel, the remote interface and
+the operations. [Architecture](architecture.md) documents the request protocol.
 
 ## Source Guide
 
@@ -31,7 +40,8 @@
 | `lib/blueprints.lua` | Blueprint references, stored blueprints, site search and construction plans                    |
 | `lib/camera.lua`     | The camera panel, screenshots and the consent for remote shots                                 |
 
-Every handler receives the state table as its first argument. The code calls it `s`, and `p` is the table of request parameters.
+Every handler receives the state table as its first argument. The code calls it `s`, and
+`p` is the table of request parameters.
 
 ### `control.lua`
 
@@ -59,7 +69,9 @@ Every handler receives the state table as its first argument. The code calls it 
 | `check_placement`, `stand_candidate`, `in_build_reach`          | The checks shared by `place_entity` and `preflight_action`                                                          |
 | `map_position`, `positive_integer`, `requested_surface_matches` | Parameter validation                                                                                                |
 
-Operations: `respawn_agent`, `agent_status`, `move_to`, `mine_entity`, `craft`, `action_status`, `cancel_action`, `preflight_action`, `place_entity`, `entity_inventory`, `transfer_items`, `configure_entity`, `shoot_at`.
+Operations: `respawn_agent`, `agent_status`, `move_to`, `mine_entity`, `craft`,
+`action_status`, `cancel_action`, `preflight_action`, `place_entity`,
+`entity_inventory`, `transfer_items`, `configure_entity`, `shoot_at`.
 
 ### `lib/world.lua`
 
@@ -72,7 +84,8 @@ Operations: `respawn_agent`, `agent_status`, `move_to`, `mine_entity`, `craft`, 
 | `M.surface`  | Picks the surface: the `surface` parameter, else the engineer's surface, else `nauvis`      |
 | `slots`      | Groups `defines.inventory` by index. This is where the `aliases` of an inventory come from. |
 
-Operations: `world`, `observe`, `inspect_entity`, `inspect_flow`, `prototypes`, `recipes`, `research`, `trains`.
+Operations: `world`, `observe`, `inspect_entity`, `inspect_flow`, `prototypes`,
+`recipes`, `research`, `trains`.
 
 ### `lib/blueprints.lua`
 
@@ -84,7 +97,9 @@ Operations: `world`, `observe`, `inspect_entity`, `inspect_flow`, `prototypes`, 
 | `metadata`, `visit`  | Build a catalog entry, and walk records and books for the catalog                                                               |
 | `rotate`, `bounds`   | Compute the footprint of a blueprint at a position and direction from the selection boxes of its entities                       |
 
-Operations: `blueprint_catalog`, `blueprint_import`, `blueprint_export`, `blueprint_capture`, `blueprint_inspect`, `find_sites`, `plan_create`, `plan_inspect`, `plan_preview`, `plan_apply`.
+Operations: `blueprint_catalog`, `blueprint_import`, `blueprint_export`,
+`blueprint_capture`, `blueprint_inspect`, `find_sites`, `plan_create`, `plan_inspect`,
+`plan_preview`, `plan_apply`.
 
 ### `lib/camera.lua`
 
@@ -101,7 +116,8 @@ Operations: `blueprint_catalog`, `blueprint_import`, `blueprint_export`, `bluepr
 | `C.gui_click`, `C.selection_changed`, `C.text_changed`                                                        | Handlers of the panel controls                                    |
 | `C.player_changed`, `C.player_left`, `C.player_removed`, `C.entity_died`, `C.configuration_changed`, `C.tick` | Keep panels, sessions and consent consistent with the game        |
 
-`camera.lua` exports no `operations` table. Its one operation, `camera_shot`, is registered by `control.lua` as server-only.
+`camera.lua` exports no `operations` table. Its one operation, `camera_shot`, is
+registered by `control.lua` as server-only.
 
 ## Events
 
@@ -137,19 +153,31 @@ All state is in `storage.automatron_mcp`, so it is part of the save.
 
 ## Engineer Lifecycle
 
-- `agent.initialize` creates the engineer when a save starts with the mod and when the mod is added to an existing save.
-- The engineer appears at the first free spot within 32 tiles of the spawn position of the `player` force, on `nauvis` or on the first surface when `nauvis` does not exist.
-- When the engineer dies, the mod fails the running action with the detail `Character died`, clears the reference and schedules a respawn 300 ticks later. `agent.tick` does the same when the entity becomes invalid for any other reason.
-- When no engineer can be created, the reason is stored in `respawn_error` and the mod tries again every 60 ticks.
-- The replacement has an empty inventory. The mod does not touch the corpse, its items or any player.
+- `agent.initialize` creates the engineer when a save starts with the mod and when the
+  mod is added to an existing save.
+- The engineer appears at the first free spot within 32 tiles of the spawn position of
+  the `player` force, on `nauvis` or on the first surface when `nauvis` does not exist.
+- When the engineer dies, the mod fails the running action with the detail
+  `Character died`, clears the reference and schedules a respawn 300 ticks later.
+  `agent.tick` does the same when the entity becomes invalid for any other reason.
+- When no engineer can be created, the reason is stored in `respawn_error` and the mod
+  tries again every 60 ticks.
+- The replacement has an empty inventory. The mod does not touch the corpse, its items
+  or any player.
 
 ## Adding an Operation
 
 1. Pick the library that fits and add `M.operations.<name> = function(s, p) ... end`.
-2. Validate with `assert(condition, "Message")`. The message becomes the `error` of the response.
+2. Validate with `assert(condition, "Message")`. The message becomes the `error` of the
+   response.
 3. Return a table that `helpers.table_to_json` can encode.
 4. Add the matching tool to the MCP server. See [Adding a Tool](mcp.md#adding-a-tool).
 
-- `control.lua` registers every entry of the three `operations` tables. A new operation is available at once to the console command and to the remote interface, and `ping` lists it in `capabilities`.
-- An operation that takes game time creates an action with `begin`, is advanced in `M.tick` and ends with `stop`. These are local to `lib/agent.lua`, so such an operation belongs there.
-- A new library with its own `operations` table has to be added to the list that `control.lua` merges.
+- `control.lua` registers every entry of the three `operations` tables. A new operation
+  is available at once to the console command and to the remote interface, and `ping`
+  lists it in `capabilities`.
+- An operation that takes game time creates an action with `begin`, is advanced in
+  `M.tick` and ends with `stop`. These are local to `lib/agent.lua`, so such an
+  operation belongs there.
+- A new library with its own `operations` table has to be added to the list that
+  `control.lua` merges.

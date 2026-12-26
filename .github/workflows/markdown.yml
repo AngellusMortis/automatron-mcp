@@ -1,0 +1,32 @@
+name: 📝 Markdown
+
+"on":
+  push:
+    branches: [master]
+    paths:
+      - "**/*.md"
+      - "mcp/pyproject.toml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "**/*.md"
+      - "mcp/pyproject.toml"
+
+jobs:
+  rumdl:
+    name: 📝 Rumdl
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: 📦 Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.15"
+
+      - name: 📦 Install dependencies
+        run: uv sync --project mcp --all-groups
+
+      - name: 📝 Rumdl
+        run: just lint rumdl --check --ci

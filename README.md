@@ -1,10 +1,13 @@
 # Automatron MCP
 
-Automatron MCP lets an MCP client play Factorio through an independent engineer character that follows the normal rules of the game. It is two parts that only work together:
+Automatron MCP lets an MCP client play Factorio through an independent engineer
+character that follows the normal rules of the game. It is two parts that only work
+together:
 
-- `mod/src/` is a Factorio 2.1 mod (`automatron_mcp` 0.1.6). It adds the engineer, runs its actions inside the game and answers JSON requests that arrive over RCON.
-- `mcp/` is a Python MCP server (`automatron-mcp`). It exposes 33 tools over stdio and forwards each call to the mod.
-
+- `mod/src/` is a Factorio 2.1 mod (`automatron_mcp` 0.1.6). It adds the engineer, runs
+  its actions inside the game and answers JSON requests that arrive over RCON.
+- `mcp/` is a Python MCP server (`automatron-mcp`). It exposes 33 tools over stdio and
+  forwards each call to the mod.
 
 ## How It Works
 
@@ -12,24 +15,31 @@ Automatron MCP lets an MCP client play Factorio through an independent engineer 
 MCP client <--stdio--> MCP server (mcp/) <--RCON on loopback--> Factorio with the mod (mod/src/)
 ```
 
-A tool call becomes one `/automatron-mcp <json>` console command. The mod runs the named operation and prints a JSON response, which the tool returns. Walking, mining, crafting and shooting are actions that the mod advances on every game tick, so they take real game time and respect reach, inventory and recipes. Everything the mod knows is stored in the save.
+A tool call becomes one `/automatron-mcp <json>` console command. The mod runs the named
+operation and prints a JSON response, which the tool returns. Walking, mining, crafting
+and shooting are actions that the mod advances on every game tick, so they take real
+game time and respect reach, inventory and recipes. Everything the mod knows is stored
+in the save.
 
 ## Requirements
 
-- Factorio 2.1 (`base >= 2.1.0`), running as a multiplayer server on the same machine as the MCP server.
-- Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
+- Factorio 2.1 (`base >= 2.1.0`), running as a multiplayer server on the same machine as
+  the MCP server.
+- Python 3.15 or later and [uv](https://docs.astral.sh/uv/).
 
 ## Setup
 
 ### 1. Install the Mod
 
-Copy the mod folder into the `mods` directory of the Factorio server and of every game client that joins it. Server and clients need the same mod version.
+Copy the mod folder into the `mods` directory of the Factorio server and of every game
+client that joins it. Server and clients need the same mod version.
 
 ```sh
 cp -r mod/src ~/.factorio/mods/automatron_mcp_0.1.6
 ```
 
-Factorio accepts the folder name `automatron_mcp` or `automatron_mcp_0.1.6`. The `mods` directory is in the Factorio user data directory:
+Factorio accepts the folder name `automatron_mcp` or `automatron_mcp_0.1.6`. The `mods`
+directory is in the Factorio user data directory:
 
 | System  | User Data Directory                      |
 | ------- | ---------------------------------------- |
@@ -47,22 +57,30 @@ openssl rand -hex 16 > .runtime/rcon-password.txt
 chmod 600 .runtime/rcon-password.txt
 ```
 
-Start a dedicated server with RCON bound to loopback. Port 27075 is the default of the MCP server.
+Start a dedicated server with RCON bound to loopback. Port 27075 is the default of the
+MCP server.
 
 ```sh
 factorio --start-server /path/to/save.zip --rcon-bind 127.0.0.1:27075 --rcon-password "$(cat .runtime/rcon-password.txt)"
 ```
 
-- The engineer only acts while the game is ticking. To keep the game running with no players connected, pass `--server-settings` with a file that sets `"auto_pause": false`.
-- To run the server next to a game client on the same machine, give the server its own write directory: pass `--config` with a `config.ini` whose `[path]` section sets `write-data`, and `--mod-directory` with the mods it loads.
+- The engineer only acts while the game is ticking. To keep the game running with no
+  players connected, pass `--server-settings` with a file that sets
+  `"auto_pause": false`.
+- To run the server next to a game client on the same machine, give the server its own
+  write directory: pass `--config` with a `config.ini` whose `[path]` section sets
+  `write-data`, and `--mod-directory` with the mods it loads.
 
 ### 3. Join the Game
 
-Joining is optional. It lets a person watch the engineer, and camera shots need it. In a game client choose _Multiplayer_, then _Connect to address_, and enter the address of the server (`127.0.0.1:34197` unless the server sets `--port`).
+Joining is optional. It lets a person watch the engineer, and camera shots need it. In a
+game client choose _Multiplayer_, then _Connect to address_, and enter the address of
+the server (`127.0.0.1:34197` unless the server sets `--port`).
 
 ### 4. Run the MCP Server
 
-The server speaks MCP over stdio, so the MCP client starts it. Register it with the client:
+The server speaks MCP over stdio, so the MCP client starts it. Register it with the
+client:
 
 ```json
 {
@@ -93,9 +111,13 @@ FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt just server
 
 ### 5. Check the Connection
 
-Call the `automatron_ping` tool. It returns the mod version, the Factorio version, the number of connected players and the operations the mod supports. [Connection Errors](docs/mcp.md#connection-errors) explains the failures.
+Call the `automatron_ping` tool. It returns the mod version, the Factorio version, the
+number of connected players and the operations the mod supports.
+[Connection Errors](docs/mcp.md#connection-errors) explains the failures.
 
-In the game the engineer stands near the spawn point of the `player` force on Nauvis and carries the name tag `Automatron engineer`. Any player can type this command in the chat console to open a camera panel that follows it:
+In the game the engineer stands near the spawn point of the `player` force on Nauvis and
+carries the name tag `Automatron engineer`. Any player can type this command in the chat
+console to open a camera panel that follows it:
 
 ```text
 /automatron-mcp camera
@@ -117,30 +139,19 @@ In the game the engineer stands near the spawn point of the `player` force on Na
 ## Repository Layout
 
 ```text
-justfile                        recipes for the mcp package: install, lint, build, lock
-.github/workflows/ci.yml        CI: build the mcp package and lint Python
-mcp/                            Python MCP server (installable package)
-    pyproject.toml              package metadata, dependencies and ruff settings
-    uv.lock                     locked dependencies
-    README.md                   stub pointing at docs/mcp.md
-    src/automatron_mcp/
-        __main__.py             CLI entry point (automatron-mcp / python -m automatron_mcp)
-        bridge.py               RCON transport and the request protocol
-        server.py               tool definitions
-mod/                            Factorio mod
-    README.md                   stub pointing at docs/mod.md
-    src/                        mod source (installed as a Factorio mod)
-        info.json                   mod name, version and dependencies
-        changelog.txt               changelog shown in the game
-        control.lua                 command dispatcher, event wiring and remote interface
-        lib/
-            agent.lua               the engineer, its actions and its reach-limited operations
-            world.lua               world queries and entity records
-            blueprints.lua          blueprints, site search and construction plans
-            camera.lua              camera panel and screenshots
-docs/                           documentation
+justfile          recipes for the mcp package
+.github/          CI: build and lint the mcp package, publish the container image
+mcp/              Python MCP server (installable package)
+    Dockerfile    container image: runs only the MCP server (ghcr.io/angellusmortis/automatron-mcp)
+    pyproject.toml package metadata, dependencies and ruff settings
+    uv.lock       locked dependencies
+    src/          the automatron_mcp package
+mod/              Factorio mod
+    src/          mod source (installed as a Factorio mod)
+docs/             documentation
 ```
 
 ## License
 
-MIT. [LICENSE.md](LICENSE.md) has the text and [CREDITS.md](CREDITS.md) names the projects this one is built from.
+MIT. [LICENSE.md](LICENSE.md) has the text and [CREDITS.md](CREDITS.md) names the
+projects this one is built from.
