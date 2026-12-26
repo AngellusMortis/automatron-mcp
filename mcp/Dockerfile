@@ -23,7 +23,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_NO_CACHE=1
 
 # Same uid/gid as the factorio user in the Factorio server container
-# (ghcr.io/factoriogame/factorio): the server reads
+# (factoriotools/factorio, https://github.com/factoriotools/factorio-docker): the server reads
 # /factorio/config/rconpw (owned 845) from the Factorio server.
 RUN useradd --uid 845 --user-group --no-create-home --shell /usr/sbin/nologin factorio
 
