@@ -51,8 +51,9 @@ jobs:
 
       - name: 🎬 Install actionlint
         run: |
-          bash <(curl https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
-          sudo mv actionlint /usr/local/bin/
+          curl -sL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o /tmp/actionlint.tar.gz
+          tar xz -C /tmp -f /tmp/actionlint.tar.gz actionlint
+          sudo mv /tmp/actionlint /usr/local/bin/
 
       - name: 🎬 Actionlint
         run: just lint actions --check
