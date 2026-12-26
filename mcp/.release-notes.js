@@ -44,4 +44,16 @@ async function generateNotes() {
     return release === null ? "" : release.notes;
 }
 
-module.exports = { analyzeCommits, generateNotes };
+// semantic-release computes the next version from the last tag, so set
+// the changelog version and its tag here, before the tag is created.
+async function prepare(options, { nextRelease }) {
+    const release = firstRelease();
+    if (release === null) {
+        return;
+    }
+    nextRelease.version = release.version;
+    nextRelease.gitTag = options.tagFormat.replace("${version}", release.version);
+    nextRelease.name = nextRelease.gitTag;
+}
+
+module.exports = { analyzeCommits, generateNotes, prepare };
