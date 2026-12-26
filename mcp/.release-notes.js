@@ -19,9 +19,24 @@ function firstRelease() {
     };
 }
 
-async function analyzeCommits() {
+async function analyzeCommits(_, __, { lastRelease }) {
     const release = firstRelease();
-    return release === null ? null : release.version;
+    if (release === null) {
+        return null;
+    }
+    const current = lastRelease?.version ?? "0.0.0";
+    const [major, minor, patch] = release.version.split(".").map(Number);
+    const [cMajor, cMinor, cPatch] = current.split(".").map(Number);
+    if (major !== cMajor) {
+        return "major";
+    }
+    if (minor !== cMinor) {
+        return "minor";
+    }
+    if (patch !== cPatch) {
+        return "patch";
+    }
+    return null;
 }
 
 async function generateNotes() {
