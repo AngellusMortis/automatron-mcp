@@ -32,12 +32,15 @@ function parse_args() {
 function main() {
     parse_args "$@"
     cd "${REPO_ROOT}"
-    local version
+    # the zip is <name>_<version>.zip with a <name>/ prefix, where <name>
+    # is the info.json name (Factorio matches the folder to the name)
+    local name version
+    name="$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['name'])" "${INFO_JSON}")"
     version="$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['version'])" "${INFO_JSON}")"
     mkdir -p mod/dist
-    (cd mod/src && git archive --format zip --prefix automatron_mcp/ \
-        --worktree-attributes --output "../dist/automatron_mcp_${version}.zip" HEAD)
-    echo "built mod/dist/automatron_mcp_${version}.zip"
+    (cd mod/src && git archive --format zip --prefix "${name}/" \
+        --worktree-attributes --output "../dist/${name}_${version}.zip" HEAD)
+    echo "built mod/dist/${name}_${version}.zip"
 }
 
 main "$@"

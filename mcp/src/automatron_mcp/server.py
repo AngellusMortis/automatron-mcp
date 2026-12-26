@@ -663,7 +663,7 @@ def _register_tools_3(server: MCPServer, invoke: Invoke, bridge: Bridge) -> None
 
         Use rcon.print(helpers.table_to_json(...)) to return data.
         Obtain the independent character through
-        remote.call('automatron_mcp','get_agent'). This has full
+        remote.call('automatron-mcp','get_agent'). This has full
         game scripting power: use the specific tools for ordinary
         gameplay and respect the user's task scope.
 

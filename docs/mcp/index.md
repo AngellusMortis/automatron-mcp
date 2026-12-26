@@ -14,7 +14,7 @@ holds all game logic and all state.
 ## What It Does
 
 - Declares 33 tools. Each one forwards to a single mod operation and returns the mod's
-  JSON response as a string. [MCP Tools](mcp-tools.md) documents every tool.
+  JSON response as a string. [MCP Tools](tools.md) documents every tool.
 - Talks to Factorio over RCON, one command at a time, with a new connection for each
   command.
 - Sends a `ping` every 2 seconds. The mod cancels the engineer's running action when the
@@ -24,7 +24,7 @@ holds all game logic and all state.
 - Offers `execute_lua`, which bypasses the operations and runs arbitrary Lua through
   `/silent-command`.
 
-It defines no prompts and no resources. [Architecture](architecture.md) describes the
+It defines no prompts and no resources. [Architecture](../architecture.md) describes the
 protocol between the server and the mod.
 
 ## Configuration
@@ -56,7 +56,7 @@ uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
 The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`.
 The console script and the `-m` form both run `automatron_mcp.__main__:main`; the tool
 definitions live in `server.py` and the bridge in `bridge.py`. The full setup, with
-Factorio and the mod, is in [Home](index.md).
+Factorio and the mod, is in [Home](../index.md).
 
 The server starts without contacting Factorio. Calls fail until the game is reachable
 and succeed once it is.
@@ -144,7 +144,7 @@ single argument build `params` by hand: `get_action_status`, `import_blueprint`,
 ## Adding a Tool
 
 A tool needs an operation in the mod first. See
-[Adding an Operation](mod.md#adding-an-operation). Then add a function inside
+[Adding an Operation](../mod/index.md#adding-an-operation). Then add a function inside
 `create_server`. This example is a tool for `entity_inventory`, an operation that has
 none:
 
@@ -170,5 +170,5 @@ none:
 
 ## Development
 
-Set up, recipes and CI live in [Contributing](contributing.md). The repository
+Set up, recipes and CI live in [Contributing](../contributing.md). The repository
 currently has no tests.

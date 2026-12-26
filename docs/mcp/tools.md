@@ -12,7 +12,7 @@ operation of the mod and returns the mod's response envelope as a JSON string:
 - When the mod rejects a call, the tool fails with
   `Error executing tool <tool>: <message>`. The _Errors_ line of each tool lists the
   messages of the mod.
-- [Connection Errors](mcp.md#connection-errors) lists the failures of the connection
+- [Connection Errors](index.md#connection-errors) lists the failures of the connection
   itself.
 
 ## Conventions
@@ -25,7 +25,7 @@ operation of the mod and returns the mod's response envelope as a JSON string:
 | Quality             | A quality name such as `normal`                                                                           |
 | Entity selector     | `unit_number`, or `name` together with `position`                                                         |
 | Pagination          | `offset` and `limit` go in, `total` and `next_offset` come out. `next_offset` is absent on the last page. |
-| Blueprint reference | A `ref` string such as `stored/3`. See [Blueprint References](mod-api.md#blueprint-references).           |
+| Blueprint reference | A `ref` string such as `stored/3`. See [Blueprint References](../mod/api.md#blueprint-references).           |
 | Unset argument      | Sent as `null`. The mod then applies its own default.                                                     |
 
 Two kinds of tools exist:
@@ -41,7 +41,7 @@ Two kinds of tools exist:
 with an `action_id`. The engineer runs one action at a time. Poll `get_action_status`
 until `status` is no longer `running`, or stop the action with `cancel_action`.
 `place_entity` and `transfer_items` are refused while an action runs. See
-[Actions](mod-api.md#actions).
+[Actions](../mod/api.md#actions).
 
 Most engineer tools fail with
 `AI character is absent or dead; waiting for respawn or use respawn_agent` while the
@@ -126,7 +126,7 @@ Lists the entities in a box or in a circle. Operation: `observe`.
 | `limit`    | integer         | `100`    | Page size, at most 1000                                         |
 
 Returns `surface`, `entities`, `total` and `next_offset`. Each entity is an
-[entity record](mod-api.md#entity-records).
+[entity record](../mod/api.md#entity-records).
 
 - Entities are sorted by `y`, then `x`, then unit number.
 - The search covers every force, so it also returns resources, trees and enemies.
@@ -145,7 +145,7 @@ Returns the detailed record of one entity. Operation: `inspect_entity`.
 | `position`    | object  | unset    | Position, used together with `name`             |
 | `surface`     | string  | `nauvis` | Surface for the lookup by `name` and `position` |
 
-Returns a detailed [entity record](mod-api.md#entity-records), which includes every
+Returns a detailed [entity record](../mod/api.md#entity-records), which includes every
 inventory of the entity with its index.
 
 - No reach is needed.
@@ -168,7 +168,7 @@ underground belt, its partner. Operation: `inspect_flow`.
 | `surface`     | string  | `nauvis` | Surface of the entity                         |
 
 Returns `tick`, `entity` (a basic entity record), `transport`, `fluids` and
-`underground`. See [Flow Records](mod-api.md#flow-records).
+`underground`. See [Flow Records](../mod/api.md#flow-records).
 
 - Every selector that is given must still match the entity. A unit number is never
   answered with a different entity that now stands at the same position.
@@ -230,7 +230,7 @@ Returns `action_id` and `status` (`running`).
 
 - The engineer walks. It never teleports and never changes surface.
 - `get_action_status` reports a `progress` object for a move. See
-  [Move Progress](mod-api.md#move-progress).
+  [Move Progress](../mod/api.md#move-progress).
 - The action fails with the detail `No path`, `Pathfinder is busy` or
   `Action time elapsed`.
 
@@ -318,7 +318,7 @@ Reports how an action is going or how it ended. Operation: `action_status`.
 | `action_id` | string | unset   | Action to look up. Unset means the running action, or else the one that finished last. |
 
 Returns `action_id`, `type`, `status`, `detail`, `started_tick`, `finished_tick` and,
-for a move, `progress`. See [Actions](mod-api.md#actions).
+for a move, `progress`. See [Actions](../mod/api.md#actions).
 
 - `status` is `running`, `succeeded`, `failed` or `cancelled`.
 - The mod remembers the running action and the one that finished last. Any other ID
@@ -360,7 +360,7 @@ or spending anything. Operation: `preflight_action`.
 
 Returns `can_now`, `reason`, `tick`, `surface`, `checks` and `candidate`. A pickup adds
 `transferable`, `partial` and `capacity_is_estimate`. See
-[Preflight Results](mod-api.md#preflight-results).
+[Preflight Results](../mod/api.md#preflight-results).
 
 - `can_now` is `true` only when `reason` is `ok`.
 - A pickup needs `unit_number`, or `name` together with `position`.
@@ -516,7 +516,7 @@ Lists the trains of the `player` force and can change one of them. Operation: `t
 
 Returns `trains`. Each train has `id`, `state` (the engine's numeric train state),
 `manual_mode`, `speed`, `schedule`, `group`, `station` (the name of the stop the train
-is at) and `carriages` (basic [entity records](mod-api.md#entity-records)).
+is at) and `carriages` (basic [entity records](../mod/api.md#entity-records)).
 
 - Changes apply in the order `manual_mode`, `schedule`, `go_to_station`.
 - The tool does not act through the engineer. It works on any train of the force.
@@ -661,7 +661,7 @@ Freezes a list of blueprint placements as a plan. Nothing is built. Operation:
 Each component has `ref` (a blueprint, not a book), `position`, `direction` (0, 4, 8 or
 12, with 0 as the default) and an optional `label`.
 
-Returns the [plan record](mod-api.md#plan-records) with its `id`.
+Returns the [plan record](../mod/api.md#plan-records) with its `id`.
 
 - Every component blueprint is copied into the blueprints stored by the mod. Later
   changes to the original do not affect the plan.
@@ -680,7 +680,7 @@ Returns a stored plan. Operation: `plan_inspect`.
 | --------- | ------ | -------- | -------------------------- |
 | `plan_id` | string | required | Plan ID from `create_plan` |
 
-Returns the [plan record](mod-api.md#plan-records). After `apply_plan` its status is
+Returns the [plan record](../mod/api.md#plan-records). After `apply_plan` its status is
 `applied` and it has `applied_tick` and `created_ghosts`.
 
 Errors: `Unknown plan`.
@@ -738,10 +738,10 @@ engineer. Operation: `camera_shot`.
 | `show_entity_info` | boolean | unset   | Show the Alt-mode icons. Unset means on for `detail` and `work` and off for the others. |
 
 Returns `status` and `tick`. `status` is `queued`, `invalid`, `no-viewer`, `cooldown` or
-`not-visible`. See [Remote Shots](mod-api.md#remote-shots).
+`not-visible`. See [Remote Shots](../mod/api.md#remote-shots).
 
 - A player must first click _Allow remote shots_ in the
-  [camera panel](mod-api.md#camera-panel). Without a volunteer the status is
+  [camera panel](../mod/api.md#camera-panel). Without a volunteer the status is
   `no-viewer`.
 - The game client of that player writes the PNG to
   `script-output/automatron_camera/latest.png` in its user data directory and replaces
@@ -765,13 +765,13 @@ Returns the raw text that the command prints, without an envelope.
 
 - The code runs through `/silent-command`. Print with
   `rcon.print(helpers.table_to_json(value))` to return data.
-- The [remote interface](mod-api.md#remote-interface) gives the code access to the
+- The [remote interface](../mod/api.md#remote-interface) gives the code access to the
   engineer and to every operation.
 - Factorio disables achievements for a save once a Lua command runs in it.
 - The call is not retried. The tool returns whatever Factorio prints and does not
   inspect it, so a Lua error is not reported as a tool error.
 
 ```lua
-local engineer = remote.call("automatron_mcp", "get_agent")
+local engineer = remote.call("automatron-mcp", "get_agent")
 rcon.print(helpers.table_to_json({surface = engineer.surface.name, position = engineer.position}))
 ```

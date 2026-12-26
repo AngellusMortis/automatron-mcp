@@ -129,4 +129,4 @@ local interface = {
     return operations[operation](state(), params or {})
   end
 }
-remote.add_interface("automatron_mcp", interface)
+remote.add_interface("automatron-mcp", interface)

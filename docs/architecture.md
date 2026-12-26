@@ -6,12 +6,7 @@ inside the game and keeps all state in the save.
 
 ## Components
 
-```text
-+------------+  MCP over stdio  +--------------+  RCON over loopback TCP  +--------------------+
-| MCP client | <--------------> |  MCP server  | <----------------------> |  Factorio server   |
-| (an agent) |                  |     mcp/     |     /automatron-mcp <json>      | mod/src/  |
-+------------+                  +--------------+                          +--------------------+
-```
+![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON](diagrams/how-it-works.png)
 
 | Part       | Location            | Runs In                                           | Role                                                                     |
 | ---------- | ------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -36,7 +31,7 @@ inside the game and keeps all state in the save.
 Operations that take game time (`move_to`, `mine_entity`, `craft`, `shoot_at`) only
 start an _action_ in step 4 and return an action ID. The mod advances the action on
 every game tick, and the client polls it with `get_action_status`. See
-[Actions](mod-api.md#actions).
+[Actions](mod/api.md#actions).
 
 ## Wire Protocol
 

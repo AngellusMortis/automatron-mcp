@@ -7,14 +7,14 @@ Automatron MCP: watch your factory, or let AI run it.
 An MCP client plays Factorio through an independent engineer character that
 follows the normal rules of the game. It is two parts that only work together:
 
-- The **mod** (`automatron_mcp`) adds the engineer, runs its actions inside the
+- The **mod** (`automatron-mcp`) adds the engineer, runs its actions inside the
   game and answers JSON requests that arrive over RCON.
 - The **MCP server** (`automatron-mcp`) exposes 33 tools over stdio and forwards
   each call to the mod.
 
 ## How It Works
 
-![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON on loopback](https://github.com/AngellusMortis/automatron-mcp/blob/master/docs/diagrams/how-it-works.png)
+![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON on loopback](https://raw.githubusercontent.com/AngellusMortis/automatron-mcp/master/docs/diagrams/how-it-works.png)
 
 A tool call becomes one `/automatron-mcp <json>` console command. The mod runs
 the named operation and prints a JSON response, which the tool returns. Walking,
@@ -45,17 +45,17 @@ Everything the mod knows is stored in the save.
 
 ### 1. Install the Mod
 
-Download the mod zip from the [Mod Portal](https://mods.factorio.com/mod/automatron_mcp)
+Download the mod zip from the [Mod Portal](https://mods.factorio.com/mod/automatron-mcp)
 or build it with `just build mod` (see
 [CONTRIBUTING.md](https://github.com/AngellusMortis/automatron-mcp/blob/master/CONTRIBUTING.md)).
 Copy the mod folder into the `mods` directory of the Factorio server and of every game
 client that joins it. Server and clients need the same mod version.
 
 ```sh
-cp -r mod/src ~/.factorio/mods/automatron_mcp_0.1.6
+cp -r mod/src ~/.factorio/mods/automatron-mcp_0.1.6
 ```
 
-Factorio accepts the folder name `automatron_mcp` or `automatron_mcp_0.1.6`. The
+Factorio accepts the folder name `automatron-mcp` or `automatron-mcp_0.1.6`. The
 `mods` directory is in the Factorio user data directory:
 
 | System  | User Data Directory                      |
@@ -131,7 +131,7 @@ FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt just server
 
 Call the `automatron_ping` tool. It returns the mod version, the Factorio version, the
 number of connected players and the operations the mod supports.
-[Connection Errors](https://github.com/AngellusMortis/automatron-mcp/blob/master/docs/mcp.md#connection-errors)
+[Connection Errors](https://github.com/AngellusMortis/automatron-mcp/blob/master/docs/mcp/index.md#connection-errors)
 explains the failures.
 
 In the game the engineer stands near the spawn point of the `player` force on

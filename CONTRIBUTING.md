@@ -112,7 +112,7 @@ runs [semantic-release](https://semantic-release.gitlab.io/) from `mod/src/`, wh
 `semantic-release-factorio` resolves `./info.json` and `./changelog.txt` from its
 working directory. It reads the conventional commit history since the last tag, bumps
 the version in `info.json`, rewrites `changelog.txt`, tags the release and publishes the
-mod zip to the [Mod Portal](https://mods.factorio.com/mod/automatron_mcp).
+mod zip to the [Mod Portal](https://mods.factorio.com/mod/automatron-mcp).
 
 It is disabled for now: `release.yml` carries `paths-ignore: ["*"]` on its push trigger,
 so it only runs on manual dispatch. Drop the `paths-ignore` to release on push to

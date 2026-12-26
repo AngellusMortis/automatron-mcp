@@ -2,7 +2,7 @@
 
 ## What It Is
 
-`mod/src/` is the Factorio mod `automatron_mcp` 0.1.6, titled _Automatron MCP_. It needs
+`mod/src/` is the Factorio mod `automatron-mcp` 0.1.6, titled _Automatron MCP_. It needs
 Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: one `control.lua` with
 four libraries, and no prototypes, settings or locale files.
 
@@ -22,8 +22,8 @@ four libraries, and no prototypes, settings or locale files.
   requested by the server needs the explicit consent of a player.
 - Stores everything in the save, under `storage.automatron_mcp`.
 
-[Mod API](mod-api.md) documents the commands, the camera panel, the remote interface and
-the operations. [Architecture](architecture.md) documents the request protocol.
+[Mod API](api.md) documents the commands, the camera panel, the remote interface and
+the operations. [Architecture](../architecture.md) documents the request protocol.
 
 ## Source Guide
 
@@ -52,7 +52,7 @@ Every handler receives the state table as its first argument. The code calls it 
 | `server_only` | Holds `camera_shot`. The command dispatcher looks here too. The remote interface does not.                                                                                                                                                                 |
 | `dispatch`    | Handler of `/automatron-mcp`. A command from a player can only toggle the camera. A command without a player is parsed as a JSON request, answered from the response cache when its ID is known, and otherwise run inside `pcall` and cached. |
 | `listen`      | Registers an event handler that receives the state table                                                                                                                                                                                                   |
-| `interface`   | The functions `get_agent` and `invoke`, registered as the remote interface `automatron_mcp`                                                                                                                                          |
+| `interface`   | The functions `get_agent` and `invoke`, registered as the remote interface `automatron-mcp`                                                                                                                                          |
 
 ### `lib/agent.lua`
 
@@ -171,7 +171,8 @@ All state is in `storage.automatron_mcp`, so it is part of the save.
 2. Validate with `assert(condition, "Message")`. The message becomes the `error` of the
    response.
 3. Return a table that `helpers.table_to_json` can encode.
-4. Add the matching tool to the MCP server. See [Adding a Tool](mcp.md#adding-a-tool).
+4. Add the matching tool to the MCP server. See
+    [Adding a Tool](../mcp/index.md#adding-a-tool).
 
 - `control.lua` registers every entry of the three `operations` tables. A new operation
   is available at once to the console command and to the remote interface, and `ping`

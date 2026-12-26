@@ -21,7 +21,7 @@ The mod registers `/automatron-mcp`. Its handler runs on the mod's state.
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot
   be run from the chat.
-- [Wire Protocol](architecture.md#wire-protocol) describes the JSON request and its
+- [Wire Protocol](../architecture.md#wire-protocol) describes the JSON request and its
   response.
 - A request typed at the server console runs too, but the response is only printed to an
   RCON connection.
@@ -99,7 +99,7 @@ Any other key makes the request `invalid`.
 
 ## Remote Interface
 
-The mod registers one interface, `automatron_mcp`.
+The mod registers one interface, `automatron-mcp`.
 
 | Function                    | Returns                                                    |
 | --------------------------- | ---------------------------------------------------------- |
@@ -107,9 +107,9 @@ The mod registers one interface, `automatron_mcp`.
 | `invoke(operation, params)` | The result table of the operation                          |
 
 ```lua
-local engineer = remote.call("automatron_mcp", "get_agent")
-local status = remote.call("automatron_mcp", "invoke", "agent_status")
-remote.call("automatron_mcp", "invoke", "move_to", {x = 10, y = -4})
+local engineer = remote.call("automatron-mcp", "get_agent")
+local status = remote.call("automatron-mcp", "invoke", "agent_status")
+remote.call("automatron-mcp", "invoke", "move_to", {x = 10, y = -4})
 ```
 
 - `invoke` returns the result directly, without the response envelope and without the
@@ -118,7 +118,7 @@ remote.call("automatron_mcp", "invoke", "move_to", {x = 10, y = -4})
   not available through it.
 - `invoke` does not refresh the heartbeat. A caller that starts an action has to invoke
   `ping` at least every 600 ticks, or the mod cancels the action. See
-  [Heartbeat](architecture.md#heartbeat).
+  [Heartbeat](../architecture.md#heartbeat).
 
 ## Operations
 
@@ -126,7 +126,7 @@ An operation is a Lua function that receives the state of the mod and a table of
 parameters. It returns a table, or raises an error whose message becomes the `error` of
 the response. The mod has 34 operations. `ping` lists them as `capabilities`.
 
-[MCP Tools](mcp-tools.md) describes what each operation does, its parameters and its
+[MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
 result under the name of its tool. The tables below list each operation with every
 parameter it accepts, its defaults in parentheses, and the parameters that the tool does
 not pass on.
@@ -135,60 +135,60 @@ not pass on.
 
 | Operation        | MCP Tool                                        | Parameters                                                                                                       | Not in the Tool |
 | ---------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
-| `ping`           | [`automatron_ping`](mcp-tools.md#automatron_ping)   | none                                                                                                             |                 |
+| `ping`           | [`automatron_ping`](../mcp/tools.md#automatron_ping)   | none                                                                                                             |                 |
 | `help`           | none                                            | none                                                                                                             |                 |
-| `world`          | [`get_world`](mcp-tools.md#get_world)           | none                                                                                                             |                 |
-| `observe`        | [`observe`](mcp-tools.md#observe)               | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |
-| `inspect_entity` | [`inspect_entity`](mcp-tools.md#inspect_entity) | `unit_number`, `name`, `position`, `surface`                                                                     |                 |
-| `inspect_flow`   | [`inspect_flow`](mcp-tools.md#inspect_flow)     | `unit_number`, `name`, `position`, `surface`                                                                     |                 |
+| `world`          | [`get_world`](../mcp/tools.md#get_world)           | none                                                                                                             |                 |
+| `observe`        | [`observe`](../mcp/tools.md#observe)               | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |
+| `inspect_entity` | [`inspect_entity`](../mcp/tools.md#inspect_entity) | `unit_number`, `name`, `position`, `surface`                                                                     |                 |
+| `inspect_flow`   | [`inspect_flow`](../mcp/tools.md#inspect_flow)     | `unit_number`, `name`, `position`, `surface`                                                                     |                 |
 
 ### Engineer
 
 | Operation          | MCP Tool                                              | Parameters                                                                                                                                                          | Not in the Tool      |
 | ------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `agent_status`     | [`get_agent_status`](mcp-tools.md#get_agent_status)   | none                                                                                                                                                                |                      |
-| `respawn_agent`    | [`respawn_agent`](mcp-tools.md#respawn_agent)         | none                                                                                                                                                                |                      |
-| `move_to`          | [`move_to`](mcp-tools.md#move_to)                     | `x`, `y`, `surface`, `within` (0.5), `timeout` (120)                                                                                                                |                      |
-| `mine_entity`      | [`mine_entity`](mcp-tools.md#mine_entity)             | `unit_number`, `name`, `position`, `surface`, `count` (1), `timeout` (120)                                                                                          |                      |
-| `craft`            | [`craft`](mcp-tools.md#craft)                         | `recipe`, `count` (1), `quality`, `timeout` (120)                                                                                                                   | `timeout`            |
-| `shoot_at`         | [`shoot_at`](mcp-tools.md#shoot_at)                   | `position`, `seconds` (2)                                                                                                                                           |                      |
-| `action_status`    | [`get_action_status`](mcp-tools.md#get_action_status) | `action_id`                                                                                                                                                         |                      |
-| `cancel_action`    | [`cancel_action`](mcp-tools.md#cancel_action)         | none                                                                                                                                                                |                      |
-| `preflight_action` | [`preflight_action`](mcp-tools.md#preflight_action)   | `kind`, `item`, `position`, `direction` (0), `underground_type`, `quality` (`normal`), `count` (1), `inventory`, `unit_number`, `name`, `surface`, `stand_position` |                      |
-| `place_entity`     | [`place_entity`](mcp-tools.md#place_entity)           | `item`, `position`, `direction` (0), `quality` (`normal`), `underground_type`, `surface`                                                                            | `surface`            |
-| `transfer_items`   | [`transfer_items`](mcp-tools.md#transfer_items)       | `item`, `count`, `direction`, `unit_number`, `name`, `position`, `surface`, `inventory`, `quality` (`normal`)                                                       |                      |
-| `configure_entity` | [`configure_entity`](mcp-tools.md#configure_entity)   | `unit_number`, `name`, `position`, `surface`, `recipe`, `quality`, `rotate`, `reverse`, `direction`, `station_name`, `control_parameters`                           | `quality`, `reverse` |
+| `agent_status`     | [`get_agent_status`](../mcp/tools.md#get_agent_status)   | none                                                                                                                                                                |                      |
+| `respawn_agent`    | [`respawn_agent`](../mcp/tools.md#respawn_agent)         | none                                                                                                                                                                |                      |
+| `move_to`          | [`move_to`](../mcp/tools.md#move_to)                     | `x`, `y`, `surface`, `within` (0.5), `timeout` (120)                                                                                                                |                      |
+| `mine_entity`      | [`mine_entity`](../mcp/tools.md#mine_entity)             | `unit_number`, `name`, `position`, `surface`, `count` (1), `timeout` (120)                                                                                          |                      |
+| `craft`            | [`craft`](../mcp/tools.md#craft)                         | `recipe`, `count` (1), `quality`, `timeout` (120)                                                                                                                   | `timeout`            |
+| `shoot_at`         | [`shoot_at`](../mcp/tools.md#shoot_at)                   | `position`, `seconds` (2)                                                                                                                                           |                      |
+| `action_status`    | [`get_action_status`](../mcp/tools.md#get_action_status) | `action_id`                                                                                                                                                         |                      |
+| `cancel_action`    | [`cancel_action`](../mcp/tools.md#cancel_action)         | none                                                                                                                                                                |                      |
+| `preflight_action` | [`preflight_action`](../mcp/tools.md#preflight_action)   | `kind`, `item`, `position`, `direction` (0), `underground_type`, `quality` (`normal`), `count` (1), `inventory`, `unit_number`, `name`, `surface`, `stand_position` |                      |
+| `place_entity`     | [`place_entity`](../mcp/tools.md#place_entity)           | `item`, `position`, `direction` (0), `quality` (`normal`), `underground_type`, `surface`                                                                            | `surface`            |
+| `transfer_items`   | [`transfer_items`](../mcp/tools.md#transfer_items)       | `item`, `count`, `direction`, `unit_number`, `name`, `position`, `surface`, `inventory`, `quality` (`normal`)                                                       |                      |
+| `configure_entity` | [`configure_entity`](../mcp/tools.md#configure_entity)   | `unit_number`, `name`, `position`, `surface`, `recipe`, `quality`, `rotate`, `reverse`, `direction`, `station_name`, `control_parameters`                           | `quality`, `reverse` |
 | `entity_inventory` | none                                                  | `unit_number`, `name`, `position`, `surface`, `inventory`                                                                                                           |                      |
 
 ### Prototypes, Recipes, Research and Trains
 
 | Operation    | MCP Tool                                          | Parameters                                                                            | Not in the Tool |
 | ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------- |
-| `prototypes` | [`list_prototypes`](mcp-tools.md#list_prototypes) | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                               |                 |
-| `recipes`    | [`list_recipes`](mcp-tools.md#list_recipes)       | `query`, `include_locked`, `force`, `offset` (0), `limit` (50)                        | `force`         |
-| `research`   | [`research`](mcp-tools.md#research)               | `start`, `force`                                                                      |                 |
-| `trains`     | [`trains`](mcp-tools.md#trains)                   | `train_id`, `surface`, `force` (`player`), `manual_mode`, `schedule`, `go_to_station` | `force`         |
+| `prototypes` | [`list_prototypes`](../mcp/tools.md#list_prototypes) | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                               |                 |
+| `recipes`    | [`list_recipes`](../mcp/tools.md#list_recipes)       | `query`, `include_locked`, `force`, `offset` (0), `limit` (50)                        | `force`         |
+| `research`   | [`research`](../mcp/tools.md#research)               | `start`, `force`                                                                      |                 |
+| `trains`     | [`trains`](../mcp/tools.md#trains)                   | `train_id`, `surface`, `force` (`player`), `manual_mode`, `schedule`, `go_to_station` | `force`         |
 
 ### Blueprints and Plans
 
 | Operation           | MCP Tool                                              | Parameters                                                                                                                 | Not in the Tool |
 | ------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `blueprint_catalog` | [`blueprint_catalog`](mcp-tools.md#blueprint_catalog) | `ref`, `query`, `recursive`, `offset` (0), `limit` (100)                                                                   |                 |
-| `blueprint_capture` | [`capture_blueprint`](mcp-tools.md#capture_blueprint) | `surface`, `area`, `label` (`Captured layout`), `include_tiles`, `include_trains`, `force` (`player`)                      | `force`         |
-| `blueprint_import`  | [`import_blueprint`](mcp-tools.md#import_blueprint)   | `data`                                                                                                                     |                 |
-| `blueprint_export`  | [`export_blueprint`](mcp-tools.md#export_blueprint)   | `ref`                                                                                                                      |                 |
-| `blueprint_inspect` | [`inspect_blueprint`](mcp-tools.md#inspect_blueprint) | `ref`, `include_entities`, `direction` (0)                                                                                 | `direction`     |
-| `find_sites`        | [`find_sites`](mcp-tools.md#find_sites)               | `ref`, `surface`, `area`, `direction` (0), `step` (32), `allow_resources`, `force` (`player`), `offset` (0), `limit` (200) | `force`         |
-| `plan_create`       | [`create_plan`](mcp-tools.md#create_plan)             | `surface`, `components`, `label` (`Construction plan`), `force` (`player`)                                                 | `force`         |
-| `plan_inspect`      | [`inspect_plan`](mcp-tools.md#inspect_plan)           | `plan_id`                                                                                                                  |                 |
-| `plan_preview`      | [`preview_plan`](mcp-tools.md#preview_plan)           | `plan_id`, `seconds` (60)                                                                                                  |                 |
-| `plan_apply`        | [`apply_plan`](mcp-tools.md#apply_plan)               | `plan_id`, `mode`                                                                                                          |                 |
+| `blueprint_catalog` | [`blueprint_catalog`](../mcp/tools.md#blueprint_catalog) | `ref`, `query`, `recursive`, `offset` (0), `limit` (100)                                                                   |                 |
+| `blueprint_capture` | [`capture_blueprint`](../mcp/tools.md#capture_blueprint) | `surface`, `area`, `label` (`Captured layout`), `include_tiles`, `include_trains`, `force` (`player`)                      | `force`         |
+| `blueprint_import`  | [`import_blueprint`](../mcp/tools.md#import_blueprint)   | `data`                                                                                                                     |                 |
+| `blueprint_export`  | [`export_blueprint`](../mcp/tools.md#export_blueprint)   | `ref`                                                                                                                      |                 |
+| `blueprint_inspect` | [`inspect_blueprint`](../mcp/tools.md#inspect_blueprint) | `ref`, `include_entities`, `direction` (0)                                                                                 | `direction`     |
+| `find_sites`        | [`find_sites`](../mcp/tools.md#find_sites)               | `ref`, `surface`, `area`, `direction` (0), `step` (32), `allow_resources`, `force` (`player`), `offset` (0), `limit` (200) | `force`         |
+| `plan_create`       | [`create_plan`](../mcp/tools.md#create_plan)             | `surface`, `components`, `label` (`Construction plan`), `force` (`player`)                                                 | `force`         |
+| `plan_inspect`      | [`inspect_plan`](../mcp/tools.md#inspect_plan)           | `plan_id`                                                                                                                  |                 |
+| `plan_preview`      | [`preview_plan`](../mcp/tools.md#preview_plan)           | `plan_id`, `seconds` (60)                                                                                                  |                 |
+| `plan_apply`        | [`apply_plan`](../mcp/tools.md#apply_plan)               | `plan_id`, `mode`                                                                                                          |                 |
 
 ### Camera
 
 | Operation     | MCP Tool                                                  | Parameters                                 | Not in the Tool |
 | ------------- | --------------------------------------------------------- | ------------------------------------------ | --------------- |
-| `camera_shot` | [`request_camera_shot`](mcp-tools.md#request_camera_shot) | `preset`, `resolution`, `show_entity_info` |                 |
+| `camera_shot` | [`request_camera_shot`](../mcp/tools.md#request_camera_shot) | `preset`, `resolution`, `show_entity_info` |                 |
 
 ### Operations Without a Tool
 
@@ -300,7 +300,7 @@ An action is work that takes game time. The engineer runs one at a time.
 - Every action fails with the detail `Character died` when the engineer dies.
 - `cancel_action` ends the action as `cancelled` with the detail `Cancelled by caller`.
 - A missing heartbeat ends it as `cancelled` with the detail
-  `Controller heartbeat expired`. See [Heartbeat](architecture.md#heartbeat).
+  `Controller heartbeat expired`. See [Heartbeat](../architecture.md#heartbeat).
 - When an action ends by its deadline, the crafts of a `craft` action stay in the
   crafting queue.
 - The mod keeps the running action and the one that finished last. `action_status`

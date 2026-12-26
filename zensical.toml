@@ -15,10 +15,14 @@ macros.py
 nav = [
     { "Home" = "index.md" },
     { "Architecture" = "architecture.md" },
-    { "MCP Server" = "mcp.md" },
-    { "MCP Tools" = "mcp-tools.md" },
-    { "Mod" = "mod.md" },
-    { "Mod API" = "mod-api.md" },
+    { "MCP Server" = [
+        { "MCP Server" = "mcp/index.md" },
+        { "Tools" = "mcp/tools.md" },
+    ] },
+    { "Mod" = [
+        { "Overview" = "mod/index.md" },
+        { "API" = "mod/api.md" },
+    ] },
     { "Contributing" = "contributing.md" },
     { "Changelog" = "changelog.md" },
     { "Credits" = "credits.md" },
@@ -29,6 +33,7 @@ extra_css = ["stylesheets/monokai.css"]
 [project.theme]
 language = "en"
 features = [
+    "content.action.copy",
     "content.code.annotate",
     "content.code.copy",
     "content.code.select",
@@ -101,6 +106,15 @@ pymdownx.tilde = {}
 
 # zoomable images
 [project.plugins.glightbox]
+
+# per-page Markdown exports + llms.txt index for LLM clients. The plugin is
+# enabled by presence; the section pattern selects which pages get a .md
+# export, and ** covers every docs page. The exported pages also power the
+# "Copy as Markdown" button (content.action.copy feature above).
+[project.plugins.llmstxt]
+
+[project.plugins.llmstxt.sections]
+Documentation = ["**"]
 
 # Jinja macros defined in docs/macros.py (the changelog macro renders
 # mod/src/changelog.txt)
