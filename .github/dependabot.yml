@@ -1,0 +1,31 @@
+version: 2
+updates:
+  # action pins in .github/workflows/actions.lock
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # only pick up releases at least 14 days old
+    # security updates bypass the cooldown automatically
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: deps(ci)
+    labels:
+      - dependencies
+      - ci
+
+  # uv.lock in mcp/
+  - package-ecosystem: pip
+    directory: /mcp
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: deps(mcp)
+    labels:
+      - dependencies
+      - mcp
