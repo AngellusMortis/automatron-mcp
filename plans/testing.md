@@ -143,4 +143,3 @@ needed.
 `e2e.yml` builds the test image once (cached), then runs `just test mod`
 and `just test e2e` — both are just `docker compose` runs of the same
 image, no npm or Factorio download on the runner.
-
