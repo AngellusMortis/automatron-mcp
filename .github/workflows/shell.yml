@@ -7,12 +7,14 @@ name: 🐚 Shellcheck
       - ".bin/**"
       - ".github/scripts/**"
       - "justfile"
+      - ".github/workflows/shell.yml"
   pull_request:
     branches: [master]
     paths:
       - ".bin/**"
       - ".github/scripts/**"
       - "justfile"
+      - ".github/workflows/shell.yml"
 
 jobs:
   shellcheck:

@@ -7,6 +7,7 @@ name: 📦 Container Image
       - "mcp/**"
       - "justfile"
       - ".bin/**"
+      - ".github/workflows/container.yml"
     tags:
       - "v*"
   pull_request:
@@ -15,6 +16,7 @@ name: 📦 Container Image
       - "mcp/**"
       - "justfile"
       - ".bin/**"
+      - ".github/workflows/container.yml"
 
 permissions:
   contents: read

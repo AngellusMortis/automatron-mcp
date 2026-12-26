@@ -6,11 +6,13 @@ name: 📝 Markdown
     paths:
       - "**/*.md"
       - "mcp/pyproject.toml"
+      - ".github/workflows/markdown.yml"
   pull_request:
     branches: [master]
     paths:
       - "**/*.md"
       - "mcp/pyproject.toml"
+      - ".github/workflows/markdown.yml"
 
 jobs:
   rumdl:

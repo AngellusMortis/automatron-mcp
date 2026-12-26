@@ -6,11 +6,13 @@ name: 📄 YAML & Actions
     paths:
       - "**/*.yml"
       - "**/*.yaml"
+      - ".github/workflows/actions.lock"
   pull_request:
     branches: [master]
     paths:
       - "**/*.yml"
       - "**/*.yaml"
+      - ".github/workflows/actions.lock"
 
 jobs:
   yamllint:
