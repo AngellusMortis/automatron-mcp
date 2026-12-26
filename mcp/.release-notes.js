@@ -1,17 +1,32 @@
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
-// Release notes come from the hand-written CHANGELOG.md, never written back.
-// The [Unreleased] section is what a release publishes.
-async function generateNotes() {
+// The hand-written CHANGELOG.md is the release manifest, never written
+// back: the first "## [x.y.z]" heading is the next release and its body
+// is the release notes. Commits are never consulted.
+function firstRelease() {
     const changelog = readFileSync(join(process.cwd(), "CHANGELOG.md"), "utf8");
-    const unreleased = changelog.split("\n## ").find((section) =>
-        section.startsWith("[Unreleased]")
-    );
-    if (unreleased === undefined) {
-        return "";
+    const section = changelog
+        .split("\n## ")
+        .find((part) => /^\[\d+\.\d+\.\d+\]/.test(part));
+    if (section === undefined) {
+        return null;
     }
-    return unreleased.replace(/^(\[Unreleased\]\s*\n)?/, "").trim();
+    const [heading, ...body] = section.split("\n");
+    return {
+        version: heading.match(/^\[(\d+\.\d+\.\d+)\]/)[1],
+        notes: body.join("\n").trim(),
+    };
 }
 
-module.exports = { generateNotes };
+async function analyzeCommits() {
+    const release = firstRelease();
+    return release === null ? null : release.version;
+}
+
+async function generateNotes() {
+    const release = firstRelease();
+    return release === null ? "" : release.notes;
+}
+
+module.exports = { analyzeCommits, generateNotes };

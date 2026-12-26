@@ -33,8 +33,7 @@ jobs:
 
       - name: 📦 Install release dependencies
         run: |
-          npm install semantic-release@^24 \
-          conventional-changelog-conventionalcommits@^8
+          npm install semantic-release@^24
 
       - name: 🚀 Run semantic-release
         working-directory: ${{ inputs.container }}
