@@ -10,3 +10,6 @@
 
 # release tooling, not part of the mod
 .releaserc export-ignore
+
+# FactorioTest mod tests live outside mod/src/, in mod/test/, so they
+# are never archived into the release zip

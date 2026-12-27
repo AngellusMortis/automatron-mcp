@@ -43,6 +43,9 @@ operations.help = function()
 end
 
 local function dispatch(command)
+  -- Exposed on the remote interface so FactorioTest can exercise the
+  -- request cache without RCON; returns the response so tests can
+  -- compare two dispatches of the same request.
   if command.player_index then
     local player = game.get_player(command.player_index)
     if not (player and player.valid and player.connected) then return end
@@ -52,14 +55,15 @@ local function dispatch(command)
   end
   local request = helpers.json_to_table(command.parameter or "")
   if type(request) ~= "table" or type(request.id) ~= "string" then
-    rcon.print(helpers.table_to_json({ok = false, error = "Invalid request"}))
-    return
+    local response = helpers.table_to_json({ok = false, error = "Invalid request"})
+    rcon.print(response)
+    return response
   end
   local s = state()
   s.heartbeat = game.tick
   ---@type string|nil
   local cached = s.cache[request.id]
-  if cached then rcon.print(cached) return end
+  if cached then rcon.print(cached) return cached end
   local handler = operations[request.operation] or server_only[request.operation]
   local ok, result = pcall(function()
     ---@diagnostic disable-next-line: unnecessary-assert
@@ -83,6 +87,7 @@ local function dispatch(command)
     s.cache[table.remove(s.cache_order, 1)] = nil
   end
   rcon.print(response)
+  return response
 end
 local command_help = "Use /automatron-mcp camera to toggle your engineer camera."
 commands.add_command("automatron-mcp", command_help, dispatch)
@@ -122,6 +127,7 @@ listen(ev.on_player_removed, camera.player_removed)
 
 local interface = {
   get_agent = function() return state().agent end,
+  dispatch = dispatch,
   invoke = function(operation, params)
     ---@diagnostic disable-next-line: unnecessary-assert
     assert(operations[operation], "Unknown operation")
@@ -130,3 +136,9 @@ local interface = {
   end
 }
 remote.add_interface("automatron-mcp", interface)
+
+-- FactorioTest mod tests (phase 3): register the tests only when the
+-- factorio-test mod is present, so production runs are unaffected.
+if script.active_mods["factorio-test"] then
+  require("__factorio-test__/init")({"test/main"}, {load_luassert = true})
+end

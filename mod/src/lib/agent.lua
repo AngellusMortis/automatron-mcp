@@ -164,6 +164,10 @@ end
 
 local function begin(s, kind, p)
   assert(not s.action, "Another action is running; inspect or cancel it first")
+  -- starting an action is itself controller activity; stamp the heartbeat
+  -- or M.tick cancels the action on its first tick when no dispatch has
+  -- refreshed it since the last action.
+  s.heartbeat = game.tick
   s.next_action = (s.next_action or 0) + 1
   local action = {id = tostring(s.next_action), type = kind, status = "running",
                   started_tick = game.tick, deadline = game.tick + 60 * (p.timeout or 120)}
@@ -312,6 +316,10 @@ local placement_errors = {
 }
 
 local function inventory(entity, index)
+  -- containers have no main inventory; their storage is defines.inventory.chest
+  if not index and entity.type == "container" then
+    return assert(entity.get_inventory(defines.inventory.chest), "No chest inventory")
+  end
   if not index then return assert(entity.get_main_inventory(), "No main inventory") end
   local id = type(index) == "number" and index or defines.inventory[index]
   assert(id, "Unknown inventory index")
@@ -499,8 +507,12 @@ function M.tick(s)
     elseif game.tick - progress.last_progress_tick >= 180 then
       progress.phase = "stalled"
     end
-    local angle = math.atan(pos.x - a.position.x, a.position.y - pos.y)
-    local direction = (math.floor(angle / (math.pi / 4) + 0.5) * 2) % 16
+    -- math.atan takes one argument in LuaJIT, so use atan2(dy, dx) with
+    -- dy = -dy_screen (north is negative y). atan2 runs counter-clockwise
+    -- from east; Factorio directions run clockwise from north, 22.5 degrees
+    -- each, so convert via pi/2 - angle.
+    local angle = math.atan2(a.position.y - pos.y, pos.x - a.position.x)
+    local direction = (math.floor((math.pi / 2 - angle) / (math.pi / 8) + 0.5) % 16 + 16) % 16
     a.walking_state = {walking = true, direction = direction}
   elseif action.type == "mine" then
     if not action.target.valid or a.get_main_inventory().get_item_count() >= action.start_count + action.count then

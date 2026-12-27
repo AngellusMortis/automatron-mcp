@@ -26,10 +26,11 @@ services:
       context: test
       dockerfile: Dockerfile
       cache_from:
-        - ghcr.io/angellusmortis/factorio-test:0.1.0
-    image: ghcr.io/angellusmortis/factorio-test:0.1.0
+        - ghcr.io/angellusmortis/factorio-test:0.1.1
+    image: ghcr.io/angellusmortis/factorio-test:0.1.1
     volumes:
       - ./mod/src:/mods/automatron-mcp
+      - ./mod/test:/mods/automatron-mcp/test
 
   # Factorio server for humans: same image as `test`, but the `server`
   # mode with RCON on. Only brought up with `--profile server`
@@ -40,8 +41,8 @@ services:
       context: test
       dockerfile: Dockerfile
       cache_from:
-        - ghcr.io/angellusmortis/factorio-test:0.1.0
-    image: ghcr.io/angellusmortis/factorio-test:0.1.0
+        - ghcr.io/angellusmortis/factorio-test:0.1.1
+    image: ghcr.io/angellusmortis/factorio-test:0.1.1
     volumes:
       - ./mod/src:/mods/automatron-mcp
     command: ["server"]

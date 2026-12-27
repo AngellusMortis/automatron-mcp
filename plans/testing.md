@@ -26,7 +26,7 @@ only for mocking/asserts). Shared fakes live in `mcp/tests/conftest.py`.
   operation/params and wraps `BridgeError` in `ToolError`. Tools are
   invoked through the public `MCPServer.call_tool`.
 - ✅ `just test mcp` → `.bin/test` → `uv run --project mcp --no-sync pytest
-  mcp/tests`. CI: `python.yml` `test` job.
+mcp/tests`. CI: `python.yml` `test` job.
 - ✅ Dependabot (`.github/dependabot.yml`) groups Python updates: `ruff`,
   `ty`, `pytest` (+ `pytest-*` plugins), `everything-else`; all entries
   (pip and github-actions) wait 14 days for a release before bumping.
@@ -36,7 +36,7 @@ only for mocking/asserts). Shared fakes live in `mcp/tests/conftest.py`.
 `test/` is completely standalone: `Dockerfile`, `factorio-test-runner`,
 `CHANGELOG.md`, `.releaserc`, `.release-notes.js`. It knows nothing
 about this repo — take the directory and it works. It runs the Factorio
-tests (step 3); Python tests run on the host, not in here (step 4).
+tests (step 3); Python tests run on the host, not in here (step 5).
 
 ### The image: `test/Dockerfile`
 
@@ -57,8 +57,8 @@ Layer on top:
   is only needed for graphics mode.
 - ✅ A fixed `rconpw` (`/factorio/config/rconpw`); the base image's
   entrypoint always passes `--rcon-port` (27015) and `--rcon-password`
-  from it, but RCON is only enabled when `server-settings.json` carries
-  an `rcon` key — the `server` mode writes it, off by default (step 4).
+  but RCON is only enabled when `server-settings.json` carries
+  an `rcon` key — the `server` mode writes it, off by default (step 5).
 - ✅ Nothing else baked in: the mod is bind-mounted at runtime, so edits
   take effect without rebuilding.
 
@@ -68,11 +68,11 @@ The test container is published to GHCR like the MCP container, under a
 monorepo tagging scheme (one prefix per artifact, one workflow per
 prefix):
 
-| Tag | Triggers | Publishes |
-| --- | --- | --- |
-| `mcp-v<version>` | `container-mcp.yml` | `ghcr.io/angellusmortis/automatron-mcp` |
-| `mod-v<version>` | `release-mod.yml` | Factorio mod portal (semantic-release) |
-| `test-v<version>` | `container-test.yml` | `ghcr.io/angellusmortis/factorio-test` |
+| Tag               | Triggers             | Publishes                               |
+| ----------------- | -------------------- | --------------------------------------- |
+| `mcp-v<version>`  | `container-mcp.yml`  | `ghcr.io/angellusmortis/automatron-mcp` |
+| `mod-v<version>`  | `release-mod.yml`    | Factorio mod portal (semantic-release)  |
+| `test-v<version>` | `container-test.yml` | `ghcr.io/angellusmortis/factorio-test`  |
 
 ✅ `mcp-v*`, `mod-v*` and `test-v*` are implemented: `test/.releaserc`
 (tagFormat `test-v${version}`, `test/.release-notes.js` so the
@@ -91,24 +91,23 @@ returns the result as the container's exit code:
   `FACTORIO-TEST-RESULT:passed|failed` lines from stdout. The mod calls
   `script.finish_test(passed)` itself; exit 0/1, kill on 15 s of silence.
 - ✅ **server** (`docker compose --profile test run test server`):
-  start the headless server with RCON opt-in (`RCON=true`), for step 4's
+  start the headless server with RCON opt-in (`RCON=true`), for step 5's
   host-run Python tests. No Python in the container.
 
-## 3. FactorioTest e2e — no RCON, no MCP
+## 3. FactorioTest mod tests — no RCON, no MCP ✅ done
 
 Tests call the mod's `remote.add_interface("automatron-mcp").invoke`
 directly, so no RCON and no Python. FactorioTest's headless mode loads a
 bundled lab-tile save and exits; it cannot host RCON.
 
-- Add test files under `mod/src/test/` (excluded from the zip by
-  `.gitattributes` / `.releaserc` ignore — verify) and register in
-  `mod/src/control.lua`:
+- Add test files under `mod/test/` (outside `mod/src/`, so the release
+  zip never includes them) and register in `mod/src/control.lua`:
 
-  ```lua
-  if script.active_mods["factorio-test"] then
-      require("__factorio-test__/init")({ "test/operations" }, { load_luassert = true })
-  end
-  ```
+    ```lua
+    if script.active_mods["factorio-test"] then
+        require("__factorio-test__/init")({ "test/main" }, { load_luassert = true })
+    end
+    ```
 
 - Operations are the contract: `ping` / `help` (version fields, sorted
   capability list), `agent_status`, `respawn_agent`, `move_to`,
@@ -116,7 +115,32 @@ bundled lab-tile save and exits; it cannot host RCON.
   `entity_inventory`, `configure_entity`, `get_world`, and the
   request-cache (same `id` twice returns the cached response).
 
-## 4. Full e2e — MCP + mod over RCON
+## 4. Code coverage
+
+Python and Lua both, since neither is conventional here. Neither enforces
+any threshold — they only generate reports. The standard format is Cobertura
+XML (`coverage.xml`), so any existing coverage tooling can consume it; in
+CI the percentages also go into the GitHub job summary as Markdown.
+
+- **Python**: `coverage` in the `mcp` dev group; `just test mcp` runs
+  pytest under `coverage run --source=automatron_mcp` and emits
+  `coverage.xml` (Cobertura) plus a text report. No `--fail-under`.
+- **Lua**: `luacov`'s stats writer uses `io`, which Factorio's control
+  stage does not have, so line coverage needs a `debug.sethook` line-hook
+  collector in `mod/test/coverage.lua` (installed only when the
+  factorio-test mod is present, production runs unaffected), flushed via
+  `game.write_file` once `remote.call("factorio-test", "isRunning")` flips
+  false. A host-side `.bin/coverage` (small Python reporter) reads the
+  stats, emits `coverage.xml` for `mod/src/**/*.lua`, and prints
+  per-file percentages.
+- **CI**: `python.yml` `test` job and a new `mod` test job (there is none
+  yet) append a Markdown table (per-file lines + total) to
+  `$GITHUB_STEP_SUMMARY` and upload `coverage.xml` as an artifact. The
+  summary is informational only — no `fail_under`, no badge gate.
+- Phase 3's 15 tests are the baseline; coverage of `camera.lua` /
+  `blueprints.lua` will be low until phase 5 exercises them.
+
+## 5. Full e2e — MCP + mod over RCON
 
 The MCP talks Source RCON to a _running_ server. FactorioTest cannot do
 this; a real headless server can.
