@@ -77,7 +77,7 @@ def main():
     table.append(row("Total", total_hit, total_all, total_hit / total_all, bold=True))
     print("\n".join(table))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
+    if summary is not None:
         with open(summary, "a") as handle:
             handle.write("## Lua coverage (mod tests)\n\n")
             handle.write("\n".join(table) + "\n")

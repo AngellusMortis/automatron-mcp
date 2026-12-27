@@ -62,6 +62,10 @@ dev = [
     "yamllint",
     "pytest-rich>=0.3",
     "pytest-cov>=6",
+    # deps of the `uv run --script` files in .bin/ (linted as Python)
+    "cyclopts",
+    "rich",
+    "Pillow",
 ]
 
 [tool.pytest.ini_options]

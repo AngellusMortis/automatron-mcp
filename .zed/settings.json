@@ -19,6 +19,7 @@
         "Lua": {
             "language_servers": ["emmylua"],
         },
+
         "YAML": {
             "tab_size": 2,
         },
@@ -39,6 +40,23 @@
                 "arguments": ["server"],
             },
         },
+    },
+    "file_types": {
+        "Bash": [
+            "build",
+            "build-mod",
+            "emmylua-check",
+            "fmtk",
+            "lint",
+            "lua-bundle",
+            "test",
+        ],
+        "Python": [
+            "coverage",
+            "check-site-links",
+            "lua-emmy-fix",
+            "render-diagram",
+        ],
     },
     "private_files": ["**/.env"],
     "file_scan_exclusions": [

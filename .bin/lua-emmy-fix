@@ -79,7 +79,10 @@ def transform(path: Path) -> bool:
     )
     if class_match is None:
         return False
-    class_name = re.match(r"^---@class (\S+)", lines[class_match]).group(1).split(":")[0]
+    class_match_re = re.match(r"^---@class (\S+)", lines[class_match])
+    if class_match_re is None:
+        return False
+    class_name = class_match_re.group(1).split(":")[0]
     table_start = next(i for i in range(start, len(lines)) if TABLE.match(lines[i]))
     # Collect entries from the table block.
     fields: list[str] = []

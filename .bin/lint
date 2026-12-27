@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # lint the mcp package and the mod
 # usage: lint [TARGET] [--check] [--ci]
-# TARGET: "" or all (ruff, ty, rumdl, shellcheck, yamllint, actionlint,
-# luacheck), ruff, ty, rumdl, shell, yaml, actions, lua, or docs
-# docs builds the site (zensical --strict) and checks its internal links
+# TARGET: "" or all (python, docs, shell, yml, lua), python (ruff, ty),
+# docs (rumdl + site), shell (shellcheck), yml (yamllint, actionlint),
+# or lua (emmylua_check)
 # --check reports without modifying anything; --ci uses the GitHub output
 # format (used by CI)
 # run `just install` first: --no-sync keeps the synced environment intact
@@ -18,7 +18,7 @@ CI="false"
 
 function usage() {
     echo "Usage: lint [TARGET] [--check] [--ci]"
-    echo "TARGET: \"\" or all, ruff, ty, rumdl, shell, yaml, actions, lua, or docs"
+    echo "TARGET: \"\" or all, python, docs, shell, yml, or lua"
     echo "--check reports without modifying anything; --ci uses the GitHub output format"
 }
 
@@ -63,14 +63,15 @@ function run_ruff() {
 
 function run_ty() {
     # [tool.ty.src] only covers mcp/src, so pass every Python file
-    # explicitly (docs/macros.py, mcp/tests, ...) or they go unchecked
+    # explicitly (docs/macros.py, mcp/tests, .bin/* scripts, ...) or they
+    # go unchecked
     if [[ "${CI}" == "true" ]]; then
         uv run --project mcp --no-sync ty check --project mcp \
             --error-on-warning --output-format github \
-            mcp/src mcp/tests docs/macros.py
+            mcp/src mcp/tests docs/macros.py .bin/coverage .bin/check-site-links .bin/lua-emmy-fix .bin/render-diagram
     else
         uv run --project mcp --no-sync ty check --project mcp \
-            mcp/src mcp/tests docs/macros.py
+            mcp/src mcp/tests docs/macros.py .bin/coverage .bin/check-site-links .bin/lua-emmy-fix .bin/render-diagram
     fi
 }
 
@@ -109,6 +110,7 @@ function run_actions() {
 }
 
 function run_docs() {
+    run_rumdl
     # the site build is strict, so a broken link in a page fails here
     # before the link checker runs
     uvx --python 3.15 --from zensical --with mkdocstrings \
@@ -141,38 +143,31 @@ function main() {
         ""|all)
             run_ruff
             run_ty
-            run_rumdl
+            run_docs
             run_shell
             run_yaml
             run_actions
             run_lua
             ;;
-        ruff)
+        python)
             run_ruff
-            ;;
-        ty)
             run_ty
             ;;
-        rumdl)
-            run_rumdl
+        docs)
+            run_docs
             ;;
         shell)
             run_shell
             ;;
-        yaml)
+        yml)
             run_yaml
-            ;;
-        actions)
             run_actions
             ;;
         lua)
             run_lua
             ;;
-        docs)
-            run_docs
-            ;;
         *)
-            echo "unknown lint target '${target}' (expected 'ruff', 'ty', 'rumdl', 'shell', 'yaml', 'actions', 'lua', 'docs' or 'all')" >&2
+            echo "unknown lint target '${target}' (expected 'python', 'docs', 'shell', 'yml', 'lua' or 'all')" >&2
             exit 1
             ;;
     esac

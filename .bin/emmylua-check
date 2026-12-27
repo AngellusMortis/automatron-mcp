@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # emmylua_check, pinned to the 0.25.1 release tarball (the newest release;
 # 0.30.0 is unreleased `main` only). Both CI and local install through this
-# script into ~/.local/bin, so the two can never drift apart.
+# script into ~/.local/bin, so the two can never drift apart. The download
+# is verified against a pinned SHA-256 (upstream publishes no checksums).
 # usage: emmylua-check [args...]  (installs on first use, then execs)
 set -o errexit
 set -o pipefail
 set -o nounset
 
 VERSION="0.25.1"
+BASE="https://github.com/EmmyLuaLs/emmylua-analyzer-rust/releases/download/${VERSION}"
 BIN="${HOME}/.local/bin/emmylua_check"
-URL="https://github.com/EmmyLuaLs/emmylua-analyzer-rust/releases/download/${VERSION}/emmylua_check-linux-x64.tar.gz"
 
 function usage() {
     echo "Usage: emmylua-check [args...]"
@@ -23,17 +24,65 @@ function parse_args() {
     fi
 }
 
+# Resolve the asset for this OS/arch and its pinned SHA-256. Linux x64
+# prefers the glibc.2.17 build (CI runners); the plain linux-x64 asset is
+# the same binary, so either matches.
+function asset() {
+    local os arch
+    case "$(uname -s)" in
+        Darwin) os="darwin" ;;
+        Linux) os="linux" ;;
+        *) echo "unsupported OS: $(uname -s)" >&2; exit 1 ;;
+    esac
+    case "$(uname -m)" in
+        x86_64|amd64) arch="x64" ;;
+        arm64|aarch64) arch="arm64" ;;
+        *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+    esac
+    if [[ "${os}" == "linux" && "${arch}" == "x64" ]]; then
+        ASSET="emmylua_check-linux-x64-glibc.2.17.tar.gz"
+        SHA256="e4a700af4921e2d908e2f7299eaa86e3e1b3b265e27225ab33c7eb03ebc2187d"
+    elif [[ "${os}" == "linux" && "${arch}" == "arm64" ]]; then
+        ASSET="emmylua_check-linux-aarch64-glibc.2.17.tar.gz"
+        SHA256="62a9a56d3ff5d0e108909332cb91582a0c1a4ebbfdce1a4422e7ae74d4a7f8b1"
+    elif [[ "${os}" == "darwin" && "${arch}" == "arm64" ]]; then
+        ASSET="emmylua_check-darwin-arm64.tar.gz"
+        SHA256="eeaad59d173cb8d7cb0fe778936d7b584fe114a3eb46587ef3e4aec24b605af4"
+    elif [[ "${os}" == "darwin" && "${arch}" == "x64" ]]; then
+        ASSET="emmylua_check-darwin-x64.tar.gz"
+        SHA256="e91fe82c361d8dece8e2ce9aeb2313b8809b4714f72bbbeab5a27e754d8de2c6"
+    fi
+}
+
+function verify_checksum() {
+    # macOS ships `shasum`, Linux ships `sha256sum`; both print the same
+    # "<hash>  <file>" format.
+    local actual
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual="$(sha256sum "${1}" | awk '{print $1}')"
+    else
+        actual="$(shasum -a 256 "${1}" | awk '{print $1}')"
+    fi
+    if [[ "${actual}" != "${SHA256}" ]]; then
+        echo "checksum mismatch for ${ASSET}: expected ${SHA256}, got ${actual}" >&2
+        exit 1
+    fi
+}
+
 function ensure_binary() {
     if [[ -x "${BIN}" ]]; then
         return 0
     fi
+    asset
     mkdir -p "${HOME}/.local/bin"
     # the tarball's root `.` entry fails on `tar -C` to a dir (utime /
     # change mode), so extract to a temp dir first
     local tmp
     tmp="$(mktemp -d)"
     trap 'rm -rf "${tmp}"' EXIT
-    curl -sL "${URL}" | tar xz -C "${tmp}"
+    curl -fsSL -o "${tmp}/${ASSET}" "${BASE}/${ASSET}"
+    verify_checksum "${tmp}/${ASSET}"
+    tar xz -C "${tmp}" -f "${tmp}/${ASSET}"
     mv "${tmp}/emmylua_check" "${BIN}"
 }
 

@@ -33,7 +33,7 @@ Run from the repository root. The root `justfile` drives everything:
 just install       # uv sync --project mcp --all-groups (creates mcp/.venv)
 just lint          # ruff + ty + rumdl + shellcheck + yamllint + actionlint + emmylua_check (mutates files)
 just lint --check  # same, report only (CI)
-just lint ruff     # ruff only (ty, rumdl, shell, yaml, actions, lua likewise)
+just lint python   # ruff + ty (docs, shell, yml, lua likewise)
 just test mcp      # MCP unit tests (mcp/tests, no Factorio)
 just test mod      # FactorioTest headless in the test container
 just build         # package + mod zip + container image

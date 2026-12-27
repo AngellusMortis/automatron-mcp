@@ -16,17 +16,14 @@ install:
     uv sync --project mcp --all-groups
     .bin/lua-bundle
 
-# Lint the mcp package (`.bin/lint`). `just lint` / `just lint all` runs
-# ruff, ty, rumdl, shellcheck, yamllint, actionlint and emmylua_check;
-# `just lint ruff` runs only ruff, `just lint ty` only ty,
-# `just lint rumdl` only rumdl, `just lint shell` only shellcheck,
-# `just lint yaml` only yamllint, `just lint actions` only actionlint,
-# `just lint lua` only emmylua_check, and `just lint docs` builds the
-# docs site (zensical --strict) and checks its internal links.
-# `just lint --check` (or `just lint <target> --check`) reports problems
-# without modifying anything; `--ci` uses the GitHub output format (used
-# by CI). Run `just install` first: --no-sync keeps the synced environment
-# intact.
+# Lint the mcp package (`.bin/lint`). Targets are per language:
+# `just lint python` (ruff, ty), `just lint docs` (rumdl + site build and
+# link check), `just lint shell` (shellcheck), `just lint yml`
+# (yamllint, actionlint), `just lint lua` (emmylua_check), and
+# `just lint` / `just lint all` runs everything. `just lint --check`
+# (or `just lint <target> --check`) reports problems without modifying
+# anything; `--ci` uses the GitHub output format (used by CI). Run
+# `just install` first: --no-sync keeps the synced environment intact.
 lint *ARGS:
     .bin/lint {{ ARGS }}
 

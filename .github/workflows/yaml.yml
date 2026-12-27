@@ -36,7 +36,7 @@ jobs:
         run: uv sync --project mcp --all-groups
 
       - name: 📄 Yamllint
-        run: just lint yaml --check --ci
+        run: just lint yml --check --ci
 
   actionlint:
     name: 🎬 Actionlint
@@ -52,9 +52,10 @@ jobs:
 
       - name: 🎬 Install actionlint
         run: |
-          curl -sL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o /tmp/actionlint.tar.gz
+          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o /tmp/actionlint.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/actionlint.tar.gz" | sha256sum -c -
           tar xz -C /tmp -f /tmp/actionlint.tar.gz actionlint
           sudo mv /tmp/actionlint /usr/local/bin/
 
       - name: 🎬 Actionlint
-        run: just lint actions --check
+        run: just lint yml --check

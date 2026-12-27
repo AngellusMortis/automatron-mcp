@@ -12,6 +12,7 @@ its `#fragment` to an anchor in that file. Links to other sites are skipped.
 
 import tomllib
 from html.parser import HTMLParser
+from typing import override
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -32,6 +33,7 @@ class _Page(HTMLParser):
         self.anchors: set[str] = set()
         self.links: list[str] = []
 
+    @override
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         for name, value in attrs:
             if value is None:
@@ -50,7 +52,8 @@ def _read_page(path: Path) -> _Page:
 
 def _published_path() -> str:
     with (REPO / "zensical.toml").open("rb") as config:
-        return urlsplit(tomllib.load(config)["project"]["site_url"]).path
+        site_url = str(tomllib.load(config)["project"]["site_url"])
+    return urlsplit(site_url).path
 
 
 def _resolves(

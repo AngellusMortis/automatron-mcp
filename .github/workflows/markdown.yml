@@ -37,7 +37,7 @@ jobs:
         run: uv sync --project mcp --all-groups
 
       - name: 📝 Rumdl
-        run: just lint rumdl --check --ci
+        run: just lint docs --check --ci
 
   links:
     name: 🔗 Check Site Links
