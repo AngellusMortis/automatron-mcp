@@ -125,20 +125,24 @@ CI the percentages also go into the GitHub job summary as Markdown.
 - **Python**: `coverage` in the `mcp` dev group; `just test mcp` runs
   pytest under `coverage run --source=automatron_mcp` and emits
   `coverage.xml` (Cobertura) plus a text report. No `--fail-under`.
-- **Lua**: `luacov`'s stats writer uses `io`, which Factorio's control
-  stage does not have, so line coverage needs a `debug.sethook` line-hook
-  collector in `mod/test/coverage.lua` (installed only when the
-  factorio-test mod is present, production runs unaffected), flushed via
-  `game.write_file` once `remote.call("factorio-test", "isRunning")` flips
-  false. A host-side `.bin/coverage` (small Python reporter) reads the
-  stats, emits `coverage.xml` for `mod/src/**/*.lua`, and prints
-  per-file percentages.
-- **CI**: `python.yml` `test` job and a new `mod` test job (there is none
-  yet) append a Markdown table (per-file lines + total) to
-  `$GITHUB_STEP_SUMMARY` and upload `coverage.xml` as an artifact. The
-  summary is informational only — no `fail_under`, no badge gate.
-- Phase 3's 15 tests are the baseline; coverage of `camera.lua` /
-  `blueprints.lua` will be low until phase 5 exercises them.
+- **Lua**: `debug.sethook` is stripped from Factorio's LuaJIT and
+  `game.write_file` does not exist, so `mod/test/coverage.lua` wraps every
+  exported entry point (all `M.operations` handlers plus the `M.*`
+  tick/event functions) with a hit counter, installed from `control.lua`
+  before the operations registry is built. `after_test_run` flushes
+  `file:function:hits` lines via `helpers.write_file` to the data dir's
+  `script-output/`. A host-side `.bin/coverage` (stdlib Python) reads the
+  stats, emits `mod/coverage.xml` (Cobertura `<method>` per entry point)
+  and an aligned Markdown table, appended to `$GITHUB_STEP_SUMMARY` in
+  CI. Reports only — no threshold enforced.
+- **CI**: `python.yml` `test` job and `mod.yml` append the Markdown
+  table to `$GITHUB_STEP_SUMMARY` and upload `coverage.xml` as an
+  artifact. The summary is informational only — no `fail_under`, no
+  badge gate.
+- Current: Python 100% (69 tests), Lua 86% (`agent`/`blueprints`/`world`
+  100%, `camera` 36% — `toggle`/`selection_changed`/`text_changed`/
+  `gui_click`/`player_left`/`player_removed`/`shot` need a connected
+  player/GUI, which headless FactorioTest cannot provide; phase 5 e2e).
 
 ## 5. Full e2e — MCP + mod over RCON
 

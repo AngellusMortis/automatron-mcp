@@ -161,8 +161,9 @@ class Bridge:
                             f"request_id={request_id} when retrying"
                         )
                         raise BridgeError(msg) from exc
-        msg = "unreachable"
-        raise AssertionError(msg)
+        # the last attempt always raises or returns, so this is unreachable
+        msg = "unreachable"  # pragma: no cover
+        raise AssertionError(msg)  # pragma: no cover
 
     def lua(self, code: str) -> str:
         """

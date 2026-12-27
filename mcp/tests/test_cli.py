@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
+import runpy
 import threading
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import Any
 
 import pytest
 
 from automatron_mcp import cli
 from automatron_mcp.bridge import Bridge
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def test_password_from_env() -> None:
@@ -59,6 +58,11 @@ def test_bridge_from_env_host_and_port() -> None:
     )
     assert bridge.host == "factorio"
     assert bridge.port == 27016  # noqa: PLR2004
+
+
+def test_bridge_from_env_rejects_non_integer_port() -> None:
+    with pytest.raises(ValueError, match="FACTORIO_RCON_PORT must be an integer"):
+        cli.bridge_from_env({"FACTORIO_RCON_PORT": "not-a-port"})
 
 
 def test_start_heartbeat_pings_until_stopped(
@@ -120,3 +124,31 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     assert built["bridge"].host == cli.DEFAULT_HOST
     assert built["bridge"].port == cli.DEFAULT_PORT
     assert server_ran == [True]
+
+
+def test_main_module_delegates_to_cli_main(monkeypatch: pytest.MonkeyPatch) -> None:
+    called: list[bool] = []
+    # __main__ re-imports main from cli, so patch the source it binds from.
+    monkeypatch.setattr(cli, "main", lambda: called.append(True))
+    runpy.run_module("automatron_mcp.__main__", run_name="__main__")
+    assert called == [True]
+
+
+def test_cli_module_guard_runs_main() -> None:
+    # __package__ makes the relative imports resolve under exec; patching
+    # main between the definition and the guard proves the guard calls it.
+    source = Path(cli.__file__).read_text()
+    head, guard = source.rsplit('if __name__ == "__main__":', 1)
+    namespace: dict[str, Any] = {
+        "__name__": "__main__",
+        "__package__": "automatron_mcp",
+        "__file__": str(cli.__file__),
+    }
+    exec(compile(head, str(cli.__file__), "exec"), namespace)  # noqa: S102
+    called: list[bool] = []
+    namespace["main"] = lambda: called.append(True)
+    exec(  # noqa: S102
+        compile('if __name__ == "__main__":' + guard, str(cli.__file__), "exec"),
+        namespace,
+    )
+    assert called == [True]

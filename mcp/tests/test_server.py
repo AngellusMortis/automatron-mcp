@@ -206,6 +206,242 @@ def test_os_error_wrapped_in_tool_error() -> None:
         asyncio.run(create_server(bridge).call_tool("get_world", {}))  # type: ignore[arg-type]
 
 
+def test_inspect_entity_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "inspect_entity", unit_number=42)
+    assert bridge.calls == [
+        (
+            "inspect_entity",
+            {"unit_number": 42, "name": None, "position": None, "surface": "nauvis"},
+        )
+    ]
+
+
+def test_mine_entity_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "mine_entity", unit_number=7, timeout_seconds=30)
+    assert bridge.calls == [
+        (
+            "mine_entity",
+            {
+                "unit_number": 7,
+                "name": None,
+                "position": None,
+                "surface": None,
+                "count": 1,
+                "timeout_seconds": 30,
+                "timeout": 30,
+            },
+        )
+    ]
+
+
+def test_configure_entity_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "configure_entity", unit_number=9, rotate=True)
+    assert bridge.calls == [
+        (
+            "configure_entity",
+            {
+                "unit_number": 9,
+                "name": None,
+                "position": None,
+                "surface": None,
+                "recipe": None,
+                "rotate": True,
+                "direction": None,
+                "station_name": None,
+                "control_parameters": None,
+            },
+        )
+    ]
+
+
+def test_research_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "research")
+    assert bridge.calls == [("research", {"start": None, "force": "player"})]
+
+
+def test_trains_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "trains")
+    assert bridge.calls == [
+        (
+            "trains",
+            {
+                "train_id": None,
+                "surface": None,
+                "manual_mode": None,
+                "schedule": None,
+                "go_to_station": None,
+            },
+        )
+    ]
+
+
+def test_blueprint_catalog_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "blueprint_catalog", query="rail")
+    assert bridge.calls == [
+        (
+            "blueprint_catalog",
+            {
+                "ref": None,
+                "query": "rail",
+                "recursive": False,
+                "offset": 0,
+                "limit": 100,
+            },
+        )
+    ]
+
+
+def test_capture_blueprint_forwards() -> None:
+    bridge = FakeBridge()
+    area = {"left_top": {"x": 0, "y": 0}, "right_bottom": {"x": 2, "y": 2}}
+    run_tool(bridge, "capture_blueprint", surface="nauvis", area=area)
+    assert bridge.calls == [
+        (
+            "blueprint_capture",
+            {
+                "surface": "nauvis",
+                "area": area,
+                "label": "Captured layout",
+                "include_tiles": False,
+                "include_trains": False,
+            },
+        )
+    ]
+
+
+def test_import_blueprint_forwards_data() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "import_blueprint", data="0eA=")
+    assert bridge.calls == [("blueprint_import", {"data": "0eA="})]
+
+
+def test_export_blueprint_forwards_ref() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "export_blueprint", ref="bp-1")
+    assert bridge.calls == [("blueprint_export", {"ref": "bp-1"})]
+
+
+def test_inspect_blueprint_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "inspect_blueprint", ref="bp-1", include_entities=True)
+    assert bridge.calls == [
+        ("blueprint_inspect", {"ref": "bp-1", "include_entities": True})
+    ]
+
+
+def test_find_sites_forwards() -> None:
+    bridge = FakeBridge()
+    area = {"left_top": {"x": 0, "y": 0}, "right_bottom": {"x": 4, "y": 4}}
+    run_tool(bridge, "find_sites", ref="bp-1", surface="nauvis", area=area)
+    assert bridge.calls == [
+        (
+            "find_sites",
+            {
+                "ref": "bp-1",
+                "surface": "nauvis",
+                "area": area,
+                "direction": 0,
+                "step": 32,
+                "allow_resources": False,
+                "offset": 0,
+                "limit": 200,
+            },
+        )
+    ]
+
+
+def test_create_plan_forwards() -> None:
+    bridge = FakeBridge()
+    components = [{"ref": "bp-1", "position": {"x": 1, "y": 2}}]
+    run_tool(bridge, "create_plan", surface="nauvis", components=components)
+    assert bridge.calls == [
+        (
+            "plan_create",
+            {
+                "surface": "nauvis",
+                "components": components,
+                "label": "Construction plan",
+            },
+        )
+    ]
+
+
+def test_inspect_plan_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "inspect_plan", plan_id="plan-1")
+    assert bridge.calls == [("plan_inspect", {"plan_id": "plan-1"})]
+
+
+def test_preview_plan_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "preview_plan", plan_id="plan-1")
+    assert bridge.calls == [("plan_preview", {"plan_id": "plan-1", "seconds": 60})]
+
+
+def test_apply_plan_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "apply_plan", plan_id="plan-1", mode="ghosts")
+    assert bridge.calls == [("plan_apply", {"plan_id": "plan-1", "mode": "ghosts"})]
+
+
+def test_shoot_at_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "shoot_at", position={"x": 1, "y": 1})
+    assert bridge.calls == [("shoot_at", {"position": {"x": 1, "y": 1}, "seconds": 2})]
+
+
+def test_inspect_flow_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "inspect_flow", unit_number=3)
+    assert bridge.calls == [
+        (
+            "inspect_flow",
+            {"unit_number": 3, "name": None, "position": None, "surface": "nauvis"},
+        )
+    ]
+
+
+def test_preflight_action_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "preflight_action", kind="place", item="stone-furnace")
+    assert bridge.calls == [
+        (
+            "preflight_action",
+            {
+                "kind": "place",
+                "item": "stone-furnace",
+                "position": None,
+                "direction": 0,
+                "underground_type": None,
+                "quality": "normal",
+                "count": 1,
+                "inventory": None,
+                "unit_number": None,
+                "name": None,
+                "surface": None,
+                "stand_position": None,
+            },
+        )
+    ]
+
+
+def test_request_camera_shot_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "request_camera_shot", preset="detail")
+    assert bridge.calls == [
+        (
+            "camera_shot",
+            {"preset": "detail", "resolution": None, "show_entity_info": None},
+        )
+    ]
+
+
 def test_tool_result_is_json_of_canned_dict() -> None:
     bridge = FakeBridge(result={"ok": True, "caf\u00e9": "x"})
     assert run_tool(bridge, "automatron_ping") == '{"ok": true, "caf\u00e9": "x"}'
