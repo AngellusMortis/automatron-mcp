@@ -1,4 +1,16 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.0
+Date: 2026-12-27
+  Features:
+    - [mod] plan_production operation
+    - [mod] attention operation
+    - [mod] production_stats operation
+    - [mod] deconstruct_entity operation
+  Bugfixes:
+    - [mod] report exact free slots
+    - [mod] walk finishes on the goal
+    - [mod] pathfinding routes around factory floors
+---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 2026-12-27
   Info:
