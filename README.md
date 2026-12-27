@@ -9,7 +9,7 @@ follows the normal rules of the game. It is two parts that only work together:
 
 - The **mod** (`automatron-mcp`) adds the engineer, runs its actions inside the
   game and answers JSON requests that arrive over RCON.
-- The **MCP server** (`automatron-mcp`) exposes 37 tools over stdio and forwards
+- The **MCP server** (`automatron-mcp`) exposes 39 tools over stdio and forwards
   each call to the mod.
 
 This is a fork of

@@ -6,6 +6,23 @@ local RESPAWN_RETRY = 60
 local MAP_LIMIT = 1000000
 local UINT32_MAX = 4294967295
 local MAX_EXACT_INTEGER = 9007199254740991
+local DEFAULT_NAME = "Automatron"
+-- 38/255 is dark gray; the engine stores color channels as uint8, so
+-- only 0-255 values survive a round trip through LuaEntity.color.
+local DEFAULT_COLOR = {r = 38, g = 38, b = 38}
+local MAX_NAME_LENGTH = 40
+-- signal-dot is the player dot; it marks the engineer as a player-like
+-- presence rather than a generic map marker.
+local CHART_TAG_ICON = {type = "virtual", name = "signal-dot"}
+
+local function nameplate(s)
+  if not s.nameplate then
+    s.nameplate = {name = DEFAULT_NAME, color = {r = DEFAULT_COLOR.r, g = DEFAULT_COLOR.g, b = DEFAULT_COLOR.b}}
+  end
+  return s.nameplate
+end
+
+
 
 local function is_alive(s)
   return s.agent and s.agent.valid and s.agent.health > 0
@@ -14,6 +31,36 @@ end
 local function alive(s)
   assert(is_alive(s), "AI character is absent or dead; waiting for respawn or use respawn_agent")
   return s.agent
+end
+
+local function apply_nameplate(s)
+  if is_alive(s) then
+    local plate = nameplate(s)
+    s.agent.name_tag = plate.name
+    s.agent.color = {r = plate.color.r / 255, g = plate.color.g / 255, b = plate.color.b / 255, a = 1}
+  end
+end
+
+-- A bare LuaEntity only draws its name_tag when a player controls it,
+-- so the engineer gets a chart tag instead: it shows on the map and
+-- minimap for every player, and follows the engineer. The tag is
+-- stored in storage by tag_number so it survives save/load; the
+-- engine drops it automatically when its chunk leaves the chart.
+local function refresh_chart_tag(s)
+  if not is_alive(s) then return end
+  local a, plate = s.agent, nameplate(s)
+  if s.chart_tag and s.chart_tag.valid then
+    s.chart_tag.position, s.chart_tag.text, s.chart_tag.icon = a.position, plate.name, CHART_TAG_ICON
+    return
+  end
+  -- A stale tag outlives its reference (spawn clears it), so remove
+  -- every tag at the engineer before adding one: find_chart_tags
+  -- would otherwise return the old one and the new one.
+  for _, tag in ipairs(a.force.find_chart_tags(a.surface, {{a.position.x - 1, a.position.y - 1},
+    {a.position.x + 1, a.position.y + 1}})) do
+    tag.destroy()
+  end
+  s.chart_tag = a.force.add_chart_tag(a.surface, {position = a.position, text = plate.name, icon = CHART_TAG_ICON})
 end
 
 -- The character prototype only lists is_object/player/train, which lets
@@ -83,8 +130,10 @@ local function spawn(s)
   if not pos then return nil, "No free space for the AI character near spawn" end
   local character = surface.create_entity{name = "character", position = pos, force = force}
   if not character then return nil, "Could not create AI character" end
-  character.name_tag = "Automatron engineer"
   s.agent, s.spawned = character, true
+  s.chart_tag = nil
+  apply_nameplate(s)
+  refresh_chart_tag(s)
   s.respawn_tick, s.respawn_error = nil, nil
   return character
 end
@@ -103,6 +152,8 @@ end
 
 function M.initialize(s)
   if is_alive(s) then
+    apply_nameplate(s)
+    refresh_chart_tag(s)
     s.spawned = true
     s.respawn_tick, s.respawn_error = nil, nil
   elseif s.spawned or s.respawn_tick then
@@ -115,6 +166,29 @@ function M.initialize(s)
       s.respawn_tick = game.tick + RESPAWN_RETRY
     end
   end
+end
+
+M.operations.rename_agent = function(s, p)
+  local name = type(p.name) == "string" and p.name:match("^%s*(.-)%s*$") or nil
+  assert(name and name ~= "" and #name <= MAX_NAME_LENGTH,
+    "name must be a non-empty string of at most " .. MAX_NAME_LENGTH .. " characters")
+  nameplate(s).name = name
+  apply_nameplate(s)
+  refresh_chart_tag(s)
+  return {name = name}
+end
+
+M.operations.set_agent_color = function(s, p)
+  local function channel(key)
+    local value = p[key]
+    assert(type(value) == "number" and value >= 0 and value <= 255, key .. " must be a number between 0 and 255")
+    return math.floor(value + 0.5)
+  end
+  local color = {r = channel("r"), g = channel("g"), b = channel("b")}
+  nameplate(s).color = color
+  apply_nameplate(s)
+  refresh_chart_tag(s)
+  return {color = color}
 end
 
 M.operations.respawn_agent = function(s)
@@ -198,6 +272,7 @@ end
 M.operations.agent_status = function(s)
   local a = alive(s)
   return {unit_number = a.unit_number, surface = a.surface.name, position = a.position,
+          name_tag = a.name_tag, color = a.color,
           health = a.health, inventory = a.get_main_inventory().get_contents(),
           crafting_queue = a.crafting_queue,
           action = s.action and {id = s.action.id, type = s.action.type, status = s.action.status} or nil,
@@ -531,6 +606,8 @@ function M.tick(s)
     end
     return
   end
+  -- Keep the chart tag on the engineer; 30 ticks is plenty for a marker.
+  if game.tick % 30 == 0 then refresh_chart_tag(s) end
   local action = s.action
   if not action then return end
   local a = s.agent

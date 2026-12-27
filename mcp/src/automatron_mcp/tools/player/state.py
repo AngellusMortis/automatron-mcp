@@ -33,3 +33,31 @@ async def respawn_agent() -> str:
 
     """
     return await invoke("respawn_agent", {})
+
+
+@server.tool()
+async def rename_agent(name: str) -> str:
+    """
+    Rename the AI engineer.
+
+    Returns
+    -------
+    str
+        The tool result as JSON.
+
+    """
+    return await invoke("rename_agent", {"name": name})
+
+
+@server.tool()
+async def set_agent_color(r: float, g: float, b: float) -> str:
+    """
+    Set the AI engineer's color (each channel 0 to 255).
+
+    Returns
+    -------
+    str
+        The tool result as JSON.
+
+    """
+    return await invoke("set_agent_color", {"r": r, "g": g, "b": b})

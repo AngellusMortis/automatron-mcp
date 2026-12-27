@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+
+from mcp.types import CallToolResult, TextContent
+
+# run_tool takes the tool name as its own `name` param, so a tool argument
+# called `name` must be forwarded positionally through the public call.
+from automatron_mcp.server import configure, server
 from tests.conftest import FakeBridge, run_tool
 
 
@@ -15,3 +22,19 @@ def test_respawn_agent_forwards_empty_params() -> None:
     bridge = FakeBridge()
     run_tool(bridge, "respawn_agent")
     assert bridge.calls == [("respawn_agent", {})]
+
+
+def test_rename_agent_forwards() -> None:
+    bridge = FakeBridge()
+    configure(bridge)  # type: ignore[ty:invalid-argument-type]
+    result = asyncio.run(server.call_tool("rename_agent", {"name": "Bender"}))
+    assert isinstance(result, CallToolResult), result
+    assert not result.is_error
+    assert isinstance(result.content[0], TextContent), result
+    assert bridge.calls == [("rename_agent", {"name": "Bender"})]
+
+
+def test_set_agent_color_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "set_agent_color", r=38, g=76, b=115)
+    assert bridge.calls == [("set_agent_color", {"r": 38, "g": 76, "b": 115})]

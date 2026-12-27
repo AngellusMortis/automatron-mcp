@@ -59,8 +59,19 @@ local function dispatch(command)
   if command.player_index then
     local player = game.get_player(command.player_index)
     if not (player and player.valid and player.connected) then return end
-    if command.parameter == "camera" then camera.toggle(state(), player)
-    else player.print("Usage: /mcp camera") end
+    local args = {}
+    for word in (command.parameter or ""):gmatch("[^%s]+") do args[#args + 1] = word end
+    if args[1] == "camera" then camera.toggle(state(), player)
+    elseif args[1] == "name" then
+      local ok, result = pcall(agent.operations.rename_agent, state(), {name = table.concat(args, " ", 2)})
+      player.print(ok and ("Automatron renamed to " .. result.name)
+        or ("Could not rename Automatron: " .. tostring(result)))
+    elseif args[1] == "color" then
+      local ok, result = pcall(agent.operations.set_agent_color, state(),
+        {r = tonumber(args[2]), g = tonumber(args[3]), b = tonumber(args[4])})
+      player.print(ok and "Automatron color updated"
+        or ("Could not set Automatron color: " .. tostring(result)))
+    else player.print("Usage: /mcp camera | /mcp name <name> | /mcp color <r> <g> <b>") end
     return -- Player chat never enters the RCON JSON dispatcher.
   end
   local request = helpers.json_to_table(command.parameter or "")
@@ -99,7 +110,9 @@ local function dispatch(command)
   rcon.print(response)
   return response
 end
-local command_help = "Use /mcp camera to toggle your engineer camera."
+local command_help = "Use /mcp camera to toggle your engineer camera. " ..
+  "Use /mcp name <name> to rename the engineer. " ..
+  "Use /mcp color <r> <g> <b> to set the engineer color (0 to 255)."
 commands.add_command("mcp", command_help, dispatch)
 
 

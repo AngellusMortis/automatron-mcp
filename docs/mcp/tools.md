@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server declares 37 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 39 tools. Every tool except `execute_lua` forwards to one
 operation of the mod and returns the mod's response envelope as a JSON string:
 
 ```json
@@ -70,6 +70,8 @@ engineer is dead.
 | [`inspect_flow`](#inspect_flow)               | `inspect_flow`       | Read the belt lanes and fluid ports of one entity         | read   |
 | [`get_agent_status`](#get_agent_status)       | `agent_status`       | Read the engineer                                         | player |
 | [`respawn_agent`](#respawn_agent)             | `respawn_agent`      | Replace a dead engineer                                   | player |
+| [`rename_agent`](#rename_agent)               | `rename_agent`       | Rename the engineer                                       | player |
+| [`set_agent_color`](#set_agent_color)         | `set_agent_color`    | Set the engineer's color                                  | player |
 | [`move_to`](#move_to)                         | `move_to`            | Walk to a position                                        | player |
 | [`craft`](#craft)                             | `craft`              | Queue hand crafting                                       | player |
 | [`shoot_at`](#shoot_at)                       | `shoot_at`           | Shoot toward a position                                   | player |
@@ -228,8 +230,8 @@ Reads the engineer.
 
 Takes no parameters.
 
-Returns `unit_number`, `surface`, `position`, `health`, `inventory` (the contents of the
-main inventory), `crafting_queue`, `action` and `last_action`.
+Returns `unit_number`, `surface`, `position`, `name_tag`, `color`, `health`, `inventory`
+(the contents of the main inventory), `crafting_queue`, `action` and `last_action`.
 
 - `action` is the running action with `id`, `type` and `status`. It is absent when the
   engineer is idle.
@@ -256,6 +258,37 @@ when the engineer is alive, and then nothing changes.
 Errors: `Player force or spawn surface is unavailable`,
 `No free space for the AI character near spawn` or `Could not create AI character`, each
 followed by `; automatic retry in 60 game ticks`.
+
+### `rename_agent`
+
+**operation**: **rename_agent**
+
+**scope**: **player**
+
+Renames the AI engineer. The name is stored in the save and re-applied
+to every new engineer, so it survives respawns.
+
+Takes `name` (a non-empty string of at most 40 characters).
+
+Returns `name`.
+
+The same rename is available in-game as `/mcp name <name>`.
+
+### `set_agent_color`
+
+**operation**: **set_agent_color**
+
+**scope**: **player**
+
+Sets the AI engineer's color. The color is stored in the save and
+re-applied to every new engineer, so it survives respawns.
+
+Takes `r`, `g` and `b`, each a number between 0 and 255. The default
+color is dark gray `{r: 38, g: 38, b: 38}`.
+
+Returns `color`.
+
+The same change is available in-game as `/mcp color <r> <g> <b>`.
 
 ### `move_to`
 
