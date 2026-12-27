@@ -250,13 +250,13 @@ def test_respawn_agent_forwards_empty_params() -> None:
 def test_bridge_error_wrapped_in_tool_error() -> None:
     bridge = FakeBridge(error=BridgeError("boom"))
     with pytest.raises(ToolError, match="boom"):
-        asyncio.run(create_server(bridge).call_tool("automatron_ping", {}))  # type: ignore[arg-type]
+        asyncio.run(create_server(bridge).call_tool("automatron_ping", {}))  # type: ignore[ty:invalid-argument-type]
 
 
 def test_os_error_wrapped_in_tool_error() -> None:
     bridge = FakeBridge(error=OSError("down"))
     with pytest.raises(ToolError, match="down"):
-        asyncio.run(create_server(bridge).call_tool("get_world", {}))  # type: ignore[arg-type]
+        asyncio.run(create_server(bridge).call_tool("get_world", {}))  # type: ignore[ty:invalid-argument-type]
 
 
 def test_inspect_entity_forwards() -> None:

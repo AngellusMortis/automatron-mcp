@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Report operation-level Lua coverage from the mod test run.
+"""
+Report operation-level Lua coverage from the mod test run.
 
 Reads .runtime/coverage/automatron-mcp-coverage.txt ("file:function:hits"
 lines written by mod/test/coverage.lua via helpers.write_file) and emits
@@ -17,70 +18,148 @@ ROOT = Path(__file__).resolve().parent.parent
 STATS = ROOT / ".runtime" / "coverage" / "automatron-mcp-coverage.txt"
 
 
-def read_stats():
-    per_file = defaultdict(list)
+def read_stats() -> dict[str, list[tuple[str, int]]]:
+    """Read the hit file into per-file (name, hits) entries."""
+    per_file: dict[str, list[tuple[str, int]]] = defaultdict(list)
     for line in STATS.read_text().splitlines():
         file, name, hits = line.rsplit(":", 2)
         per_file[file].append((name, int(hits)))
-    return per_file
+    return dict(per_file)
 
 
-def main():
-    per_file = read_stats()
-    coverage = ET.Element("coverage", {
-        "version": "1.0",
-        "timestamp": "0",
-    })
+def _widths(
+    rows: list[tuple[str, int, int, float]], total_all: int
+) -> tuple[int, int, int]:
+    """Compute the column widths for the Markdown table."""
+    file_width = max(
+        [len("File"), len("**Total**") + 4] + [len(file) + 2 for file, _, _, _ in rows]
+    )
+    num_width = max(
+        [len("Covered"), len("Total"), len(str(total_all)) + 4]
+        + [len(str(total)) for _, _, total, _ in rows]
+    )
+    pct_width = max(
+        [len("%"), len(f"{total_all:.0%}") + 4]
+        + [len(f"{rate:.0%}") for _, _, _, rate in rows]
+    )
+    return file_width, num_width, pct_width
+
+
+def _row(
+    file: str,
+    hit: int,
+    total: int,
+    rate: float,
+    *,
+    file_width: int,
+    num_width: int,
+    pct_width: int,
+    bold: bool = False,
+) -> str:
+    def wrap(value: str) -> str:
+        return f"**{value}**" if bold else value
+
+    return (
+        f"| {wrap(file).ljust(file_width)} | {wrap(str(hit)).rjust(num_width)} | "
+        f"{wrap(str(total)).rjust(num_width)} | "
+        f"{wrap(f'{rate:.0%}').rjust(pct_width)} |"
+    )
+
+
+def _xml(
+    per_file: dict[str, list[tuple[str, int]]],
+) -> tuple[ET.Element, list[tuple[str, int, int, float]], int, int]:
+    """Build the Cobertura tree and the per-file table rows."""
+    coverage = ET.Element(
+        "coverage",
+        {
+            "version": "1.0",
+            "timestamp": "0",
+        },
+    )
     packages = ET.SubElement(coverage, "packages")
     total_hit = total_all = 0
-    rows = []
+    rows: list[tuple[str, int, int, float]] = []
     for file in sorted(per_file):
         entries = per_file[file]
         hit = sum(1 for _, hits in entries if hits > 0)
         rate = hit / len(entries) if entries else 0
         total_hit += hit
         total_all += len(entries)
-        package = ET.SubElement(packages, "package", {
-            "name": file, "line-rate": f"{rate:.4f}",
-        })
+        package = ET.SubElement(
+            packages, "package", {"name": file, "line-rate": f"{rate:.4f}"}
+        )
         classes = ET.SubElement(package, "classes")
-        cls = ET.SubElement(classes, "class", {
-            "name": file, "filename": file, "line-rate": f"{rate:.4f}",
-        })
+        cls = ET.SubElement(
+            classes,
+            "class",
+            {"name": file, "filename": file, "line-rate": f"{rate:.4f}"},
+        )
         methods = ET.SubElement(cls, "methods")
         for name, hits in entries:
-            ET.SubElement(methods, "method", {
-                "name": name, "line-rate": "1.0000" if hits > 0 else "0.0000",
-            })
+            ET.SubElement(
+                methods,
+                "method",
+                {"name": name, "line-rate": "1.0000" if hits > 0 else "0.0000"},
+            )
         rows.append((file, hit, len(entries), rate))
-    coverage.set("line-rate", f"{total_hit / total_all:.4f}" if total_all else "0.0000")
+    line_rate = f"{total_hit / total_all:.4f}" if total_all else "0.0000"
+    coverage.set("line-rate", line_rate)
+    return coverage, rows, total_hit, total_all
+
+
+def main() -> int:
+    """Emit coverage.xml and the Markdown table; return 0."""
+    per_file = read_stats()
+    coverage, rows, total_hit, total_all = _xml(per_file)
     # mod/coverage.xml, not the repo root: the Python run writes its own
     # coverage.xml there and the two would clobber each other.
-    ET.ElementTree(coverage).write(ROOT / "mod" / "coverage.xml", encoding="utf-8",
-                                    xml_declaration=True)
+    ET.ElementTree(coverage).write(
+        ROOT / "mod" / "coverage.xml", encoding="utf-8", xml_declaration=True
+    )
     # Align every column to its widest cell so the table is readable in a
     # terminal and in the GitHub summary alike.
-    file_width = max([len("File")] + [len(file) + 2 for file, _, _, _ in rows] + [len("**Total**") + 4])
-    num_width = max([len("Covered"), len("Total")] + [len(str(total)) for _, _, total, _ in rows] + [len(str(total_all)) + 4])
-    pct_width = max([len("%")] + [len(f"{rate:.0%}") for _, _, _, rate in rows] + [len(f"{total_hit / total_all:.0%}") + 4])
-
-    def row(file, hit, total, rate, bold=False):
-        wrap = lambda s: f"**{s}**" if bold else s
-        return f"| {wrap(file).ljust(file_width)} | {wrap(str(hit)).rjust(num_width)} | {wrap(str(total)).rjust(num_width)} | {wrap(f'{rate:.0%}').rjust(pct_width)} |"
-
-    table = [
-        f"| {'File'.ljust(file_width)} | {'Covered'.rjust(num_width)} | {'Total'.rjust(num_width)} | {'%'.rjust(pct_width)} |",
-        f"| {'-' * file_width} | {'-' * num_width} | {'-' * num_width} | {'-' * pct_width} |",
-    ]
+    file_width, num_width, pct_width = _widths(rows, total_all)
+    header = (
+        f"| {'File'.ljust(file_width)} | {'Covered'.rjust(num_width)} | "
+        f"{'Total'.rjust(num_width)} | {'%'.rjust(pct_width)} |"
+    )
+    separator = (
+        f"| {'-' * file_width} | {'-' * num_width} | "
+        f"{'-' * num_width} | {'-' * pct_width} |"
+    )
+    table = [header, separator]
     for file, hit, total, rate in rows:
-        table.append(row(f"`{file}`", hit, total, rate))
-    table.append(row("Total", total_hit, total_all, total_hit / total_all, bold=True))
-    print("\n".join(table))
+        table.append(
+            _row(
+                f"`{file}`",
+                hit,
+                total,
+                rate,
+                file_width=file_width,
+                num_width=num_width,
+                pct_width=pct_width,
+            )
+        )
+    table.append(
+        _row(
+            "Total",
+            total_hit,
+            total_all,
+            total_hit / total_all,
+            file_width=file_width,
+            num_width=num_width,
+            pct_width=pct_width,
+            bold=True,
+        )
+    )
+    print("\n".join(table))  # noqa: T201
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary is not None:
-        with open(summary, "a") as handle:
+        with Path(summary).open("a") as handle:
             handle.write("## Lua coverage (mod tests)\n\n")
             handle.write("\n".join(table) + "\n")
+    return 0
 
 
 if __name__ == "__main__":

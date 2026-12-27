@@ -3,7 +3,8 @@
 # requires-python = ">=3.14"
 # dependencies = ["Pillow"]
 # ///
-"""Render docs/diagrams/*.mmd to PNG.
+"""
+Render docs/diagrams/*.mmd to PNG.
 
 The Factorio mod portal renders plain Markdown with no Mermaid support, so
 diagrams are pre-rendered to PNG and embedded as images. The .mmd files are
@@ -12,6 +13,7 @@ the source of truth; re-run `just diagrams` to regenerate the PNGs.
 Uses PIL only (no Chromium needed). Supports the small subset of flowchart
 LR used here: rectangular nodes and bidirectional edges with labels.
 """
+
 import re
 import sys
 from pathlib import Path
@@ -21,35 +23,141 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 DIAGRAMS = ROOT / "docs" / "diagrams"
 
+DEJAVU_PATHS = (
+    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+)
+DEJAVU_REGULAR_PATHS = (
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+)
 
-def font(size, bold=False):
-    candidates = [
-        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/TTF/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ]
+EDGE = re.compile(r"(\w+)\s*<-->\|([^|]*)\|\s*(\w+)")
+NODE = re.compile(r'(\w+)\["([^"]*)"\]')
+
+
+def font(
+    size: int, *, bold: bool = False
+) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """
+    Load the DejaVu font at `size`, bold or regular.
+
+    Parameters
+    ----------
+    size : int
+        Point size to load.
+    bold : bool
+        Whether to load the bold face.
+
+    Returns
+    -------
+    ImageFont.FreeTypeFont | ImageFont.ImageFont
+        The loaded font, or the PIL default when no DejaVu file exists.
+
+    """
+    candidates = DEJAVU_PATHS if bold else DEJAVU_REGULAR_PATHS
     for path in candidates:
         if Path(path).exists():
             return ImageFont.truetype(path, size)
     return ImageFont.load_default()
 
 
-def parse(text):
-    nodes, edges = {}, []
-    for line in text.splitlines():
-        line = line.strip()
+def parse(text: str) -> tuple[dict[str, str], list[tuple[str, str, str]]]:
+    """
+    Parse the flowchart subset used by the .mmd files.
+
+    Parameters
+    ----------
+    text : str
+        The .mmd file contents.
+
+    Returns
+    -------
+    tuple[dict[str, str], list[tuple[str, str, str]]]
+        Node ids mapped to labels, and `(source, label, destination)` edges.
+
+    """
+    nodes: dict[str, str] = {}
+    edges: list[tuple[str, str, str]] = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
         if not line or line.startswith(("flowchart", "graph", "%%")):
             continue
-        match = re.match(r'(\w+)\["([^"]*)"\]', line)
+        match = NODE.match(line)
         if match:
             nodes[match.group(1)] = match.group(2)
             continue
-        match = re.match(r"(\w+)\s*<-->\|([^|]*)\|\s*(\w+)", line)
+        match = EDGE.match(line)
         if match:
             edges.append((match.group(1), match.group(2), match.group(3)))
     return nodes, edges
 
 
-def render(source: Path):
+def _draw_node(
+    draw: ImageDraw.ImageDraw,
+    boxes: dict[str, tuple[int, int, int, int]],
+    name: str,
+    label: str,
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+    f_title: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    f_label: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+) -> None:
+    """Draw one node box and its label lines."""
+    boxes[name] = (x, y, x + width, y + height)
+    draw.rounded_rectangle(
+        [x, y, x + width, y + height], radius=12, outline="#e2e8f0", width=3
+    )
+    lines = re.sub(r"<br\s*/?>", "\n", label).splitlines()
+    ty = y + height // 2 - len(lines) * 14 + 6
+    for text_line in lines:
+        text = re.sub(r"<i>(.*?)</i>", r"\1", text_line)
+        draw.text(
+            (x + width / 2, ty),
+            text,
+            font=f_label if "<i>" in text_line else f_title,
+            fill="#f1f5f9",
+            anchor="mm",
+        )
+        ty += 28
+
+
+def _draw_edge(
+    draw: ImageDraw.ImageDraw,
+    boxes: dict[str, tuple[int, int, int, int]],
+    source: str,
+    label: str,
+    destination: str,
+    f_label: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+) -> None:
+    """Draw one bidirectional edge and its label."""
+    x1, y1 = boxes[source][2], boxes[source][1] + 60
+    x2, y2 = boxes[destination][0], boxes[destination][1] + 60
+    draw.line([(x1, y1), (x2, y2)], fill="#cbd5e1", width=3)
+    draw.polygon([(x1, y1), (x1 + 14, y1 - 6), (x1 + 14, y1 + 6)], fill="#cbd5e1")
+    draw.polygon([(x2, y2), (x2 - 14, y2 - 6), (x2 - 14, y2 + 6)], fill="#cbd5e1")
+    mx, my = (x1 + x2) // 2, y1 - 28
+    tw = draw.textlength(label, font=f_label)
+    draw.rounded_rectangle(
+        [mx - tw / 2 - 8, my - 16, mx + tw / 2 + 8, my + 16],
+        radius=6,
+        outline="#94a3b8",
+    )
+    draw.text((mx, my), label, font=f_label, fill="#e2e8f0", anchor="mm")
+
+
+def render(source: Path) -> None:
+    """
+    Render one .mmd file to a sibling PNG.
+
+    Parameters
+    ----------
+    source : Path
+        The .mmd file to render.
+
+    """
     nodes, edges = parse(source.read_text())
     names = list(nodes)
     width = 120 + len(names) * 320
@@ -59,30 +167,16 @@ def render(source: Path):
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     f_title, f_label = font(22, bold=True), font(16)
-    boxes = {}
+    boxes: dict[str, tuple[int, int, int, int]] = {}
     for i, name in enumerate(names):
-        x, y, w, h = 40 + i * 320, 60, 240, 120
-        boxes[name] = (x, y, x + w, y + h)
-        draw.rounded_rectangle([x, y, x + w, y + h], radius=12, outline="#e2e8f0", width=3)
-        lines = re.sub(r"<br\s*/?>", "\n", nodes[name]).splitlines()
-        ty = y + h // 2 - len(lines) * 14 + 6
-        for line in lines:
-            text = re.sub(r"<i>(.*?)</i>", r"\1", line)
-            draw.text((x + w / 2, ty), text, font=f_label if "<i>" in line else f_title, fill="#f1f5f9", anchor="mm")
-            ty += 28
+        _draw_node(
+            draw, boxes, name, nodes[name], 40 + i * 320, 60, 240, 120, f_title, f_label
+        )
     for src, label, dst in edges:
-        x1, y1 = boxes[src][2], boxes[src][1] + 60
-        x2, y2 = boxes[dst][0], boxes[dst][1] + 60
-        draw.line([(x1, y1), (x2, y2)], fill="#cbd5e1", width=3)
-        draw.polygon([(x1, y1), (x1 + 14, y1 - 6), (x1 + 14, y1 + 6)], fill="#cbd5e1")
-        draw.polygon([(x2, y2), (x2 - 14, y2 - 6), (x2 - 14, y2 + 6)], fill="#cbd5e1")
-        mx, my = (x1 + x2) // 2, y1 - 28
-        tw = draw.textlength(label, font=f_label)
-        draw.rounded_rectangle([mx - tw / 2 - 8, my - 16, mx + tw / 2 + 8, my + 16], radius=6, outline="#94a3b8")
-        draw.text((mx, my), label, font=f_label, fill="#e2e8f0", anchor="mm")
+        _draw_edge(draw, boxes, src, label, dst, f_label)
     out = source.with_suffix(".png")
     image.save(out)
-    print(f"rendered {out.relative_to(ROOT)}")
+    print(f"rendered {out.relative_to(ROOT)}")  # noqa: T201
 
 
 if __name__ == "__main__":

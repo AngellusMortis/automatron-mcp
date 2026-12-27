@@ -9,6 +9,7 @@ from collections import deque
 from typing import Any, Self
 
 import pytest
+from mcp.types import CallToolResult, TextContent
 
 from automatron_mcp.server import create_server
 
@@ -61,14 +62,14 @@ def queue(monkeypatch: pytest.MonkeyPatch) -> list[FakeSocket]:
     """Patch ``socket.create_connection`` to hand out queued FakeSockets."""
     pending: list[FakeSocket] = []
 
-    def _create_connection(_addr: tuple[str, int], **_kw: dict[str, Any]) -> FakeSocket:
+    def _create_connection(_addr: tuple[str, int], **_kw: Any) -> FakeSocket:  # noqa: ANN401
         return pending.pop(0)
 
     monkeypatch.setattr(socket, "create_connection", _create_connection)
     return pending
 
 
-def fake(queue: list[FakeSocket], *chunks: bytes, **kw: dict[str, Any]) -> FakeSocket:
+def fake(queue: list[FakeSocket], *chunks: bytes, **kw: Any) -> FakeSocket:  # noqa: ANN401
     """Queue one scripted socket and return it for sendall assertions."""
     sock = FakeSocket(list(chunks), **kw)
     queue.append(sock)
@@ -101,9 +102,12 @@ class FakeBridge:
         return "lua-result"
 
 
-def run_tool(bridge: FakeBridge, name: str, **kwargs: dict[str, Any]) -> str:
+def run_tool(bridge: FakeBridge, name: str, **kwargs: Any) -> str:  # noqa: ANN401
     """Call one registered tool through the public ``MCPServer.call_tool``."""
-    server = create_server(bridge)  # type: ignore[arg-type]
+    server = create_server(bridge)  # type: ignore[ty:invalid-argument-type]
     result = asyncio.run(server.call_tool(name, kwargs))
+    assert isinstance(result, CallToolResult), result
     assert not result.is_error
-    return result.content[0].text  # type: ignore[attr-defined,union-attr]
+    first = result.content[0]
+    assert isinstance(first, TextContent), first
+    return first.text

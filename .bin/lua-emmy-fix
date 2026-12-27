@@ -3,7 +3,8 @@
 # requires-python = ">=3.12"
 # dependencies = []
 # ///
-"""Repair FMTK's EmmyLua bundle for emmylua_check 0.30.0.
+"""
+Repair FMTK's EmmyLua bundle for emmylua_check 0.30.0.
 
 FMTK writes each global's class and its table in one `do` block, with
 `---@param`/`---@return` blocks above the table entries. emmylua binds
@@ -38,10 +39,17 @@ TABLE = re.compile(r"^(\w+)=\{$")
 
 
 def param_signature(line: str) -> str:
-    """Render one `---@param` as a `fun(...)` parameter, dropping docs.
+    """
+    Render one `---@param` as a `fun(...)` parameter, dropping docs.
 
     Keeping the doc text after the type breaks emmylua: `string The desired
     name.` parses as one type, leaving the remaining words as extra params.
+
+    Returns
+    -------
+    str
+        `name: type`, or `""` when `line` is not a `---@param` line.
+
     """
     match = PARAM.match(line)
     if not match:
@@ -52,13 +60,15 @@ def param_signature(line: str) -> str:
     return f"{name}: {rest.strip().split(' ', 1)[0]}"
 
 
-def field_line(name: str, params: list[str], returns: list[str], overloads: list[str]) -> str:
+def field_line(
+    name: str, params: list[str], returns: list[str], overloads: list[str]
+) -> str:
     """Build one `---@field NAME fun(...)` line from a table entry."""
     if params:
         pass  # prefer the @param block: the first @overload may drop params
     elif overloads:
         return f"---@field {name} {overloads[0].removeprefix('---@overload ')}"
-    signature = ", ".join(p for p in (param_signature(l) for l in params) if p)
+    signature = ", ".join(p for p in (param_signature(line) for line in params) if p)
     line = f"---@field {name} fun({signature})"
     if returns:
         ret = RETURN.match(returns[0])
@@ -67,24 +77,8 @@ def field_line(name: str, params: list[str], returns: list[str], overloads: list
     return line
 
 
-def transform(path: Path) -> bool:
-    """Split the last `do` block of `path` into class + table blocks."""
-    lines = path.read_text().splitlines()
-    do_starts = [i for i, l in enumerate(lines) if l == "do"]
-    if not do_starts:
-        return False
-    start = do_starts[-1]
-    class_match = next(
-        (i for i in range(start, len(lines)) if lines[i].startswith("---@class ")), None
-    )
-    if class_match is None:
-        return False
-    class_match_re = re.match(r"^---@class (\S+)", lines[class_match])
-    if class_match_re is None:
-        return False
-    class_name = class_match_re.group(1).split(":")[0]
-    table_start = next(i for i in range(start, len(lines)) if TABLE.match(lines[i]))
-    # Collect entries from the table block.
+def _collect_fields(lines: list[str], table_start: int) -> list[str]:
+    """Collect `---@field` lines from the table block starting at `table_start`."""
     fields: list[str] = []
     params, returns, overloads = [], [], []
     for line in lines[table_start:]:
@@ -99,18 +93,46 @@ def transform(path: Path) -> bool:
             if entry:
                 fields.append(field_line(entry.group(1), params, returns, overloads))
                 params, returns, overloads = [], [], []
+    return fields
+
+
+def transform(path: Path) -> bool:
+    """Split the last `do` block of `path` into class + table blocks."""
+    lines = path.read_text().splitlines()
+    do_starts = [i for i, line in enumerate(lines) if line == "do"]
+    if not do_starts:
+        return False
+    start = do_starts[-1]
+    class_match = next(
+        (i for i in range(start, len(lines)) if lines[i].startswith("---@class ")), None
+    )
+    if class_match is None:
+        return False
+    class_match_re = re.match(r"^---@class (\S+)", lines[class_match])
+    if class_match_re is None:
+        return False
+    class_name = class_match_re.group(1).split(":")[0]
+    table_start = next(i for i in range(start, len(lines)) if TABLE.match(lines[i]))
+    fields = _collect_fields(lines, table_start)
     if not fields:
         return False
-    new_lines = lines[:table_start] + fields + ["end", "do", f"---@type {class_name}"] + lines[table_start:]
+    new_lines = (
+        lines[:table_start]
+        + fields
+        + ["end", "do", f"---@type {class_name}"]
+        + lines[table_start:]
+    )
     path.write_text("\n".join(new_lines) + "\n")
     return True
 
 
 def main() -> int:
-    library = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("mod/emmylua/factorio/library/runtime-api")
+    """Repair the nine FMTK bundle files under the library folder."""
+    default = Path("mod/emmylua/factorio/library/runtime-api")
+    library = Path(sys.argv[1]) if len(sys.argv) > 1 else default
     for name in FILES:
         if transform(library / f"{name}.lua"):
-            print(f"repaired {name}.lua")
+            print(f"repaired {name}.lua")  # noqa: T201
     return 0
 
 

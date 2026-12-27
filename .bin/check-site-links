@@ -12,8 +12,8 @@ its `#fragment` to an anchor in that file. Links to other sites are skipped.
 
 import tomllib
 from html.parser import HTMLParser
-from typing import override
 from pathlib import Path
+from typing import override
 from urllib.parse import unquote, urlsplit
 
 from cyclopts import App
@@ -105,6 +105,7 @@ def check(site: Path = REPO / "site") -> None:
     ------
     SystemExit
         If the folder is missing or a link is broken.
+
     """
 
     site = site.resolve()

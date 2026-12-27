@@ -1,0 +1,23 @@
+[tool.ruff]
+extend = "mcp/pyproject.toml"
+namespace-packages = ["docs"]
+
+[tool.ty.environment]
+python = "mcp/.venv"
+
+[tool.ty.src]
+include = [
+    "mcp/src",
+    "mcp/tests",
+    "docs/macros.py",
+    ".bin/coverage",
+    ".bin/check-site-links",
+    ".bin/lua-emmy-fix",
+    ".bin/render-diagram",
+]
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.analysis]
+respect-type-ignore-comments = true

@@ -8,14 +8,8 @@ description = "Automatron MCP: watch your factory, or let AI run it."
 readme = "README.md"
 keywords = ["automatron", "factorio", "mcp"]
 requires-python = ">=3.15"
-# The license lives at the repo root (../LICENSE.md) and cannot be included
-# in the sdist: hatchling rejects `../` paths in only-include and a
-# license-files entry outside the project root produces an unsafe tar path.
 license = "MIT"
 classifiers = [
-    # Not published to PyPI: the package is installed from this repo only.
-    # This classifier marks the distribution private so an accidental
-    # upload is obvious; it does not itself prevent one.
     "Private :: Do Not Upload",
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -38,17 +32,11 @@ Homepage = "https://github.com/AngellusMortis/automatron-mcp"
 [project.scripts]
 automatron-mcp = "automatron_mcp.__main__:main"
 
-## build backend metadata
-# the version is derived from git tags; releases are made by tagging vX.Y.Z
 [tool.hatch.version]
 source = "vcs"
 [tool.hatch.version.raw-options]
 root = ".."
 
-# No sdist target: the default includes every file under mcp/. An
-# only-include list cannot escape the project root (../LICENSE.md), and
-# `packages` here flattens src/automatron_mcp to the sdist root, which
-# breaks the wheel built from the sdist.
 [tool.hatch.build.targets.wheel]
 packages = ["src/automatron_mcp"]
 
@@ -69,13 +57,9 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-# e2e tests need a live server; `just test e2e` passes the directory
-# explicitly, so the unit runs skip it by default.
 norecursedirs = ["integration"]
 
 [tool.ruff]
-# line-length 88, ALL rules, mccabe 10, NumPy docstrings. `preview` is on;
-# only the rules listed in `extend-select` are taken from ruff's preview.
 exclude = [".*", "dist", "venv", "__pycache__"]
 line-length = 88
 target-version = "py315"
@@ -87,8 +71,6 @@ select = ["ALL"]
 preview = true
 explicit-preview-rules = true
 
-# the numpy docstring convention turns the D rules off; they stay on
-# through these, and DOC* enforce Parameters/Returns/Raises sections
 extend-select = [
     "D213",   # multi-line summary on the second line
     "D413",   # blank line after the last section
@@ -115,8 +97,6 @@ ignore = [
 convention = "numpy"
 
 [tool.ruff.lint.pydoclint]
-# one-line docstrings stay one line; longer ones document what they
-# return, yield and raise
 ignore-one-line-docstrings = true
 
 [tool.ruff.lint.isort]
@@ -125,34 +105,24 @@ known-first-party = ["automatron_mcp"]
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
-# Tool signatures are the MCP input schema: a tool forwards every
-# parameter to the mod, so they stay as declared. The widest tool has
-# 12 parameters, and the widest function body has 23 statements, so the
-# limits fit the schema rather than the defaults.
 [tool.ruff.lint.pylint]
 max-args = 12
 max-positional-args = 12
 max-statements = 25
 
-# Every rule is an error, including the ones off by default. The
-# environment is the synced venv (mcp/.venv), so run `just install`
-# before `just lint ty`.
 [tool.ty.environment]
 python = ".venv"
 
 [tool.ty.src]
-include = ["src"]
+include = ["src", "tests"]
 
 [tool.ty.rules]
 all = "error"
 
 [tool.ty.analysis]
-# suppress with `# type: ignore[ty:rule]`: a code without the `ty:` prefix
-# suppresses nothing, and ruff's PGH003 rejects a `# type: ignore` with no code
 respect-type-ignore-comments = true
 
 [tool.rumdl]
-# LICENSE.md keeps its byte-for-byte legal text.
 exclude = ["LICENSE.md"]
 disable = [
     "MD026", # its fix drops the trailing `!` from a heading
@@ -164,7 +134,6 @@ disable = [
 
 [tool.rumdl.MD013]
 code-blocks = false
-# one line per paragraph and per list item, whatever its length
 line-length = 88
 reflow = true
 
@@ -179,8 +148,6 @@ style = "aligned"
 "**/__main__.py" = ["T201"]
 # docs/macros.py is loaded by module path (zensical.extensions.macros),
 # not as a package, so it is an implicit namespace package by design.
-# (per-file-ignores patterns are resolved against the config file's
-# directory, so a ** glob is needed to reach outside mcp/.)
 "**/docs/macros.py" = ["INP001"]
 # Tests are written from public interfaces and use assert as the test
 # idiom, so they do not need NumPy docstrings.

@@ -20,7 +20,7 @@ def test_move_to_walks_the_engineer_to_the_goal(mcp: MCPClient) -> None:
 
     def done() -> bool:
         status = mcp.call("get_action_status", action_id=started["action_id"])["result"]
-        return status["status"] == "succeeded"
+        return status["status"] == "succeeded"  # type: ignore[ty:unsound-return]
 
     wait_for(done, timeout=60)
     after = mcp.call("get_agent_status")["result"]
@@ -41,7 +41,7 @@ def test_cancel_action_stops_a_move(mcp: MCPClient) -> None:
 
     def done() -> bool:
         status = mcp.call("get_action_status", action_id=started["action_id"])["result"]
-        return status["status"] == "cancelled"
+        return status["status"] == "cancelled"  # type: ignore[ty:unsound-return]
 
     wait_for(done, timeout=30)
 
@@ -57,7 +57,7 @@ def test_shoot_at_completes_and_succeeds(mcp: MCPClient) -> None:
 
     def done() -> bool:
         status = mcp.call("get_action_status", action_id=started["action_id"])["result"]
-        return status["status"] == "succeeded"
+        return status["status"] == "succeeded"  # type: ignore[ty:unsound-return]
 
     wait_for(done, timeout=60)
 

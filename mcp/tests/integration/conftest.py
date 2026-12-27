@@ -15,12 +15,13 @@ import json
 import os
 import threading
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Iterator
 from typing import Any
 
 import pytest
 from mcp.client import Client
 from mcp.client.stdio import StdioServerParameters
+from mcp.types import CallToolResult, TextContent
 
 CallTool = Callable[..., dict[str, Any]]
 
@@ -40,9 +41,13 @@ class MCPClient:
 
     def call(self, name: str, **arguments: Any) -> dict[str, Any]:  # noqa: ANN401
         async def _call() -> dict[str, Any]:
-            response = await self._client.call_tool(name, arguments)  # type: ignore[union-attr]
-            assert not response.is_error, response.content[0].text
-            text = response.content[0].text
+            assert self._client is not None
+            response = await self._client.call_tool(name, arguments)
+            assert isinstance(response, CallToolResult), response
+            assert not response.is_error, response.content[0]
+            first = response.content[0]
+            assert isinstance(first, TextContent), first
+            text = first.text
             # execute_lua returns raw RCON text, not JSON.
             return {"raw": text} if name == "execute_lua" else json.loads(text)
 
@@ -50,7 +55,8 @@ class MCPClient:
 
     def list_tools(self) -> list[dict[str, Any]]:
         async def _list() -> list[dict[str, Any]]:
-            result = await self._client.list_tools()  # type: ignore[union-attr]
+            assert self._client is not None
+            result = await self._client.list_tools()
             return [{"name": t.name} for t in result.tools]
 
         return self._submit(_list())
@@ -83,7 +89,7 @@ RESET = (
 
 
 @pytest.fixture(scope="module")
-def mcp() -> MCPClient:
+def mcp() -> Iterator[MCPClient]:
     """Return a `tool(name, **arguments)` helper over one MCP session.
 
     The MCP server runs as a subprocess (`automatron-mcp`) on a

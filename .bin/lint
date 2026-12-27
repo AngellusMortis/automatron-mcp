@@ -49,15 +49,18 @@ function parse_args() {
 }
 
 function run_ruff() {
+    # ruff discovers *.py only, so the extension-less Python scripts in
+    # .bin/ must be passed explicitly or they go unchecked
+    local -a bin_py=(.bin/coverage .bin/check-site-links .bin/lua-emmy-fix .bin/render-diagram)
     if [[ "${CI}" == "true" ]]; then
-        uv run --project mcp --no-sync ruff check --output-format github .
-        uv run --project mcp --no-sync ruff format --check .
+        uv run --project mcp --no-sync ruff check --output-format github . "${bin_py[@]}"
+        uv run --project mcp --no-sync ruff format --check . "${bin_py[@]}"
     elif [[ "${CHECK}" == "true" ]]; then
-        uv run --project mcp --no-sync ruff check .
-        uv run --project mcp --no-sync ruff format --check .
+        uv run --project mcp --no-sync ruff check . "${bin_py[@]}"
+        uv run --project mcp --no-sync ruff format --check . "${bin_py[@]}"
     else
-        uv run --project mcp --no-sync ruff check --fix .
-        uv run --project mcp --no-sync ruff format .
+        uv run --project mcp --no-sync ruff check --fix . "${bin_py[@]}"
+        uv run --project mcp --no-sync ruff format . "${bin_py[@]}"
     fi
 }
 

@@ -71,7 +71,7 @@ def test_start_heartbeat_pings_until_stopped(
     """The heartbeat thread calls bridge.call('ping') on each wait cycle."""
     pings: list[str] = []
     bridge = Bridge("pw")
-    bridge.call = lambda op, *_args, **_kw: pings.append(op)  # type: ignore[method-assign]
+    bridge.call = lambda op, *_args, **_kw: pings.append(op)  # type: ignore[ty:invalid-assignment]
 
     waits = iter([False, False, True])
 

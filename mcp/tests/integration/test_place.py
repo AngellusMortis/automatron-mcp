@@ -7,7 +7,7 @@ tests do not collide with each other.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from tests.integration.conftest import MCPClient
@@ -22,7 +22,7 @@ GIVE = (
 PLACEMENT_TOLERANCE = 1.5
 
 
-def _agent(mcp: MCPClient) -> dict:
+def _agent(mcp: MCPClient) -> dict[str, Any]:
     return mcp.call("get_agent_status")["result"]
 
 
