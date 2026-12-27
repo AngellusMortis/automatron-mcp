@@ -60,7 +60,7 @@ local function dispatch(command)
     local player = game.get_player(command.player_index)
     if not (player and player.valid and player.connected) then return end
     if command.parameter == "camera" then camera.toggle(state(), player)
-    else player.print("Usage: /automatron-mcp camera") end
+    else player.print("Usage: /mcp camera") end
     return -- Player chat never enters the RCON JSON dispatcher.
   end
   local request = helpers.json_to_table(command.parameter or "")
@@ -99,8 +99,8 @@ local function dispatch(command)
   rcon.print(response)
   return response
 end
-local command_help = "Use /automatron-mcp camera to toggle your engineer camera."
-commands.add_command("automatron-mcp", command_help, dispatch)
+local command_help = "Use /mcp camera to toggle your engineer camera."
+commands.add_command("mcp", command_help, dispatch)
 
 
 script.on_init(function() agent.initialize(state()) end)

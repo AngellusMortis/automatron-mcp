@@ -11,13 +11,13 @@ The mod is used from inside the game in four ways:
 
 ## Console Commands
 
-The mod registers `/automatron-mcp`. Its handler runs on the mod's state.
+The mod registers `/mcp`. Its handler runs on the mod's state.
 
 | Sent By  | Command                            | Effect                                              |
 | -------- | ---------------------------------- | --------------------------------------------------- |
-| A player | `/automatron-mcp camera`             | Opens or closes the camera panel of that player     |
-| A player | `/automatron-mcp` with anything else | Prints `Usage: /automatron-mcp camera` to that player |
-| RCON     | `/automatron-mcp <json>`             | Runs one operation and prints a JSON response       |
+| A player | `/mcp camera`             | Opens or closes the camera panel of that player     |
+| A player | `/mcp` with anything else | Prints `Usage: /mcp camera` to that player |
+| RCON     | `/mcp <json>`             | Runs one operation and prints a JSON response       |
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot
   be run from the chat.
@@ -29,7 +29,7 @@ The mod registers `/automatron-mcp`. Its handler runs on the mod's state.
 A raw request from an RCON client:
 
 ```text
-/automatron-mcp {"id":"status-1","operation":"agent_status","params":{}}
+/mcp {"id":"status-1","operation":"agent_status","params":{}}
 ```
 
 ## Camera Panel
@@ -37,7 +37,7 @@ A raw request from an RCON client:
 Any player opens the panel with this command, and closes it the same way:
 
 ```text
-/automatron-mcp camera
+/mcp camera
 ```
 
 The panel is titled _Engineer camera_ and sits on the left of the screen.

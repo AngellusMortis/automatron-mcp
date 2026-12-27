@@ -12,7 +12,7 @@ character. The server speaks stdio, the mod answers JSON over RCON.
 
 History and credits keep the old project names (`CREDITS.md`, pre-0.1.6
 entries in `mod/src/changelog.txt`). Everything else uses the new names.
-The mod's command is `/automatron-mcp`.
+The mod's command is `/mcp`.
 
 ## Layout
 
@@ -122,7 +122,7 @@ version of these commands.
   on demand by `.bin/lua-bundle` (FMTK, `fmtk docs --online`) from the
   version pinned in `mod/.factorio-version`; `just install` and
   `just lint lua` regenerate them when missing or stale.
-- The mod's console command is `/automatron-mcp`.
+- The mod's console command is `/mcp`.
 
 ## Adding a tool/operation
 

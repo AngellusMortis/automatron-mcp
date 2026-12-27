@@ -138,7 +138,7 @@ class Bridge:
         """
         request_id = request_id or str(uuid4())
         request = {"id": request_id, "operation": operation, "params": params or {}}
-        command = "/automatron-mcp " + json.dumps(
+        command = "/mcp " + json.dumps(
             request, ensure_ascii=True, separators=(",", ":")
         )
         # A retry must use the same ID: the mod caches completed requests.

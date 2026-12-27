@@ -19,7 +19,7 @@ inside the game and keeps all state in the save.
 2. The tool function in `tools/` names the mod operation (`move_to`) and collects its
    arguments as `params`.
 3. `Bridge.call` in `bridge.py` wraps them in a request with a new UUID and sends
-   `/automatron-mcp <json>` as one RCON command.
+   `/mcp <json>` as one RCON command.
 4. Factorio runs the command handler that the mod registers (`dispatch` in
    `control.lua`). It looks the operation up and calls it with the mod state and
    `params`.
@@ -51,7 +51,7 @@ an `int32` type, a UTF-8 body and two zero bytes.
 ### Request
 
 ```text
-/automatron-mcp {"id":"0ed40e5f-0256-4626-8d63-041c9da15c55","operation":"observe","params":{"surface":"nauvis","area":null,"position":null,"radius":32,"names":null,"types":null,"detailed":false,"offset":0,"limit":100}}
+/mcp {"id":"0ed40e5f-0256-4626-8d63-041c9da15c55","operation":"observe","params":{"surface":"nauvis","area":null,"position":null,"radius":32,"names":null,"types":null,"detailed":false,"offset":0,"limit":100}}
 ```
 
 | Field       | Type   | Meaning                                                                               |
@@ -65,7 +65,7 @@ an `int32` type, a UTF-8 body and two zero bytes.
   parameter and uses its own default.
 - A default declared in a tool signature is always sent, as `surface` and `radius` are
   above.
-- The mod registers the command as `/automatron-mcp`. The bridge uses it.
+- The mod registers the command as `/mcp`. The bridge uses it.
 
 ### Response
 

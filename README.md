@@ -23,7 +23,7 @@ large number of tests have been added.
 
 ![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON on loopback](https://raw.githubusercontent.com/AngellusMortis/automatron-mcp/master/docs/diagrams/how-it-works.png)
 
-A tool call becomes one `/automatron-mcp <json>` console command. The mod runs
+A tool call becomes one `/mcp <json>` console command. The mod runs
 the named operation and prints a JSON response, which the tool returns. Walking,
 mining, crafting and shooting are actions that the mod advances on every game
 tick, so they take real game time and respect reach, inventory and recipes.

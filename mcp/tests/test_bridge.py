@@ -79,7 +79,7 @@ def test_call_sends_request_and_returns_response(queue: list[FakeConnection]) ->
     assert sock.sent[1] == packet(
         2,
         2,
-        '/automatron-mcp {"id":"req-1","operation":"ping","params":{}}',
+        '/mcp {"id":"req-1","operation":"ping","params":{}}',
     )
 
 
