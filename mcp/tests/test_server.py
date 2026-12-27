@@ -98,6 +98,24 @@ def test_production_stats_forwards() -> None:
     ]
 
 
+def test_attention_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "attention", radius=32)
+    assert bridge.calls == [
+        (
+            "attention",
+            {
+                "surface": None,
+                "force": None,
+                "position": None,
+                "radius": 32,
+                "limit": 20,
+                "scan_cap": 2500,
+            },
+        )
+    ]
+
+
 def test_craft_forwards() -> None:
     bridge = FakeBridge()
     run_tool(bridge, "craft", recipe="iron-gear-wheel", count=2)

@@ -26,13 +26,13 @@ Source of truth: `~/Downloads/killm_0.1.34.zip`, extracted to
 
 ## Order
 
-1. Pathfinding collision mask (fix)
-2. Walk goal arrival (fix)
-3. Inventory free slots (fix)
-4. `deconstruct_entity` (feature)
-5. `production_stats` (feature)
-6. `attention` (feature)
-7. `plan_production` (feature)
+1. Pathfinding collision mask (fix) — done
+2. Walk goal arrival (fix) — done
+3. Inventory free slots (fix) — done
+4. `deconstruct_entity` (feature) — done
+5. `production_stats` (feature) — done
+6. `attention` (feature) — done
+7. `plan_production` (feature) — remaining
 
 Chat is a separate plan: `plans/killm-chat.md` (maybe).
 
@@ -59,53 +59,56 @@ KillM 0.1.34. `agent.lua` only succeeds when the agent is within `within`
 - Mod test: `move_to` with a goal whose path ends outside `within` still
   reports `succeeded`.
 
-## 3. Inventory free slots — `fix(mod): report exact free slots`
+## 3. Inventory free slots — `fix(mod): report exact free slots` — done
 
-KillM 0.1.14. `agent.lua:425` reports `empty_slots = inv.count_empty_stacks()`,
+KillM 0.1.14. `entity_inventory` reported `empty_slots = inv.count_empty_stacks()`,
 which ignores inventory-bar limits and misleads capacity checks.
 
-- Compute free slots from the actual inventory (`#inv` minus occupied
-  stacks), not `count_empty_stacks()`.
-- Mod test: an inventory with a bar-limited slot reports the exact free
-  count.
+- Add `free_slots` (empty stacks before the bar) alongside `empty_slots`,
+  plus `bar`. Done in `mod/src/lib/agent.lua`.
+- Mod test: a chest (no bar) reports `free_slots == empty_slots` and
+  `bar == slots + 1`. The bar path itself cannot be exercised headless:
+  the AI character's main inventory has no bar, and headless mode has no
+  `game.create_player`.
 
-## 4. `deconstruct_entity` — `feat(mod): deconstruct_entity operation`
+## 4. `deconstruct_entity` — `feat(mod): deconstruct_entity operation` — done
 
 KillM 0.1.23. Marks the target for deconstruction when the engine allows
 it, then mines it for real. Works on minable wrecks such as
 `crash-site-spaceship` that carry the `not-deconstructable` flag.
 
-- New operation in `mod/src/lib/agent.lua` (or `world.lua` if it fits
-  better): `deconstruct_entity` taking an entity ref, marking it and
-  mining it, returning the items.
-- New MCP tool `deconstruct_entity` in `mcp/src/automatron_mcp/server.py`.
-- Mod test: deconstruct a wreck with the `not-deconstructable` flag and
-  confirm the items land in the agent inventory. MCP unit test for the
-  tool. E2E test if the harness supports it.
+- Operation in `mod/src/lib/agent.lua`: `deconstruct_entity` marks via
+  `order_deconstruction` (pcall'd, so un-deconstructable targets still
+  mine), then runs the existing `mine` action with `require_marked` set.
+- MCP tool `deconstruct_entity` in `mcp/src/automatron_mcp/server.py`.
+- Mod test: deconstruct a stone furnace and confirm the item lands in
+  the agent inventory (the lab save has no `crash-site-spaceship`, so the
+  un-marked wreck path is covered by the pcall only). MCP unit test.
 
-## 5. `production_stats` — `feat(mod): production_stats operation`
+## 5. `production_stats` — `feat(mod): production_stats operation` — done
 
 KillM 0.1.12. Per-surface production flow statistics, read-only, for
 rate-verified production goals.
 
-- New operation in `mod/src/lib/world.lua`: per-surface counts of items
-  produced/consumed (from `surface.item_production_statistics` /
-  `item_consumption_statistics`, rate window), plus machine counts.
-- New MCP tool `production_stats` in `server.py`.
-- Mod test: place a miner, run ticks, assert the stats report the mined
-  item. MCP unit test.
+- Operation in `mod/src/lib/world.lua`: per-surface counts of items
+  produced/consumed via `force.get_item_production_statistics(surface)`.
+- MCP tool `production_stats` in `server.py`.
+- Mod test: an untouched item reports zero flow with the right
+  `item`/`surface`/`tick` (the lab save has no resource patches, so no
+  miner can mine). MCP unit test.
 
-## 6. `attention` — `feat(mod): attention operation`
+## 6. `attention` — `feat(mod): attention operation` — done
 
 KillM 0.1.12. Compact, attention-focused perception: machine status
 summary, nearest-first action list, power grid health, research state,
 game phase, ghost and deconstruction counts.
 
-- New operation in `mod/src/lib/world.lua` (or a new `lib/attention.lua`
-  if it grows): one read-only summary, nearest-first, capped.
-- New MCP tool `attention` in `server.py`.
-- Mod test: assert the summary reports a placed machine, a ghost, and
-  the current research. MCP unit test.
+- New `mod/src/lib/attention.lua` (ported from KillM's `attention.lua`,
+  minus `production_stats`, already item 5), wired into `control.lua`
+  and the coverage install.
+- MCP tool `attention` in `server.py`.
+- Mod test: a placed machine and a ghost are reported, and the action
+  list is nearest-first. MCP unit test.
 
 ## 7. `plan_production` — `feat(mod): plan_production operation`
 

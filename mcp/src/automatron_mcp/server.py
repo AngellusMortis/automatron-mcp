@@ -782,7 +782,7 @@ def _register_tools_3(server: MCPServer, invoke: Invoke, bridge: Bridge) -> None
 
 def _register_tools_4(server: MCPServer, invoke: Invoke) -> None:
     """
-    Register tools 33 through 33.
+    Register tools 33 through 34.
 
     Parameters
     ----------
@@ -812,6 +812,30 @@ def _register_tools_4(server: MCPServer, invoke: Invoke) -> None:
 
         """
         return await invoke("camera_shot", locals_to_params(locals()))
+
+    @server.tool()
+    async def attention(
+        surface: str | None = None,
+        force: str | None = None,
+        position: dict[str, float] | None = None,
+        radius: float | None = None,
+        limit: int = 20,
+        scan_cap: int = 2500,
+    ) -> str:
+        """
+        Compact, attention-focused perception.
+
+        Machine status summary, nearest-first action list, power grid
+        health, research state, game phase, and ghost and deconstruction
+        counts.
+
+        Returns
+        -------
+        str
+            The tool result as JSON.
+
+        """
+        return await invoke("attention", locals_to_params(locals()))
 
 
 def create_server(bridge: Bridge) -> MCPServer:
