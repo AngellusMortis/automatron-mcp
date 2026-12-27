@@ -29,7 +29,6 @@ jobs:
         with:
           python-version: "3.15"
 
-
       - name: 📦 Install just
         uses: taiki-e/install-action@v2.91.9
         with:

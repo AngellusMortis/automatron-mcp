@@ -51,7 +51,8 @@ compose *ARGS:
 # (mcp/tests, no Factorio); `just test mod` runs the FactorioTest
 # tier in the test container (test/Dockerfile);
 # `just test` runs every test target. `--coverage` runs under coverage
-# and emits coverage.xml (no threshold is enforced).
+# and emits coverage.xml (no threshold is enforced). `--ci` drops
+# pytest-rich for plain output; `--no-rich` does the same locally.
 test *ARGS:
     .bin/test {{ ARGS }}
 

@@ -48,6 +48,8 @@ services:
     command: ["server"]
     environment:
       RCON: "true"
+      # fixed seed + fresh save per start: deterministic e2e world
+      MAP_SEED: "12345"
     ports:
       - "27015:27015"
       - "34197:34197/udp"

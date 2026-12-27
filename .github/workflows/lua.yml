@@ -3,16 +3,6 @@ name: 🧩 Lua
 "on":
   push:
     branches: [master]
-    paths:
-      - "mod/src/**"
-      - "mod/.factorio-version"
-      - ".luarc.json"
-      - ".bin/lint"
-      - ".bin/fmtk"
-      - ".bin/lua-bundle"
-      - "justfile"
-      - ".github/workflows/lua.yml"
-      - ".github/workflows/actions.lock"
   pull_request:
     branches: [master]
     paths:
@@ -33,7 +23,6 @@ jobs:
     steps:
       - name: ⬇️ Checkout Repo
         uses: actions/checkout@v7.0.1
-
 
       - name: 📦 Install just
         uses: taiki-e/install-action@v2.91.9

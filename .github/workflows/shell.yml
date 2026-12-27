@@ -26,7 +26,6 @@ jobs:
       - name: ⬇️ Checkout Repo
         uses: actions/checkout@v7.0.1
 
-
       - name: 📦 Install just
         uses: taiki-e/install-action@v2.91.9
         with:

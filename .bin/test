@@ -1,22 +1,29 @@
 #!/usr/bin/env bash
 # run the test suite
-# usage: test [TARGET] [--coverage]
+# usage: test [TARGET] [--coverage] [--ci] [--no-rich]
 # TARGET: "" or all (every test target), mcp (pure-Python unit tests),
-#         mod (FactorioTest headless, in the factorio-test container)
+#         mod (FactorioTest headless, in the factorio-test container),
+#         e2e (mcp/tests/integration over RCON against a live server)
 # --coverage runs the targets under coverage and emits coverage.xml
 # (Python: coverage.py; Lua: operation-level hits from mod/test/coverage.lua).
 # Reports only, no threshold is enforced. run `just install` first:
 # --no-sync keeps the synced environment intact
+# --rich lives here, not in pyproject addopts, so --no-rich/--ci can drop
+# it for plain output: pytest-rich's reporter and traceback renderer are
+# on for local runs by default and off in CI (verbose, plain tracebacks).
+# pytest-rich hides pytest-cov's terminal report, so --coverage prints
+# `coverage report` after pytest finishes (see run_mcp).
 set -o errexit
 set -o pipefail
 set -o nounset
 
 REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
 COVERAGE="false"
+RICH="true"
 
 function usage() {
-    echo "Usage: test [TARGET] [--coverage]"
-    echo "TARGET: \"\" or all, mcp or mod"
+    echo "Usage: test [TARGET] [--coverage] [--ci] [--no-rich]"
+    echo "TARGET: \"\" or all, mcp, mod or e2e"
 }
 
 function parse_args() {
@@ -27,15 +34,22 @@ function parse_args() {
             --coverage)
                 COVERAGE="true"
                 ;;
+            --ci)
+                export CI="true"
+                RICH="false"
+                ;;
+            --no-rich)
+                RICH="false"
+                ;;
             -h|--help)
                 usage
                 exit 0
                 ;;
-            ""|all|mcp|mod)
+            ""|all|mcp|mod|e2e)
                 target="${arg}"
                 ;;
             *)
-                echo "unknown test target '${arg}' (expected mcp, mod or all)" >&2
+                echo "unknown test target '${arg}' (expected mcp, mod, e2e or all)" >&2
                 exit 1
                 ;;
         esac
@@ -43,12 +57,17 @@ function parse_args() {
 }
 
 function run_mcp() {
+    # --rich is opt-in for pytest-rich; default on locally, off in CI.
+    local pytest_args=()
+    if [[ "${RICH}" == "true" ]]; then
+        pytest_args+=(--rich)
+    fi
     if [[ "${COVERAGE}" == "true" ]]; then
-        uv run --project mcp --no-sync coverage run --source=automatron_mcp -m pytest mcp/tests
+        uv run --project mcp --no-sync coverage run --source=automatron_mcp -m pytest mcp/tests "${pytest_args[@]}"
         uv run --project mcp --no-sync coverage xml -o coverage.xml
         uv run --project mcp --no-sync coverage report
     else
-        uv run --project mcp --no-sync pytest mcp/tests
+        uv run --project mcp --no-sync pytest mcp/tests "${pytest_args[@]}"
     fi
 }
 
@@ -64,9 +83,40 @@ function run_mod() {
     fi
 }
 
+# e2e: start the server detached, wait for RCON, run the integration
+# tests, then stop the server. The server runs forever, so it must be
+# `up -d` + `down`, never `run --rm`.
+function run_e2e() {
+    docker compose --profile server up -d server
+    trap 'docker compose --profile server down' EXIT
+    # the container healthcheck (RCON) gates the server; poll it
+    local tries=0
+    while [[ tries -lt 120 ]]; do
+        local health
+        health="$(docker inspect --format='{{.State.Health.Status}}' automatron-mcp-server-1 2>/dev/null || true)"
+        if [[ "${health}" == "healthy" ]]; then
+            break
+        fi
+        tries=$((tries + 1))
+        sleep 2
+    done
+    if [[ "${health:-}" != "healthy" ]]; then
+        echo "server did not become healthy" >&2
+        exit 1
+    fi
+    # RCON must answer before the first test; ping retries until it does.
+    uv run --project mcp --no-sync python -c \
+        "from automatron_mcp.bridge import Bridge; Bridge('test-password', port=27015).call('ping', request_id='e2e-warmup')"
+    local pytest_args=()
+    if [[ "${RICH}" == "true" ]]; then
+        pytest_args+=(--rich)
+    fi
+    uv run --project mcp --no-sync pytest mcp/tests/integration "${pytest_args[@]}" -q
+}
+
 function main() {
-    # parse_args sets COVERAGE and target as side effects, so it must run
-    # in this shell, not in a command substitution.
+    # parse_args sets COVERAGE, RICH and target as side effects, so it
+    # must run in this shell, not in a command substitution.
     parse_args "$@"
     cd "${REPO_ROOT}"
     case "${target}" in
@@ -79,6 +129,9 @@ function main() {
             ;;
         mod)
             run_mod
+            ;;
+        e2e)
+            run_e2e
             ;;
     esac
 }

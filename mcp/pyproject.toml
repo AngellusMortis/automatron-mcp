@@ -60,7 +60,13 @@ dev = [
     "ty>=1.0",
     "rumdl>=0.4",
     "yamllint",
+    "pytest-rich>=0.3",
 ]
+
+[tool.pytest.ini_options]
+# e2e tests need a live server; `just test e2e` passes the directory
+# explicitly, so the unit runs skip it by default.
+norecursedirs = ["integration"]
 
 [tool.ruff]
 # line-length 88, ALL rules, mccabe 10, NumPy docstrings. `preview` is on;

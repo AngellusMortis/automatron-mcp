@@ -7,33 +7,38 @@
                 "!pyright",
                 "!basedpyright",
                 "!pylsp",
-                "..."
+                "...",
             ],
             "formatter": [
                 { "code_action": "source.organizeImports.ruff" },
-                { "language_server": { "name": "ruff" } }
+                { "language_server": { "name": "ruff" } },
             ],
             "format_on_save": "on",
-            "tab_size": 4
+            "tab_size": 4,
         },
         "Lua": {
-            "language_servers": ["emmylua"]
-        }
+            "language_servers": ["emmylua"],
+        },
+        "YAML": {
+            "tab_size": 2,
+        },
     },
     "lsp": {
         "ruff": {
             "binary": {
-                "path": "${workspace_root}/mcp/.venv/bin/ruff"
+                "path": "mcp/.venv/bin/ruff",
+                "arguments": ["server"],
             },
             "initialization_options": {
-                "settings": { "lineLength": 88 }
-            }
+                "settings": { "lineLength": 88 },
+            },
         },
         "ty": {
             "binary": {
-                "path": "${workspace_root}/mcp/.venv/bin/ty"
-            }
-        }
+                "path": "mcp/.venv/bin/ty",
+                "arguments": ["server"],
+            },
+        },
     },
     "private_files": ["**/.env"],
     "file_scan_exclusions": [
@@ -46,6 +51,6 @@
         "**/.cache",
         "**/mod/emmylua",
         "**/mod/dist",
-        "**/mcp/dist"
-    ]
+        "**/mcp/dist",
+    ],
 }

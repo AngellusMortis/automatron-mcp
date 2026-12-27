@@ -85,6 +85,22 @@ function run_server() {
             > /factorio/config/server-settings.json.tmp
         mv /factorio/config/server-settings.json.tmp /factorio/config/server-settings.json
     fi
+    # Deterministic world: a fixed seed and a fresh save on every start,
+    # so the e2e tests always see the same map and start clean.
+    if [[ -n "${MAP_SEED:-}" ]]; then
+        mkdir -p /factorio/config
+        if [[ ! -f /factorio/config/map-gen-settings.json ]]; then
+            cp /opt/factorio/data/map-gen-settings.example.json \
+                /factorio/config/map-gen-settings.json
+        fi
+        jq --argjson seed "${MAP_SEED}" '.seed = $seed' \
+            /factorio/config/map-gen-settings.json \
+            > /factorio/config/map-gen-settings.json.tmp
+        mv /factorio/config/map-gen-settings.json.tmp /factorio/config/map-gen-settings.json
+        export GENERATE_NEW_SAVE=true
+        export SAVE_NAME="e2e"
+        rm -f /factorio/saves/e2e.zip
+    fi
     exec /docker-entrypoint.sh
 }
 

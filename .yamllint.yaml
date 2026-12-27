@@ -7,4 +7,6 @@ rules:
   # Document start markers are unnecessary in workflow files.
   document-start: disable
   # Workflow files use 2-space indentation and can exceed 80 characters.
+  indentation:
+    spaces: 2
   line-length: disable
