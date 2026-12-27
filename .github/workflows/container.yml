@@ -39,10 +39,20 @@ jobs:
   image:
     name: 📦 Build ${{ matrix.target }}
     runs-on: ubuntu-latest
+    # On a tag, only the matching container is built: mcp-v* builds prod
+    # only (dev is a master/PR check), test-v* skips this job entirely.
+    # On master / pull requests both targets build, to catch a broken
+    # Dockerfile early.
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch' && startsWith(inputs.ref, 'mcp-v')) ||
+        (github.ref_type == 'tag' && startsWith(github.ref_name, 'mcp-v')) ||
+        (github.ref_type != 'tag' && inputs.ref == '')
+      }}
     strategy:
       fail-fast: false
       matrix:
-        target: [dev, prod]
+        target: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && fromJSON('["prod"]') || fromJSON('["dev", "prod"]') }}
     steps:
       - name: ⬇️ Checkout Repo
         uses: actions/checkout@v7.0.1
@@ -76,12 +86,20 @@ jobs:
           context: .
           file: mcp/Dockerfile
           target: ${{ matrix.target }}
-          push: ${{ matrix.target == 'prod' && (startsWith(github.ref, 'refs/tags/') || inputs.ref != '') }}
+          push: ${{ matrix.target == 'prod' && (startsWith(github.ref, 'refs/tags/mcp-v') || startsWith(inputs.ref || '', 'mcp-v')) }}
           tags: ghcr.io/angellusmortis/automatron-mcp:${{ steps.version.outputs.version }}
 
   test:
     name: 📦 Build Test Container
     runs-on: ubuntu-latest
+    # Same rule as `image`: on a tag only the matching container builds,
+    # so mcp-v* skips this job; master / pull requests build it too.
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch' && startsWith(inputs.ref, 'test-v')) ||
+        (github.ref_type == 'tag' && startsWith(github.ref_name, 'test-v')) ||
+        (github.ref_type != 'tag' && inputs.ref == '')
+      }}
     steps:
       - name: ⬇️ Checkout Repo
         uses: actions/checkout@v7.0.1
