@@ -26,7 +26,7 @@ jobs:
             - name: ⬇️ Checkout Repo
               uses: actions/checkout@v7.0.1
               with:
-                  fetch-depth: 0 # full history so hatch-vcs can resolve the version from tags
+                  fetch-depth: 0  # full history so hatch-vcs can resolve the version from tags
 
             - name: 📦 Install uv
               # matches mcp/.python-version
