@@ -33,12 +33,12 @@ The server reads four environment variables and takes no command-line arguments.
 The password can come from either `FACTORIO_RCON_PASSWORD` or
 `FACTORIO_RCON_PASSWORD_FILE`, but not both: setting both exits at startup.
 
-| Variable                      | Default     | Purpose                                                                                                                                                                                            |
-| ----------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FACTORIO_RCON_PASSWORD`      | none        | RCON password                                                                                                                                                                                      |
+| Variable                      | Default     | Purpose                                                                                                                                                                                        |
+| ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FACTORIO_RCON_PASSWORD`      | none        | RCON password                                                                                                                                                                                  |
 | `FACTORIO_RCON_PASSWORD_FILE` | none        | Path of a file that holds the password. Mutually exclusive with `FACTORIO_RCON_PASSWORD`. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed. |
-| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                                                                                                                                                                                                                                                 |
-| `FACTORIO_RCON_PORT`          | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                              |
+| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                                                                                                                                                                     |
+| `FACTORIO_RCON_PORT`          | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                          |
 
 ## Running
 
@@ -94,7 +94,7 @@ A tool call fails with one of these. The MCP client sees them as
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `RCON unavailable; retain request_id=<id> when retrying` | Nothing accepts the connection, or it breaks or times out twice in a row                                                     |
 | `RCON authentication failed`                             | Factorio rejects the password                                                                                                |
-| `No matching mod response; is Automatron MCP enabled?` | The command ran, but no response carries the request ID. This is what happens when the Factorio server does not run the mod. |
+| `No matching mod response; is Automatron MCP enabled?`   | The command ran, but no response carries the request ID. This is what happens when the Factorio server does not run the mod. |
 | `Invalid RCON packet size`                               | The reply is not a valid RCON packet                                                                                         |
 | `Unknown operation: <name>`                              | The mod does not have the operation a tool asks for, for example because it is an older version                              |
 
@@ -105,15 +105,17 @@ further message.
 
 ### Layout
 
-| Path                                   | Contents                                                                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp/pyproject.toml`                   | Package metadata, the `mcp` dependency, the `automatron-mcp` console script, the `dev` dependency group and the ruff settings |
-| `mcp/uv.lock`                          | Locked dependency versions                                                                                                      |
-| `mcp/README.md`                        | Stub pointing at this guide                                                                                                     |
-| `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                          |
-| `mcp/src/automatron_mcp/__main__.py` | CLI entry point: bridge from the environment, heartbeat, run the server                                                        |
-| `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                              |
-| `mcp/src/automatron_mcp/server.py`   | Every tool definition                                                                                                           |
+| Path                                 | Contents                                                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `mcp/pyproject.toml`                 | Package metadata, the `mcp` dependency, the `automatron-mcp` console script, the `dev` dependency group and the ruff settings |
+| `mcp/uv.lock`                        | Locked dependency versions                                                                                                    |
+| `mcp/README.md`                      | Stub pointing at this guide                                                                                                   |
+| `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                        |
+| `mcp/src/automatron_mcp/__main__.py` | CLI entry point: bridge from the environment, heartbeat, run the server                                                       |
+| `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                            |
+| `mcp/src/automatron_mcp/cli.py`      | Environment parsing, heartbeat thread and `main`                                                                              |
+| `mcp/src/automatron_mcp/server.py`   | The module-level `MCPServer`, bridge binding and the `invoke` / `invoke_lua` helpers                                          |
+| `mcp/src/automatron_mcp/tools/`      | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`)                                                  |
 
 ### `bridge.py`
 
@@ -126,14 +128,25 @@ further message.
 | `Bridge.call`                                    | Sends one request to the mod and returns the whole response envelope. Raises `BridgeError` when `ok` is `false`. Retries once on a socket error. |
 | `Bridge.lua`                                     | Runs Lua through `/silent-command` and returns the text output                                                                                   |
 
-### `server.py`
+### `server.py` and `tools/`
 
-| Name               | Role                                                                                                                                                                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create_server`    | Builds the `MCPServer` and defines every tool as a nested `async` function decorated with `@server.tool()`. The function name is the tool name, the docstring is the tool description and the signature is the input schema. |
-| `invoke`           | Helper inside `create_server`. Runs `Bridge.call` in a worker thread, turns `BridgeError` and `OSError` into a tool error and returns the envelope as JSON text.                                                             |
-| `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops the closure names `invoke` and `server`.                                                                                                          |
-| `main`             | Reads the environment, creates the `Bridge`, starts the heartbeat thread and runs the server on stdio                                                                                                                        |
+| Name               | Role                                                                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server`           | The module-level `MCPServer`. Every tool is a module-level `async` function decorated with `@server.tool()`. The function name is the tool name, the docstring is the tool description and the signature is the input schema. |
+| `configure`        | Binds the `Bridge` that `invoke` and `invoke_lua` use. Called once by the CLI before `server.run()`.                                                                                                                          |
+| `invoke`           | Runs `Bridge.call` in a worker thread, turns `BridgeError` and `OSError` into a tool error and returns the envelope as JSON text.                                                                                             |
+| `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops framework locals such as `invoke` and `server`.                                                                                                    |
+
+Tools are split by what each tool needs. `tools/read/` reads game information
+without the AI engineer and without mutating save state (`world`, `production`,
+`blueprints`, `plans`, `camera`). `tools/write/` modifies save state directly,
+not through the AI engineer (`blueprints`, `plans`, `production`, `trains`).
+`tools/player/` acts through the AI engineer, as a normal player would, split
+into `state.py`, `actions/` (`act`, `lifecycle`) and `interaction/`
+(`placement`, `transfer`, `configuration`, `mining`). `tools/admin.py` holds
+things a normal player cannot do or that disable achievements (`execute_lua`).
+`tools/__init__.py` imports every group. `cli.py` imports `tools` so
+the groups register before `server.run()`. The unit tests import it for the same reason.
 
 Most tools are one line:
 `return await invoke("<operation>", locals_to_params(locals()))`. The tools with a
@@ -144,21 +157,21 @@ single argument build `params` by hand: `get_action_status`, `import_blueprint`,
 ## Adding a Tool
 
 A tool needs an operation in the mod first. See
-[Adding an Operation](../mod/index.md#adding-an-operation). Then add a function inside
-`create_server`. This example is a tool for `entity_inventory`, an operation that has
-none:
+[Adding an Operation](../mod/index.md#adding-an-operation). Then add a function to the
+matching module in `tools/`. This example is a tool for `entity_inventory`, an operation
+that has none:
 
 ```python
-    @server.tool()
-    async def entity_inventory(
-        unit_number: int | None = None,
-        name: str | None = None,
-        position: dict[str, float] | None = None,
-        surface: str | None = None,
-        inventory: str | int | None = None,
-    ) -> str:
-        """Read one inventory of a nearby entity."""
-        return await invoke("entity_inventory", locals_to_params(locals()))
+@server.tool()
+async def entity_inventory(
+    unit_number: int | None = None,
+    name: str | None = None,
+    position: dict[str, float] | None = None,
+    surface: str | None = None,
+    inventory: str | int | None = None,
+) -> str:
+    """Read one inventory of a nearby entity."""
+    return await invoke("entity_inventory", locals_to_params(locals()))
 ```
 
 - Parameter names go to the mod unchanged, so they must be the names the Lua handler

@@ -74,13 +74,22 @@ version of these commands.
 
 ## MCP server conventions
 
-- `mcp/src/automatron_mcp/__main__.py` is the CLI entry point only
-  (`main()`: env → `Bridge`, heartbeat thread, `create_server(bridge).run()`).
-  The console script is `automatron-mcp = "automatron_mcp.__main__:main"` and
+- `mcp/src/automatron_mcp/__main__.py` is the CLI entry point only (`main()`: env →
+  `Bridge`, heartbeat thread, `configure(bridge)` then `server.run()`). The console
+  script is `automatron-mcp = "automatron_mcp.__main__:main"` and
   `python -m automatron_mcp` works.
-- `server.py` holds the tools only. Each tool is a nested `async` function
-  decorated with `@server.tool()`; the function name is the tool name, the
-  docstring is the tool description, and the signature is the input schema.
+- `server.py` owns the module-level `MCPServer` (`server`) and `configure(bridge)`;
+  tools live in the `tools/` package, grouped by what each tool needs: `read`
+  (read game information without the AI engineer and without mutating save
+  state), `write` (modify save state directly, not through the AI engineer),
+  `player` (act through the AI engineer, as a normal player would), and `admin`
+  (things a normal player cannot do or that disable achievements). `player`
+  tools are subdivided under
+  `tools/player/` (`state`, `actions`, `interaction`). Each tool is a
+  module-level `async` function decorated with `@server.tool()`; the function name is
+  the tool name, the docstring is the tool description, and the signature is the input
+  schema. `server.py` also holds the shared `invoke`, `invoke_lua` and
+  `locals_to_params` helpers.
 - `bridge.py` is the serialized Source RCON transport and the mod's request
   protocol. A retry must reuse the same `request_id`: the mod caches
   completed requests.
@@ -122,7 +131,8 @@ stale counts. Update all of:
 - `mod/src/lib/*.lua` — the operation handler.
 - `mod/src/control.lua` — register the operation; install it in
   `mod/test/coverage.lua` if it needs coverage setup.
-- `mcp/src/automatron_mcp/server.py` — the `@server.tool()` wrapper.
+- `mcp/src/automatron_mcp/tools/<group>/<module>.py` (or `tools/player/...` for
+  player tools) — the `@server.tool()` wrapper.
 - `mod/test/test_*.lua` — the mod tests, registered in `mod/test/main.lua`.
 - `mcp/tests/test_server.py` — the Python unit tests.
 - `mcp/tests/integration/test_ping.py` — `TOOL_COUNT` (CI fails if stale).

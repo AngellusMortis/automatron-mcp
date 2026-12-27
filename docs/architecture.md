@@ -8,15 +8,15 @@ inside the game and keeps all state in the save.
 
 ![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON](diagrams/how-it-works.png)
 
-| Part       | Location            | Runs In                                           | Role                                                                     |
-| ---------- | ------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
-| MCP server | `mcp/`              | Its own Python process, started by the MCP client | Declares the tools, forwards each call, keeps the heartbeat              |
+| Part       | Location   | Runs In                                           | Role                                                                     |
+| ---------- | ---------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
+| MCP server | `mcp/`     | Its own Python process, started by the MCP client | Declares the tools, forwards each call, keeps the heartbeat              |
 | Mod        | `mod/src/` | The Factorio server                               | Owns the engineer, runs operations and actions, stores state in the save |
 
 ## Request Lifecycle
 
 1. The MCP client calls a tool, for example `move_to` with `x` and `y`.
-2. The tool function in `server.py` names the mod operation (`move_to`) and collects its
+2. The tool function in `tools/` names the mod operation (`move_to`) and collects its
    arguments as `params`.
 3. `Bridge.call` in `bridge.py` wraps them in a request with a new UUID and sends
    `/automatron-mcp <json>` as one RCON command.
@@ -70,11 +70,21 @@ an `int32` type, a UTF-8 body and two zero bytes.
 ### Response
 
 ```json
-{"id": "0ed40e5f-0256-4626-8d63-041c9da15c55", "ok": true, "tick": 184320, "result": {"surface": "nauvis", "entities": [], "total": 0}}
+{
+    "id": "0ed40e5f-0256-4626-8d63-041c9da15c55",
+    "ok": true,
+    "tick": 184320,
+    "result": { "surface": "nauvis", "entities": [], "total": 0 }
+}
 ```
 
 ```json
-{"id": "365e56aa-5634-4ab7-8445-2a60046306da", "ok": false, "tick": 184322, "error": "Unknown plan"}
+{
+    "id": "365e56aa-5634-4ab7-8445-2a60046306da",
+    "ok": false,
+    "tick": 184322,
+    "error": "Unknown plan"
+}
 ```
 
 | Field    | Present                       | Meaning                                                             |
@@ -116,8 +126,8 @@ The dispatcher itself produces three errors:
 
 The heartbeat stops the engineer when its controller goes away.
 
-- `main` in `server.py` sends a `ping` request every 2 seconds for as long as the server
-  runs.
+- `cli.main` starts the heartbeat before `server.run()`, sending a `ping` request
+  every 2 seconds for as long as the server runs.
 - Every request that arrives over RCON stores the current tick in
   `storage.automatron_mcp.heartbeat`.
 - While an action runs, `agent.tick` compares the game tick with that value. After more

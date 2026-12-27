@@ -1,0 +1,54 @@
+"""Player mining and deconstruction interaction tools."""
+
+from __future__ import annotations
+
+from automatron_mcp.server import invoke, locals_to_params, server
+
+
+@server.tool()
+async def mine_entity(
+    unit_number: int | None = None,
+    name: str | None = None,
+    position: dict[str, float] | None = None,
+    surface: str | None = None,
+    count: int = 1,
+    timeout_seconds: float = 120,
+) -> str:
+    """
+    Mine resources or recover structures using real mining.
+
+    time and interaction reach.
+
+    Returns
+    -------
+    str
+        The tool result as JSON.
+
+    """
+    timeout = timeout_seconds
+    return await invoke("mine_entity", locals_to_params(locals()))
+
+
+@server.tool()
+async def deconstruct_entity(
+    unit_number: int | None = None,
+    name: str | None = None,
+    position: dict[str, float] | None = None,
+    surface: str | None = None,
+    count: int = 1,
+    timeout_seconds: float = 120,
+) -> str:
+    """
+    Mark an entity for deconstruction, then mine it for real.
+
+    Works on minable wrecks such as crash-site-spaceship that carry the
+    not-deconstructable flag.
+
+    Returns
+    -------
+    str
+        The tool result as JSON.
+
+    """
+    timeout = timeout_seconds
+    return await invoke("deconstruct_entity", locals_to_params(locals()))

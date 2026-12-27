@@ -8,8 +8,9 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from . import tools  # noqa: F401  # importing registers every tool module
 from .bridge import Bridge
-from .server import create_server
+from .server import configure, server
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -124,8 +125,9 @@ def main() -> None:
     """Run the MCP server from environment configuration."""
     bridge = bridge_from_env()
     stop_heartbeat = start_heartbeat(bridge)
+    configure(bridge)
     try:
-        create_server(bridge).run()
+        server.run()
     finally:
         stop_heartbeat()
 

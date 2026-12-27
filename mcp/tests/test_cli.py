@@ -119,7 +119,8 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
 
     monkeypatch.setattr(cli, "bridge_from_env", _bridge_from_env)
     monkeypatch.setattr(cli, "start_heartbeat", lambda _bridge: lambda: None)
-    monkeypatch.setattr(cli, "create_server", lambda _bridge: FakeServer())
+    monkeypatch.setattr(cli, "configure", lambda _bridge: None)
+    monkeypatch.setattr(cli, "server", FakeServer())
     cli.main()
     assert built["bridge"].host == cli.DEFAULT_HOST
     assert built["bridge"].port == cli.DEFAULT_PORT

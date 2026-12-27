@@ -11,7 +11,8 @@ from typing import Any, Self
 import pytest
 from mcp.types import CallToolResult, TextContent
 
-from automatron_mcp.server import create_server
+from automatron_mcp import tools  # noqa: F401  # importing registers every tool module
+from automatron_mcp.server import configure, server
 
 
 def packet(ident: int, kind: int, text: str) -> bytes:
@@ -104,7 +105,7 @@ class FakeBridge:
 
 def run_tool(bridge: FakeBridge, name: str, **kwargs: Any) -> str:  # noqa: ANN401
     """Call one registered tool through the public ``MCPServer.call_tool``."""
-    server = create_server(bridge)  # type: ignore[ty:invalid-argument-type]
+    configure(bridge)  # type: ignore[ty:invalid-argument-type]
     result = asyncio.run(server.call_tool(name, kwargs))
     assert isinstance(result, CallToolResult), result
     assert not result.is_error
