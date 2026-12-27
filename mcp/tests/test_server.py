@@ -90,6 +90,14 @@ def test_deconstruct_entity_forwards() -> None:
     ]
 
 
+def test_production_stats_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "production_stats", item="iron-plate")
+    assert bridge.calls == [
+        ("production_stats", {"item": "iron-plate", "force": None, "surface": None})
+    ]
+
+
 def test_craft_forwards() -> None:
     bridge = FakeBridge()
     run_tool(bridge, "craft", recipe="iron-gear-wheel", count=2)

@@ -407,6 +407,23 @@ def _register_tools_1(server: MCPServer, invoke: Invoke) -> None:
         """
         return await invoke("research", locals_to_params(locals()))
 
+    @server.tool()
+    async def production_stats(
+        item: str,
+        force: str | None = None,
+        surface: str | None = None,
+    ) -> str:
+        """
+        Read per-surface production and consumption flow counts for an item.
+
+        Returns
+        -------
+        str
+            The tool result as JSON.
+
+        """
+        return await invoke("production_stats", locals_to_params(locals()))
+
 
 def _register_tools_2(server: MCPServer, invoke: Invoke) -> None:
     """
