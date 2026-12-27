@@ -65,6 +65,7 @@ function run_server() {
     local rcon="${RCON:-false}"
     local mod_name
     mod_name="$(jq -r '.name' "${mod_path}/info.json")"
+    mkdir -p /factorio/mods
     ln -sfn "${mod_path}" "/factorio/mods/${mod_name}"
     local entry
     for entry in "${MODS_DIR}"/*; do

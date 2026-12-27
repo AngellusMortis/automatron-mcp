@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-26
+
+### Fixed
+
+- `factorio-test-runner` creates `/factorio/mods` before linking mods in
+  `server` mode, so a fresh container no longer fails on the first
+  symlink.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

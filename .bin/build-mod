@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# build the mod zip into mod/dist/, mirroring semantic-release-factorio's
-# `publish` step: git archive HEAD from mod/src/ with the
-# automatron_mcp/ prefix and --worktree-attributes
+# build the mod zip into mod/dist/ from the files on disk under mod/src/,
+# skipping the ones .gitattributes marks export-ignore (release tooling
+# and FactorioTest tests), under the <name>/ prefix, where <name> is the
+# info.json name (Factorio matches the folder to the name)
 set -o errexit
 set -o pipefail
 set -o nounset
 
 REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
 INFO_JSON="mod/src/info.json"
+# script-level, not local: the EXIT trap fires after main returns
+STAGE=""
 
 function usage() {
     echo "Usage: build-mod"
@@ -29,18 +32,47 @@ function parse_args() {
     done
 }
 
+# export-ignore patterns, taken from .gitattributes at mod/src/ so the
+# zip stays in sync with it
+function export_ignore_patterns() {
+    grep -E '^[[:space:]]*[^[:space:]]+[[:space:]]+export-ignore[[:space:]]*$' \
+        "${REPO_ROOT}/mod/src/.gitattributes" \
+        | awk '{print $1}'
+}
+
 function main() {
     parse_args "$@"
     cd "${REPO_ROOT}"
-    # the zip is <name>_<version>.zip with a <name>/ prefix, where <name>
-    # is the info.json name (Factorio matches the folder to the name)
     local name version
     name="$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['name'])" "${INFO_JSON}")"
     version="$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['version'])" "${INFO_JSON}")"
     mkdir -p mod/dist
-    (cd mod/src && git archive --format zip --prefix "${name}/" \
-        --worktree-attributes --output "../dist/${name}_${version}.zip" HEAD)
-    echo "built mod/dist/${name}_${version}.zip"
+    local zip="mod/dist/${name}_${version}.zip"
+    rm -f "${zip}"
+    # zip with the <name>/ prefix by staging into a temp dir, then zip
+    # the staging dir; files skipped by export-ignore never get staged
+    STAGE="$(mktemp -d)"
+    trap 'rm -rf "${STAGE}"' EXIT
+    local ignored pattern
+    ignored="$(export_ignore_patterns)"
+    local file rel
+    while IFS= read -r -d '' file; do
+        rel="${file#mod/src/}"
+        local skip=""
+        for pattern in ${ignored}; do
+            pattern="${pattern%/}"
+            # shellcheck disable=SC2254  # case patterns must glob
+            case "${rel}" in
+                ${pattern} | ${pattern}/*) skip=1 ;;
+            esac
+        done
+        if [[ -z "${skip}" ]]; then
+            mkdir -p "${STAGE}/${name}/$(dirname "${rel}")"
+            cp "${file}" "${STAGE}/${name}/${rel}"
+        fi
+    done < <(find mod/src -type f -not -path 'mod/dist/*' -print0)
+    (cd "${STAGE}" && zip -q -r "${REPO_ROOT}/${zip}" "${name}")
+    echo "built ${zip}"
 }
 
 main "$@"
