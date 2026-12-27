@@ -11,8 +11,6 @@
 # --rich lives here, not in pyproject addopts, so --no-rich/--ci can drop
 # it for plain output: pytest-rich's reporter and traceback renderer are
 # on for local runs by default and off in CI (verbose, plain tracebacks).
-# pytest-rich hides pytest-cov's terminal report, so --coverage prints
-# `coverage report` after pytest finishes (see run_mcp).
 set -o errexit
 set -o pipefail
 set -o nounset
@@ -63,9 +61,9 @@ function run_mcp() {
         pytest_args+=(--rich)
     fi
     if [[ "${COVERAGE}" == "true" ]]; then
-        uv run --project mcp --no-sync coverage run --source=automatron_mcp -m pytest mcp/tests "${pytest_args[@]}"
-        uv run --project mcp --no-sync coverage xml -o coverage.xml
-        uv run --project mcp --no-sync coverage report
+        # pytest-cov writes coverage.xml and coverage.md (markdown table
+        # for the GitHub summary) in one run.
+        uv run --project mcp --no-sync pytest mcp/tests "${pytest_args[@]}" --cov=automatron_mcp --cov-report=xml:coverage.xml --cov-report=markdown:coverage.md
     else
         uv run --project mcp --no-sync pytest mcp/tests "${pytest_args[@]}"
     fi

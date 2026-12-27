@@ -61,6 +61,7 @@ dev = [
     "rumdl>=0.4",
     "yamllint",
     "pytest-rich>=0.3",
+    "pytest-cov>=6",
 ]
 
 [tool.pytest.ini_options]
