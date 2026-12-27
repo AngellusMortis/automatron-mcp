@@ -515,8 +515,14 @@ function M.tick(s)
   if action.type == "move" then
     if distance(a.position, action.goal) <= action.within then stop(s, "succeeded") return end
     if not action.path then return end
+    -- an engine route ends anywhere within `within` of the goal, often
+    -- right on the edge, so the last waypoint is walked onto rather than
+    -- skipped early, which would leave the character outside the
+    -- tolerance (KillM 0.1.34 by claudio_sbc).
     local waypoint = action.path[action.path_index]
-    if waypoint and distance(a.position, waypoint.position) < 0.4 then
+    local is_last = not action.path[action.path_index + 1]
+    local skip = is_last and 0.2 or 0.4
+    if waypoint and distance(a.position, waypoint.position) < skip then
       action.path_index = action.path_index + 1
     end
     local pos = move_waypoint(action)
