@@ -29,6 +29,20 @@ and the `factorio_mcp` names for the command and the remote interface.
 | Mod Portal | https://mods.factorio.com/mod/factorio_mcp |
 | License    | MIT                                        |
 
+## KillM
+
+A fork of Factorio LLM Use by claudio_sbc, published on the Factorio Mod Portal.
+It adds the autonomy controller, the in-game approval window and the Conversa
+chat. The pathfinding, walk-arrival and inventory fixes, `deconstruct_entity`,
+`production_stats`, `attention` and `plan_production` pulled into Automatron
+MCP come from it.
+
+| Item       | Value                                      |
+| ---------- | ------------------------------------------ |
+| Author     | claudio_sbc                                |
+| Mod Portal | https://mods.factorio.com/mod/killm        |
+| License    | MIT, Copyright (c) 2026 Tsyklop            |
+
 ## Contributors Credited Upstream
 
 - Antaguana: the fix that recovers the engineer after death. The 0.1.2 changelog entry

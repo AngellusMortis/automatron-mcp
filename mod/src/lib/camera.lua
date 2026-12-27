@@ -1,3 +1,15 @@
+---@class CameraModule
+---@field toggle fun(s: table, player: LuaPlayer)
+---@field selection_changed fun(s: table, event: table)
+---@field text_changed fun(s: table, event: table)
+---@field gui_click fun(s: table, event: table)
+---@field tick fun(s: table)
+---@field player_changed fun(s: table, event: table)
+---@field player_left fun(s: table, event: table)
+---@field player_removed fun(s: table, event: table)
+---@field entity_died fun(s: table, event: table)
+---@field configuration_changed fun(s: table)
+---@field shot fun(s: table, params: table): table
 local C = {}
 
 local PANEL, VIEW, UNAVAILABLE = "automatron_camera_panel", "automatron_camera_view", "automatron_camera_unavailable"
@@ -46,6 +58,7 @@ local function panel(player)
   return frame and frame.valid and frame or nil
 end
 
+---@return table?, LuaPlayer?, LuaGuiElement?, LuaGuiElement?, table?
 local function panel_event(s, event, expected)
   local camera, element = s.camera, event.element
   if not (camera and camera.open[event.player_index] and element and element.valid
@@ -261,14 +274,14 @@ end
 
 function C.selection_changed(s, event)
   local _, player, frame, picker, pref = panel_event(s, event, PRESET)
-  if not (pref and PRESETS[picker.selected_index]) then return end
+  if not (picker and pref and PRESETS[picker.selected_index]) then return end
   pref.preset = picker.selected_index
   refresh_view(player, frame, pref, eligible_engineer(s, player))
 end
 
 function C.text_changed(s, event)
   local _, _, _, input, pref = panel_event(s, event, SIZE)
-  if not pref then return end
+  if not (input and pref) then return end
   local text = input.text
   if text == "" or text == "Auto" then pref.size = ""
   elseif parse_size(text) then pref.size = text end
@@ -277,7 +290,7 @@ end
 function C.gui_click(s, event)
   if event.button ~= defines.mouse_button_type.left then return end
   local camera, player, frame, element, pref = panel_event(s, event)
-  if not camera then return end
+  if not (camera and player and element) then return end
   if element.name == CLOSE then
     close(camera, player.index, player)
   elseif element.name == REMOTE then

@@ -13,9 +13,8 @@ local camera = require("lib.camera")
 ---@field camera? table
 ---@field camera_shots? table
 ---@field camera_next_id? integer
----@return AutomatronState
+---@type fun(): AutomatronState
 local function state()
-  ---@type AutomatronState
   storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}, heartbeat = 0}
   return storage.automatron_mcp
 end
@@ -24,6 +23,7 @@ end
 local operations = {}
 -- A shutter is a server request, not a general remote.invoke operation. Only a
 -- player's explicit GUI action can grant consent to render on that client.
+---@diagnostic disable-next-line: assign-type-mismatch
 ---@type table<string, fun(...): any>
 local server_only = {camera_shot = camera.shot}
 -- Wrap every entry point with a hit counter before the registry copies
@@ -104,21 +104,27 @@ script.on_configuration_changed(function()
   agent.initialize(s)
   camera.configuration_changed(s)
 end)
+---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_tick, function()
   local s = state()
   agent.tick(s)
   camera.tick(s)
 end)
+---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_entity_died, function(event)
   local s = state()
   camera.entity_died(s, event)
   agent.entity_died(s, event)
 end, {{filter = "type", type = "character"}})
+---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_script_path_request_finished, function(event)
   agent.path_finished(state(), event)
 end)
 
+---@param events defines.events|defines.events[]|string|number
+---@param handler fun(state: AutomatronState, event: table)
 local function listen(events, handler)
+  ---@diagnostic disable-next-line: param-type-mismatch, redundant-parameter
   script.on_event(events, function(event) handler(state(), event) end)
 end
 local ev = defines.events
@@ -140,12 +146,14 @@ local interface = {
     return operations[operation](state(), params or {})
   end
 }
+---@diagnostic disable-next-line: param-type-mismatch
 remote.add_interface("automatron-mcp", interface)
 
 -- FactorioTest mod tests (phase 3): register the tests only when the
 -- factorio-test mod is present, so production runs are unaffected.
 if script.active_mods["factorio-test"] then
   local coverage = require("test.coverage")
+  ---@diagnostic disable-next-line: unresolved-require
   require("__factorio-test__/init")({"test/main"}, {load_luassert = true,
     after_test_run = function() coverage.flush() end})
 end

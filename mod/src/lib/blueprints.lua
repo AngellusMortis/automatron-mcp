@@ -15,7 +15,9 @@ local function allocate(s)
   local inv = owned(s)
   for i = 1, #inv do if not inv[i].valid_for_read then return inv[i], i end end
   local index = #inv + 1
+  ---@diagnostic disable-next-line: param-type-mismatch, undefined-field
   inv.resize(#inv * 2)
+  ---@diagnostic disable-next-line: undefined-field
   return inv[index], index
 end
 
@@ -53,8 +55,9 @@ local function resolve(s, ref)
   end
   ---@diagnostic disable-next-line: unnecessary-assert
   assert(record and record.valid, "Blueprint reference no longer exists")
-  ---@diagnostic disable-next-line: undefined-field
+  ---@diagnostic disable-next-line: undefined-field, unnecessary-assert
   for i = index or 1, #parts do record = assert(children(record), "Reference is not a book")[tonumber(parts[i])] end
+  ---@diagnostic disable-next-line: unnecessary-assert
   assert(record and record.valid, "Blueprint reference no longer exists")
   return record
 end
@@ -193,7 +196,11 @@ M.operations.blueprint_inspect = function(s, p)
   end
   result.counts, result.stations = counts, stations
   result.bounds = bounds(record, {x = 0, y = 0}, p.direction)
-  if p.include_entities then result.entities = entities result.tiles = record.get_blueprint_tiles() end
+  if p.include_entities then
+    ---@diagnostic disable-next-line: assign-type-mismatch
+    result.entities = entities
+    result.tiles = record.get_blueprint_tiles()
+  end
   return result
 end
 
@@ -250,6 +257,7 @@ M.operations.plan_create = function(s, p)
 end
 
 M.operations.plan_inspect = function(s, p)
+  ---@diagnostic disable-next-line: unnecessary-assert
   return assert(s.plans and s.plans[p.plan_id], "Unknown plan")
 end
 
@@ -291,6 +299,7 @@ M.operations.plan_apply = function(s, p)
     end
     error(tostring(reason))
   end
+  ---@diagnostic disable-next-line: assign-type-mismatch
   plan.status, plan.applied_tick, plan.created_ghosts = "applied", game.tick, #created
   return {plan_id = plan.id, status = "applied", created_ghosts = #created,
           note = "Native construction robots may build these ghosts immediately if supplied."}

@@ -51,6 +51,7 @@ function M.entity(e, detailed, s)
     data.electric_network_id = safe(function() return e.electric_network_id end)
     data.energy = safe(function() return e.energy end)
     data.inventories = {}
+    ---@diagnostic disable-next-line: param-type-mismatch
     for _, slot in ipairs(slots()) do
       local inv = safe(function() return e.get_inventory(slot.index) end)
       if inv then data.inventories[#data.inventories + 1] = {
@@ -91,6 +92,7 @@ function M.target(s, p)
     local entity = game.get_entity_by_unit_number(p.unit_number)
     if entity then return M.remember(s, entity) end
   end
+  ---@diagnostic disable-next-line: unnecessary-assert
   assert(p.name and p.position, "unit_number or name/position is required")
   return M.remember(s, assert(M.surface(s, p).find_entity(p.name, p.position), "Entity no longer exists"))
 end

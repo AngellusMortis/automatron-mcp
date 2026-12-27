@@ -10,8 +10,8 @@
     },
     "workspace": {
         "library": [
-            "mod/emmylua/factorio/library",
-            "mod/src"
+            "mod/emmylua/factorio/library/",
+            "mod/test"
         ],
         "moduleMap": [
             {

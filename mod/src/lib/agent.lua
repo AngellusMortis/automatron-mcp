@@ -16,6 +16,25 @@ local function alive(s)
   return s.agent
 end
 
+-- The character prototype only lists is_object/player/train, which lets
+-- request_path walk over object-layer entities such as transport belts,
+-- pipes and rails. Add the object layer so the engine routes around
+-- factory floors instead of crossing them.
+local function path_collision_mask(a)
+  local proto = a.prototype and a.prototype.collision_mask
+  local mask = {}
+  if proto then
+    for k, v in pairs(proto) do mask[k] = v end
+  end
+  local layers = {}
+  if proto and proto.layers then
+    for k, v in pairs(proto.layers) do layers[k] = v end
+  end
+  layers.object = true
+  mask.layers = layers
+  return mask
+end
+
 local function move_waypoint(action)
   if not action.path then return nil end
   local waypoint = action.path[action.path_index]
@@ -156,6 +175,7 @@ local function target(s, p)
     assert(surface, "Unknown surface")
     entity = target_at_position(surface, character, p.name, p.position)
   end
+  ---@diagnostic disable-next-line: unnecessary-assert
   assert(entity and entity.valid, "Target no longer exists")
   assert(entity.surface == character.surface, "Target is on another surface")
   assert(character.can_reach_entity(entity), "Target is outside interaction reach")
@@ -197,7 +217,7 @@ M.operations.move_to = function(s, p)
   assert(timeout == nil or (type(timeout) == "number" and timeout > 0 and timeout <= UINT32_MAX / 60),
     "timeout must be a positive bounded number of seconds")
   local path_request = a.surface.request_path{
-    bounding_box = a.prototype.collision_box, collision_mask = a.prototype.collision_mask,
+    bounding_box = a.prototype.collision_box, collision_mask = path_collision_mask(a),
     start = a.position, goal = goal, force = a.force, radius = within,
     entity_to_ignore = a, pathfind_flags = {prefer_straight_paths = true}
   }
@@ -212,6 +232,7 @@ function M.path_finished(s, e)
   if e.path and #e.path > 0 then
     action.path, action.path_index = e.path, 1
     action.progress = {phase = "walking", waypoint_index = 1, last_progress_tick = game.tick}
+    ---@diagnostic disable-next-line: assign-type-mismatch
     action.progress_best = is_alive(s) and distance(s.agent.position, move_waypoint(action)) or nil
   else stop(s, "failed", e.try_again_later and "Pathfinder is busy" or "No path") end
 end
@@ -228,6 +249,7 @@ end
 M.operations.craft = function(s, p)
   local a = alive(s)
   assert(not s.action, "Another action is running")
+  ---@diagnostic disable-next-line: unnecessary-assert
   assert(a.force.recipes[p.recipe] and a.force.recipes[p.recipe].enabled, "Recipe is unavailable")
   local count = p.count or 1
   assert(count > 0 and count % 1 == 0, "count must be a positive integer")
@@ -322,12 +344,15 @@ local function inventory(entity, index)
   end
   if not index then return assert(entity.get_main_inventory(), "No main inventory") end
   local id = type(index) == "number" and index or defines.inventory[index]
+  ---@diagnostic disable-next-line: unnecessary-assert
   assert(id, "Unknown inventory index")
   return assert(entity.get_inventory(id), "This entity has no such inventory")
 end
 
 local function transfer_target(s, a, p, allow_position_only)
-  local id, name, pos = p.unit_number, p.name, nil
+  local id, name = p.unit_number, p.name
+  ---@type table|nil
+  local pos = nil
   if id ~= nil then assert(positive_integer(id, MAX_EXACT_INTEGER), "Invalid unit_number") end
   assert(name == nil or type(name) == "string", "name must be a prototype name")
   if p.position ~= nil then pos = map_position(p.position, "position") end
@@ -495,6 +520,7 @@ function M.tick(s)
       action.path_index = action.path_index + 1
     end
     local pos = move_waypoint(action)
+    if not pos then return end
     local progress = action.progress
     local d = distance(a.position, pos)
     if not progress or progress.waypoint_index ~= action.path_index then
