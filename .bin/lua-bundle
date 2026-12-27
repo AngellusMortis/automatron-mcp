@@ -78,6 +78,10 @@ function main() {
     rm -rf "${BUNDLE}"
     "${REPO_ROOT}/.bin/fmtk" docs --online "${version}" "${BUNDLE}"
     printf '%s\n' "${version}" > "${BUNDLE}/.factorio-version"
+    # FMTK's `do` blocks bind `---@param`/`---@return` to the class, not
+    # the table entry, so emmylua 0.30.0 reports every method undefined;
+    # split the global blocks into class + table blocks
+    "${REPO_ROOT}/.bin/lua-emmy-fix" "${BUNDLE}/factorio/library/runtime-api"
 }
 
 main "$@"

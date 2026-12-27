@@ -1,0 +1,115 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
+"""Repair FMTK's EmmyLua bundle for emmylua_check 0.30.0.
+
+FMTK writes each global's class and its table in one `do` block, with
+`---@param`/`---@return` blocks above the table entries. emmylua binds
+those tags to the `---@class`, not the entry, so every method reports
+as an undefined field. This splits the last `do` block of each file
+into a class block (with `@field` fun signatures) and a table block
+(`---@type` before the global), which emmylua binds correctly.
+
+Only the nine files whose main class is a global table are affected.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+FILES = [
+    "LuaBootstrap",
+    "LuaCommandProcessor",
+    "LuaGameScript",
+    "LuaHelpers",
+    "LuaPrototypes",
+    "LuaRCON",
+    "LuaRemote",
+    "LuaRendering",
+    "LuaSettings",
+]
+
+PARAM = re.compile(r"^---@param (\S+?)(?:\s+(.*))?$")
+RETURN = re.compile(r"^---@return (.+?)(?:\s+#.*)?$")
+ENTRY = re.compile(r"^(\w+) = function\(")
+TABLE = re.compile(r"^(\w+)=\{$")
+
+
+def param_signature(line: str) -> str:
+    """Render one `---@param` as a `fun(...)` parameter, dropping docs.
+
+    Keeping the doc text after the type breaks emmylua: `string The desired
+    name.` parses as one type, leaving the remaining words as extra params.
+    """
+    match = PARAM.match(line)
+    if not match:
+        return ""
+    name, rest = match.groups()
+    if not rest or not rest.strip():
+        return f"{name}: "
+    return f"{name}: {rest.strip().split(' ', 1)[0]}"
+
+
+def field_line(name: str, params: list[str], returns: list[str], overloads: list[str]) -> str:
+    """Build one `---@field NAME fun(...)` line from a table entry."""
+    if params:
+        pass  # prefer the @param block: the first @overload may drop params
+    elif overloads:
+        return f"---@field {name} {overloads[0].removeprefix('---@overload ')}"
+    signature = ", ".join(p for p in (param_signature(l) for l in params) if p)
+    line = f"---@field {name} fun({signature})"
+    if returns:
+        ret = RETURN.match(returns[0])
+        if ret and ret.group(1).strip():
+            line += f": {ret.group(1).strip()}"
+    return line
+
+
+def transform(path: Path) -> bool:
+    """Split the last `do` block of `path` into class + table blocks."""
+    lines = path.read_text().splitlines()
+    do_starts = [i for i, l in enumerate(lines) if l == "do"]
+    if not do_starts:
+        return False
+    start = do_starts[-1]
+    class_match = next(
+        (i for i in range(start, len(lines)) if lines[i].startswith("---@class ")), None
+    )
+    if class_match is None:
+        return False
+    class_name = re.match(r"^---@class (\S+)", lines[class_match]).group(1).split(":")[0]
+    table_start = next(i for i in range(start, len(lines)) if TABLE.match(lines[i]))
+    # Collect entries from the table block.
+    fields: list[str] = []
+    params, returns, overloads = [], [], []
+    for line in lines[table_start:]:
+        if line.startswith("---@param "):
+            params.append(line)
+        elif line.startswith("---@return "):
+            returns.append(line)
+        elif line.startswith("---@overload "):
+            overloads.append(line)
+        else:
+            entry = ENTRY.match(line)
+            if entry:
+                fields.append(field_line(entry.group(1), params, returns, overloads))
+                params, returns, overloads = [], [], []
+    if not fields:
+        return False
+    new_lines = lines[:table_start] + fields + ["end", "do", f"---@type {class_name}"] + lines[table_start:]
+    path.write_text("\n".join(new_lines) + "\n")
+    return True
+
+
+def main() -> int:
+    library = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("mod/emmylua/factorio/library/runtime-api")
+    for name in FILES:
+        if transform(library / f"{name}.lua"):
+            print(f"repaired {name}.lua")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
