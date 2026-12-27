@@ -1,10 +1,15 @@
 # MCP Tools
 
-The MCP server declares 33 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 37 tools. Every tool except `execute_lua` forwards to one
 operation of the mod and returns the mod's response envelope as a JSON string:
 
 ```json
-{"id": "5784ad02-72df-424f-8319-7c29e9d5d32b", "ok": true, "tick": 184320, "result": {}}
+{
+    "id": "5784ad02-72df-424f-8319-7c29e9d5d32b",
+    "ok": true,
+    "tick": 184320,
+    "result": {}
+}
 ```
 
 - The _Returns_ line of each tool describes the `result` object.
@@ -25,7 +30,7 @@ operation of the mod and returns the mod's response envelope as a JSON string:
 | Quality             | A quality name such as `normal`                                                                           |
 | Entity selector     | `unit_number`, or `name` together with `position`                                                         |
 | Pagination          | `offset` and `limit` go in, `total` and `next_offset` come out. `next_offset` is absent on the last page. |
-| Blueprint reference | A `ref` string such as `stored/3`. See [Blueprint References](../mod/api.md#blueprint-references).           |
+| Blueprint reference | A `ref` string such as `stored/3`. See [Blueprint References](../mod/api.md#blueprint-references).        |
 | Unset argument      | Sent as `null`. The mod then applies its own default.                                                     |
 
 Two kinds of tools exist:
@@ -49,41 +54,45 @@ engineer is dead.
 
 ## Tool Index
 
-| Tool                                          | Operation           | Purpose                                                   |
-| --------------------------------------------- | ------------------- | --------------------------------------------------------- |
-| [`automatron_ping`](#automatron_ping)             | `ping`              | Check the connection and list the operations              |
-| [`get_world`](#get_world)                     | `world`             | List surfaces, players and forces                         |
-| [`observe`](#observe)                         | `observe`           | List the entities in an area                              |
-| [`inspect_entity`](#inspect_entity)           | `inspect_entity`    | Read one entity in detail                                 |
-| [`inspect_flow`](#inspect_flow)               | `inspect_flow`      | Read the belt lanes and fluid ports of one entity         |
-| [`get_agent_status`](#get_agent_status)       | `agent_status`      | Read the engineer                                         |
-| [`respawn_agent`](#respawn_agent)             | `respawn_agent`     | Replace a dead engineer                                   |
-| [`move_to`](#move_to)                         | `move_to`           | Walk to a position                                        |
-| [`mine_entity`](#mine_entity)                 | `mine_entity`       | Mine a resource or pick up a structure                    |
-| [`craft`](#craft)                             | `craft`             | Queue hand crafting                                       |
-| [`shoot_at`](#shoot_at)                       | `shoot_at`          | Shoot toward a position                                   |
-| [`get_action_status`](#get_action_status)     | `action_status`     | Read the state of an action                               |
-| [`cancel_action`](#cancel_action)             | `cancel_action`     | Stop the running action                                   |
-| [`preflight_action`](#preflight_action)       | `preflight_action`  | Check a placement or a pickup without doing it            |
-| [`place_entity`](#place_entity)               | `place_entity`      | Build one entity from the inventory                       |
-| [`transfer_items`](#transfer_items)           | `transfer_items`    | Move items to or from an entity                           |
-| [`configure_entity`](#configure_entity)       | `configure_entity`  | Set a recipe, direction, station name or control behavior |
-| [`list_prototypes`](#list_prototypes)         | `prototypes`        | List loaded prototypes                                    |
-| [`list_recipes`](#list_recipes)               | `recipes`           | List recipes with ingredients and products                |
-| [`research`](#research)                       | `research`          | Read research and queue a technology                      |
-| [`trains`](#trains)                           | `trains`            | List trains and change one                                |
-| [`blueprint_catalog`](#blueprint_catalog)     | `blueprint_catalog` | List blueprints and books                                 |
-| [`capture_blueprint`](#capture_blueprint)     | `blueprint_capture` | Make a blueprint of an area                               |
-| [`import_blueprint`](#import_blueprint)       | `blueprint_import`  | Store a blueprint string                                  |
-| [`export_blueprint`](#export_blueprint)       | `blueprint_export`  | Get the string of a blueprint                             |
-| [`inspect_blueprint`](#inspect_blueprint)     | `blueprint_inspect` | Summarise a blueprint                                     |
-| [`find_sites`](#find_sites)                   | `find_sites`        | Find free spots for a blueprint                           |
-| [`create_plan`](#create_plan)                 | `plan_create`       | Freeze blueprint placements as a plan                     |
-| [`inspect_plan`](#inspect_plan)               | `plan_inspect`      | Read a plan                                               |
-| [`preview_plan`](#preview_plan)               | `plan_preview`      | Draw the footprints of a plan                             |
-| [`apply_plan`](#apply_plan)                   | `plan_apply`        | Place a plan as ghosts                                    |
-| [`request_camera_shot`](#request_camera_shot) | `camera_shot`       | Ask a player's client for a screenshot                    |
-| [`execute_lua`](#execute_lua)                 | none                | Run arbitrary Lua                                         |
+| Tool                                          | Operation            | Purpose                                                   |
+| --------------------------------------------- | -------------------- | --------------------------------------------------------- |
+| [`automatron_ping`](#automatron_ping)         | `ping`               | Check the connection and list the operations              |
+| [`get_world`](#get_world)                     | `world`              | List surfaces, players and forces                         |
+| [`observe`](#observe)                         | `observe`            | List the entities in an area                              |
+| [`inspect_entity`](#inspect_entity)           | `inspect_entity`     | Read one entity in detail                                 |
+| [`inspect_flow`](#inspect_flow)               | `inspect_flow`       | Read the belt lanes and fluid ports of one entity         |
+| [`get_agent_status`](#get_agent_status)       | `agent_status`       | Read the engineer                                         |
+| [`respawn_agent`](#respawn_agent)             | `respawn_agent`      | Replace a dead engineer                                   |
+| [`move_to`](#move_to)                         | `move_to`            | Walk to a position                                        |
+| [`mine_entity`](#mine_entity)                 | `mine_entity`        | Mine a resource or pick up a structure                    |
+| [`deconstruct_entity`](#deconstruct_entity)   | `deconstruct_entity` | Mark an entity for deconstruction, then mine it           |
+| [`craft`](#craft)                             | `craft`              | Queue hand crafting                                       |
+| [`shoot_at`](#shoot_at)                       | `shoot_at`           | Shoot toward a position                                   |
+| [`get_action_status`](#get_action_status)     | `action_status`      | Read the state of an action                               |
+| [`cancel_action`](#cancel_action)             | `cancel_action`      | Stop the running action                                   |
+| [`preflight_action`](#preflight_action)       | `preflight_action`   | Check a placement or a pickup without doing it            |
+| [`place_entity`](#place_entity)               | `place_entity`       | Build one entity from the inventory                       |
+| [`transfer_items`](#transfer_items)           | `transfer_items`     | Move items to or from an entity                           |
+| [`configure_entity`](#configure_entity)       | `configure_entity`   | Set a recipe, direction, station name or control behavior |
+| [`list_prototypes`](#list_prototypes)         | `prototypes`         | List loaded prototypes                                    |
+| [`list_recipes`](#list_recipes)               | `recipes`            | List recipes with ingredients and products                |
+| [`research`](#research)                       | `research`           | Read research and queue a technology                      |
+| [`production_stats`](#production_stats)       | `production_stats`   | Read per-surface production and consumption flow counts   |
+| [`attention`](#attention)                     | `attention`          | Compact, attention-focused perception of the base         |
+| [`plan_production`](#plan_production)         | `plan_production`    | Plan production of an item at a rate, read-only           |
+| [`trains`](#trains)                           | `trains`             | List trains and change one                                |
+| [`blueprint_catalog`](#blueprint_catalog)     | `blueprint_catalog`  | List blueprints and books                                 |
+| [`capture_blueprint`](#capture_blueprint)     | `blueprint_capture`  | Make a blueprint of an area                               |
+| [`import_blueprint`](#import_blueprint)       | `blueprint_import`   | Store a blueprint string                                  |
+| [`export_blueprint`](#export_blueprint)       | `blueprint_export`   | Get the string of a blueprint                             |
+| [`inspect_blueprint`](#inspect_blueprint)     | `blueprint_inspect`  | Summarise a blueprint                                     |
+| [`find_sites`](#find_sites)                   | `find_sites`         | Find free spots for a blueprint                           |
+| [`create_plan`](#create_plan)                 | `plan_create`        | Freeze blueprint placements as a plan                     |
+| [`inspect_plan`](#inspect_plan)               | `plan_inspect`       | Read a plan                                               |
+| [`preview_plan`](#preview_plan)               | `plan_preview`       | Draw the footprints of a plan                             |
+| [`apply_plan`](#apply_plan)                   | `plan_apply`         | Place a plan as ghosts                                    |
+| [`request_camera_shot`](#request_camera_shot) | `camera_shot`        | Ask a player's client for a screenshot                    |
+| [`execute_lua`](#execute_lua)                 | none                 | Run arbitrary Lua                                         |
 
 ## Connection and World
 
@@ -267,6 +276,32 @@ Returns `action_id` and `status` (`running`).
 Errors: `Target no longer exists`, `Target is on another surface`,
 `Target is outside interaction reach`, `Cannot mine another force's entity`,
 `Another action is running; inspect or cancel it first`.
+
+### `deconstruct_entity`
+
+Marks the target for deconstruction when the engine allows it, then mines it
+for real. Operation: `deconstruct_entity`.
+
+| Parameter     | Type    | Default | Description                                                             |
+| ------------- | ------- | ------- | ----------------------------------------------------------------------- |
+| `unit_number` | integer | unset   | Unit number of the target                                               |
+| `name`        | string  | unset   | Prototype name, used together with `position`                           |
+| `position`    | object  | unset   | Position of the target                                                  |
+| `surface`     | string  | unset   | Surface for the lookup by position. Unset means the engineer's surface. |
+| `count`       | integer | `1`     | Items to gain before the action succeeds                                |
+| `timeout`     | number  | `120`   | Seconds of game time before the action fails                            |
+
+Returns `action_id`, `status` (`running`) and `marked_for_deconstruction`
+(`true` when the mark was set).
+
+- Works on minable wrecks such as `crash-site-spaceship` that carry the
+  `not-deconstructable` flag: the mark is skipped and the mine still runs.
+- The action cancels if the deconstruction mark disappears during mining.
+
+Errors: `Target no longer exists`, `Target is on another surface`,
+`Target is outside interaction reach`, `Cannot deconstruct another force's entity`,
+`Target cannot be deconstructed`, `Another action is running; inspect or cancel
+it first`.
 
 ### `craft`
 
@@ -499,6 +534,52 @@ Returns `current` (the technology being researched), `progress` (from 0 to 1) an
 have every prerequisite researched).
 
 Errors: `Research could not be queued`.
+
+### `production_stats`
+
+Reads per-surface production and consumption flow counts for one item.
+Operation: `production_stats`.
+
+| Parameter | Type   | Default  | Description                                             |
+| --------- | ------ | -------- | ------------------------------------------------------- |
+| `item`    | string | required | Item name to measure                                    |
+| `force`   | string | unset    | Force to measure. Unset means the engineer's force.     |
+| `surface` | string | unset    | Surface to measure. Unset means the engineer's surface. |
+
+Returns `produced` (the input count), `consumed` (the output count), the
+`item` and `surface`, and the current `tick`.
+
+### `attention`
+
+Compact, attention-focused perception: machine status summary, nearest-first
+action list, power grid health, research state, game phase, and ghost and
+deconstruction counts. Operation: `attention`.
+
+| Parameter  | Type    | Default | Description                                          |
+| ---------- | ------- | ------- | ---------------------------------------------------- |
+| `surface`  | string  | unset   | Surface to scan. Unset means the engineer's surface. |
+| `force`    | string  | unset   | Force to scan. Unset means the engineer's force.     |
+| `position` | object  | unset   | Centre of the scan. Unset means the engineer.        |
+| `radius`   | number  | unset   | Only scan entities within this radius.               |
+| `limit`    | integer | `20`    | Maximum action entries to return                     |
+| `scan_cap` | integer | `2500`  | Maximum entities to scan                             |
+
+Returns `summary` (counts by type and status), `attention` (entities needing
+action, nearest first), `power` (grid health), `research`, `phase`, and the
+`ghosts` and `deconstruction` counts.
+
+### `plan_production`
+
+Read-only in-mod production planner. Operation: `plan_production`.
+
+| Parameter | Type   | Default  | Description                                          |
+| --------- | ------ | -------- | ---------------------------------------------------- |
+| `item`    | string | required | Item to plan                                         |
+| `rate`    | number | `10`     | Desired production rate, items per minute            |
+| `force`   | string | unset    | Force to plan for. Unset means the engineer's force. |
+
+Returns a dependency `tree` (recipes, machines and rate-based machine counts),
+the `research` path that is still missing, any `blockers`, and `feasible`.
 
 ## Trains
 

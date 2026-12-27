@@ -13,7 +13,7 @@ holds all game logic and all state.
 
 ## What It Does
 
-- Declares 33 tools. Each one forwards to a single mod operation and returns the mod's
+- Declares 37 tools. Each one forwards to a single mod operation and returns the mod's
   JSON response as a string. [MCP Tools](tools.md) documents every tool.
 - Talks to Factorio over RCON, one command at a time, with a new connection for each
   command.

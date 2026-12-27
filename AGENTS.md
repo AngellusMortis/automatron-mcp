@@ -114,6 +114,24 @@ version of these commands.
   `just lint lua` regenerate them when missing or stale.
 - The mod's console command is `/automatron-mcp`.
 
+## Adding a tool/operation
+
+A new operation/tool touches every layer; missing one breaks CI or leaves
+stale counts. Update all of:
+
+- `mod/src/lib/*.lua` — the operation handler.
+- `mod/src/control.lua` — register the operation; install it in
+  `mod/test/coverage.lua` if it needs coverage setup.
+- `mcp/src/automatron_mcp/server.py` — the `@server.tool()` wrapper.
+- `mod/test/test_*.lua` — the mod tests, registered in `mod/test/main.lua`.
+- `mcp/tests/test_server.py` — the Python unit tests.
+- `mcp/tests/integration/test_ping.py` — `TOOL_COUNT` (CI fails if stale).
+- Tool counts and docs: `README.md`, `docs/mcp/index.md`, and
+  `docs/mcp/tools.md` (index row + per-tool section).
+
+Then run: `just lint --check`, `just test mcp`, `just test mod`,
+`just test e2e --ci`, `just lint docs`.
+
 ## Test harness conventions
 
 - `test/` is completely standalone: it must know nothing about this
@@ -123,7 +141,7 @@ version of these commands.
   or `docs/test/`. The published image is
   `ghcr.io/angellusmortis/factorio-test`, never `automatron-mcp-test`.
   The Dockerfile's build context is `test/` itself (`COPY
-  factorio-test-runner`, not `COPY test/factorio-test-runner`), with a
+factorio-test-runner`, not `COPY test/factorio-test-runner`), with a
   `test/.dockerignore` next to it. Other parts of the repo may reference
   `test/`; `test/` never references them back.
 - `docs/test/` documents the harness only, as if it were its own repo:

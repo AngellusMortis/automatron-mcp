@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from tests.integration.conftest import MCPClient
 
-TOOL_COUNT = 33
+TOOL_COUNT = 37
 
 
 def test_list_tools_discovers_every_tool(mcp: MCPClient) -> None:
