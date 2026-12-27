@@ -115,7 +115,7 @@ bundled lab-tile save and exits; it cannot host RCON.
   `entity_inventory`, `configure_entity`, `get_world`, and the
   request-cache (same `id` twice returns the cached response).
 
-## 4. Code coverage
+## 4. Code coverage ✅ done
 
 Python and Lua both, since neither is conventional here. Neither enforces
 any threshold — they only generate reports. The standard format is Cobertura

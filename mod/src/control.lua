@@ -26,6 +26,11 @@ local operations = {}
 -- player's explicit GUI action can grant consent to render on that client.
 ---@type table<string, fun(...): any>
 local server_only = {camera_shot = camera.shot}
+-- Wrap every entry point with a hit counter before the registry copies
+-- them, so the mod tests can report operation-level coverage (phase 4).
+if script.active_mods["factorio-test"] then
+  require("test.coverage").install(agent, world, blueprints, camera)
+end
 for _, group in ipairs({agent.operations, world.operations, blueprints.operations}) do
   for name, handler in pairs(group) do operations[name] = handler end
 end
@@ -140,5 +145,7 @@ remote.add_interface("automatron-mcp", interface)
 -- FactorioTest mod tests (phase 3): register the tests only when the
 -- factorio-test mod is present, so production runs are unaffected.
 if script.active_mods["factorio-test"] then
-  require("__factorio-test__/init")({"test/main"}, {load_luassert = true})
+  local coverage = require("test.coverage")
+  require("__factorio-test__/init")({"test/main"}, {load_luassert = true,
+    after_test_run = function() coverage.flush() end})
 end

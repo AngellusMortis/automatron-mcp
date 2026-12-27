@@ -50,9 +50,15 @@ compose *ARGS:
 # Run tests. `just test mcp` runs the pure-Python MCP unit tests
 # (mcp/tests, no Factorio); `just test mod` runs the FactorioTest
 # tier in the test container (test/Dockerfile);
-# `just test` runs every test target.
+# `just test` runs every test target. `--coverage` runs under coverage
+# and emits coverage.xml (no threshold is enforced).
 test *ARGS:
     .bin/test {{ ARGS }}
+
+# Run every test target under coverage and print the reports
+# (Python: coverage.py; Lua: operation-level hits from mod/test/coverage.lua).
+coverage:
+    .bin/test all --coverage
 
 # Run the MCP server (extra args pass through: `just mcp --help`)
 mcp *ARGS:

@@ -1,48 +1,73 @@
 #!/usr/bin/env bash
 # run the test suite
-# usage: test [TARGET]
+# usage: test [TARGET] [--coverage]
 # TARGET: "" or all (every test target), mcp (pure-Python unit tests),
 #         mod (FactorioTest headless, in the factorio-test container)
-# run `just install` first: --no-sync keeps the synced environment intact
+# --coverage runs the targets under coverage and emits coverage.xml
+# (Python: coverage.py; Lua: operation-level hits from mod/test/coverage.lua).
+# Reports only, no threshold is enforced. run `just install` first:
+# --no-sync keeps the synced environment intact
 set -o errexit
 set -o pipefail
 set -o nounset
 
 REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+COVERAGE="false"
 
 function usage() {
-    echo "Usage: test [TARGET]"
+    echo "Usage: test [TARGET] [--coverage]"
     echo "TARGET: \"\" or all, mcp or mod"
 }
 
 function parse_args() {
-    local target="${1:-}"
-    case "${target}" in
-        ""|all|mcp|mod)
-            echo "${target}"
-            ;;
-        -h|--help)
-            usage
-            exit 0
-            ;;
-        *)
-            echo "unknown test target '${target}' (expected mcp, mod or all)" >&2
-            exit 1
-            ;;
-    esac
+    # target is a global: command substitution would lose the assignment
+    target=""
+    for arg in "$@"; do
+        case "${arg}" in
+            --coverage)
+                COVERAGE="true"
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            ""|all|mcp|mod)
+                target="${arg}"
+                ;;
+            *)
+                echo "unknown test target '${arg}' (expected mcp, mod or all)" >&2
+                exit 1
+                ;;
+        esac
+    done
 }
 
 function run_mcp() {
-    uv run --project mcp --no-sync pytest mcp/tests
+    if [[ "${COVERAGE}" == "true" ]]; then
+        uv run --project mcp --no-sync coverage run --source=automatron_mcp -m pytest mcp/tests
+        uv run --project mcp --no-sync coverage xml -o coverage.xml
+        uv run --project mcp --no-sync coverage report
+    else
+        uv run --project mcp --no-sync pytest mcp/tests
+    fi
 }
 
 function run_mod() {
-    docker compose --profile test run --rm test test
+    if [[ "${COVERAGE}" == "true" ]]; then
+        mkdir -p "${REPO_ROOT}/.runtime/coverage"
+        docker compose --profile test run --rm \
+            --volume "${REPO_ROOT}/.runtime/coverage:/factorio-test-data/script-output" \
+            test test
+        .bin/coverage
+    else
+        docker compose --profile test run --rm test test
+    fi
 }
 
 function main() {
-    local target
-    target="$(parse_args "$@")"
+    # parse_args sets COVERAGE and target as side effects, so it must run
+    # in this shell, not in a command substitution.
+    parse_args "$@"
     cd "${REPO_ROOT}"
     case "${target}" in
         ""|all)

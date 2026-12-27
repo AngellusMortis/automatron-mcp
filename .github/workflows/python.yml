@@ -1,95 +1,111 @@
 name: 🧺 Python
 
 "on":
-  push:
-    branches: [master]
-    paths:
-      - "mcp/**"
-      - "justfile"
-      - ".bin/**"
-      - ".github/workflows/python.yml"
-      - ".github/workflows/actions.lock"
-  pull_request:
-    branches: [master]
-    paths:
-      - "mcp/**"
-      - "justfile"
-      - ".bin/**"
-      - ".github/workflows/python.yml"
-      - ".github/workflows/actions.lock"
+    push:
+        branches: [master]
+        paths:
+            - "mcp/**"
+            - "justfile"
+            - ".bin/**"
+            - ".github/workflows/python.yml"
+            - ".github/workflows/actions.lock"
+    pull_request:
+        branches: [master]
+        paths:
+            - "mcp/**"
+            - "justfile"
+            - ".bin/**"
+            - ".github/workflows/python.yml"
+            - ".github/workflows/actions.lock"
 
 jobs:
-  build:
-    name: 📦 Build Package
-    runs-on: ubuntu-latest
-    steps:
-      - name: ⬇️ Checkout Repo
-        uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0  # full history so hatch-vcs can resolve the version from tags
+    build:
+        name: 📦 Build Package
+        runs-on: ubuntu-latest
+        steps:
+            - name: ⬇️ Checkout Repo
+              uses: actions/checkout@v7.0.1
+              with:
+                  fetch-depth: 0 # full history so hatch-vcs can resolve the version from tags
 
-      - name: 📦 Install uv
-        # matches mcp/.python-version
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.15"
+            - name: 📦 Install uv
+              # matches mcp/.python-version
+              uses: astral-sh/setup-uv@v10.4.2
+              with:
+                  python-version: "3.15"
 
-      - name: 📦 Install just
-        uses: taiki-e/install-action@v2.91.9
-        with:
-          tool: just
+            - name: 📦 Install just
+              uses: taiki-e/install-action@v2.91.9
+              with:
+                  tool: just
 
+            - name: 📦 Build sdist and wheel
+              run: uv build --project mcp
 
-      - name: 📦 Build sdist and wheel
-        run: uv build --project mcp
+    test:
+        name: 🧪 MCP Unit Tests
+        runs-on: ubuntu-latest
+        steps:
+            - name: ⬇️ Checkout Repo
+              uses: actions/checkout@v7.0.1
 
-  test:
-    name: 🧪 MCP Unit Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: ⬇️ Checkout Repo
-        uses: actions/checkout@v7.0.1
+            - name: 📦 Install uv
+              # matches mcp/.python-version
+              uses: astral-sh/setup-uv@v10.4.2
+              with:
+                  python-version: "3.15"
 
-      - name: 📦 Install uv
-        # matches mcp/.python-version
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.15"
+            - name: 📦 Install just
+              uses: taiki-e/install-action@v2.91.9
+              with:
+                  tool: just
 
-      - name: 📦 Install just
-        uses: taiki-e/install-action@v2.91.9
-        with:
-          tool: just
+            - name: 📦 Install dependencies
+              run: uv sync --project mcp --all-groups
 
-      - name: 📦 Install dependencies
-        run: uv sync --project mcp --all-groups
+            - name: 🧪 Test
+              run: just test mcp --coverage
 
-      - name: 🧪 Test
-        run: just test mcp
+            - name: 📋 Coverage summary
+              run: |
+                  {
+                    echo "## Python coverage"
+                    echo
+                    echo '```'
+                    uv run --project mcp --no-sync coverage report
+                    echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"
 
-  lint:
-    name: 🧹 Lint & Format
-    runs-on: ubuntu-latest
-    steps:
-      - name: ⬇️ Checkout Repo
-        uses: actions/checkout@v7.0.1
+            - name: 📤 Upload coverage
+              uses: actions/upload-artifact@v7.0.1
+              with:
+                  name: python-coverage
+                  path: coverage.xml
+                  if-no-files-found: error
 
-      - name: 📦 Install uv
-        # matches mcp/.python-version
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: "3.15"
+    lint:
+        name: 🧹 Lint & Format
+        runs-on: ubuntu-latest
+        steps:
+            - name: ⬇️ Checkout Repo
+              uses: actions/checkout@v7.0.1
 
-      - name: 📦 Install just
-        uses: taiki-e/install-action@v2.91.9
-        with:
-          tool: just
+            - name: 📦 Install uv
+              # matches mcp/.python-version
+              uses: astral-sh/setup-uv@v10.4.2
+              with:
+                  python-version: "3.15"
 
-      - name: 📦 Install dependencies
-        run: uv sync --project mcp --all-groups
+            - name: 📦 Install just
+              uses: taiki-e/install-action@v2.91.9
+              with:
+                  tool: just
 
-      - name: 🧹 Lint
-        run: just lint ruff --check --ci
+            - name: 📦 Install dependencies
+              run: uv sync --project mcp --all-groups
 
-      - name: 🔍 Type Check
-        run: just lint ty --check --ci
+            - name: 🧹 Lint
+              run: just lint ruff --check --ci
+
+            - name: 🔍 Type Check
+              run: just lint ty --check --ci

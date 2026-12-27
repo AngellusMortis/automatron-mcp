@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Report operation-level Lua coverage from the mod test run.
+
+Reads .runtime/coverage/automatron-mcp-coverage.txt ("file:function:hits"
+lines written by mod/test/coverage.lua via helpers.write_file) and emits
+coverage.xml (Cobertura, <method> per entry point) plus a Markdown table
+for $GITHUB_STEP_SUMMARY. Informational only: no threshold is enforced.
+"""
+
+import os
+import sys
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATS = ROOT / ".runtime" / "coverage" / "automatron-mcp-coverage.txt"
+
+
+def read_stats():
+    per_file = defaultdict(list)
+    for line in STATS.read_text().splitlines():
+        file, name, hits = line.rsplit(":", 2)
+        per_file[file].append((name, int(hits)))
+    return per_file
+
+
+def main():
+    per_file = read_stats()
+    coverage = ET.Element("coverage", {
+        "version": "1.0",
+        "timestamp": "0",
+    })
+    packages = ET.SubElement(coverage, "packages")
+    total_hit = total_all = 0
+    rows = []
+    for file in sorted(per_file):
+        entries = per_file[file]
+        hit = sum(1 for _, hits in entries if hits > 0)
+        rate = hit / len(entries) if entries else 0
+        total_hit += hit
+        total_all += len(entries)
+        package = ET.SubElement(packages, "package", {
+            "name": file, "line-rate": f"{rate:.4f}",
+        })
+        classes = ET.SubElement(package, "classes")
+        cls = ET.SubElement(classes, "class", {
+            "name": file, "filename": file, "line-rate": f"{rate:.4f}",
+        })
+        methods = ET.SubElement(cls, "methods")
+        for name, hits in entries:
+            ET.SubElement(methods, "method", {
+                "name": name, "line-rate": "1.0000" if hits > 0 else "0.0000",
+            })
+        rows.append((file, hit, len(entries), rate))
+    coverage.set("line-rate", f"{total_hit / total_all:.4f}" if total_all else "0.0000")
+    # mod/coverage.xml, not the repo root: the Python run writes its own
+    # coverage.xml there and the two would clobber each other.
+    ET.ElementTree(coverage).write(ROOT / "mod" / "coverage.xml", encoding="utf-8",
+                                    xml_declaration=True)
+    # Align every column to its widest cell so the table is readable in a
+    # terminal and in the GitHub summary alike.
+    file_width = max([len("File")] + [len(file) + 2 for file, _, _, _ in rows] + [len("**Total**") + 4])
+    num_width = max([len("Covered"), len("Total")] + [len(str(total)) for _, _, total, _ in rows] + [len(str(total_all)) + 4])
+    pct_width = max([len("%")] + [len(f"{rate:.0%}") for _, _, _, rate in rows] + [len(f"{total_hit / total_all:.0%}") + 4])
+
+    def row(file, hit, total, rate, bold=False):
+        wrap = lambda s: f"**{s}**" if bold else s
+        return f"| {wrap(file).ljust(file_width)} | {wrap(str(hit)).rjust(num_width)} | {wrap(str(total)).rjust(num_width)} | {wrap(f'{rate:.0%}').rjust(pct_width)} |"
+
+    table = [
+        f"| {'File'.ljust(file_width)} | {'Covered'.rjust(num_width)} | {'Total'.rjust(num_width)} | {'%'.rjust(pct_width)} |",
+        f"| {'-' * file_width} | {'-' * num_width} | {'-' * num_width} | {'-' * pct_width} |",
+    ]
+    for file, hit, total, rate in rows:
+        table.append(row(f"`{file}`", hit, total, rate))
+    table.append(row("Total", total_hit, total_all, total_hit / total_all, bold=True))
+    print("\n".join(table))
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as handle:
+            handle.write("## Lua coverage (mod tests)\n\n")
+            handle.write("\n".join(table) + "\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

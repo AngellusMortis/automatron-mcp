@@ -53,7 +53,14 @@ root = ".."
 packages = ["src/automatron_mcp"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.17,<0.18", "ty>=1.0", "rumdl>=0.4", "yamllint"]
+dev = [
+    "coverage>=7",
+    "pytest>=8",
+    "ruff>=0.17,<0.18",
+    "ty>=1.0",
+    "rumdl>=0.4",
+    "yamllint",
+]
 
 [tool.ruff]
 # line-length 88, ALL rules, mccabe 10, NumPy docstrings. `preview` is on;
@@ -72,9 +79,9 @@ explicit-preview-rules = true
 # the numpy docstring convention turns the D rules off; they stay on
 # through these, and DOC* enforce Parameters/Returns/Raises sections
 extend-select = [
-    "D213", # multi-line summary on the second line
-    "D413", # blank line after the last section
-    "D417", # every parameter documented once a Parameters section exists
+    "D213",   # multi-line summary on the second line
+    "D413",   # blank line after the last section
+    "D417",   # every parameter documented once a Parameters section exists
     "DOC201", # a Returns section when the function returns a value
     "DOC202", # no Returns section when it does not
     "DOC402", # a Yields section when it yields
@@ -83,13 +90,13 @@ extend-select = [
     "DOC502", # no Raises section for what it does not raise
 ]
 ignore = [
-    "D202", # prefer empty line after docstring
-    "D203", # incompatible with D211
-    "D212", # incompatible with D213
+    "D202",   # prefer empty line after docstring
+    "D203",   # incompatible with D211
+    "D212",   # incompatible with D213
     "COM812", # incompatible ruff format
     "ISC001", # incompatible ruff format
     "FIX002", # do not enforce
-    "TD", # TODO comments are fine
+    "TD",     # TODO comments are fine
     "CPY001", # no copyright header convention yet
 ]
 
@@ -135,9 +142,7 @@ respect-type-ignore-comments = true
 
 [tool.rumdl]
 # LICENSE.md keeps its byte-for-byte legal text.
-exclude = [
-    "LICENSE.md",
-]
+exclude = ["LICENSE.md"]
 disable = [
     "MD026", # its fix drops the trailing `!` from a heading
     "MD033", # README embeds the layout as HTML-free text; keep it simple
