@@ -75,7 +75,8 @@ version of these commands.
 ## MCP server conventions
 
 - `mcp/src/automatron_mcp/__main__.py` is the CLI entry point only (`main()`: env →
-  `Bridge`, heartbeat thread, `configure(bridge)` then `server.run()`). The console
+  `Bridge`, `configure(bridge)` then `server.run()` with a heartbeat task on the
+  event loop). The console
   script is `automatron-mcp = "automatron_mcp.__main__:main"` and
   `python -m automatron_mcp` works.
 - `server.py` owns the module-level `MCPServer` (`server`) and `configure(bridge)`;
@@ -134,7 +135,8 @@ stale counts. Update all of:
 - `mcp/src/automatron_mcp/tools/<group>/<module>.py` (or `tools/player/...` for
   player tools) — the `@server.tool()` wrapper.
 - `mod/test/test_*.lua` — the mod tests, registered in `mod/test/main.lua`.
-- `mcp/tests/test_server.py` — the Python unit tests.
+- `mcp/tests/tools/<group>/test_<module>.py` (mirroring `tools/`) — the Python unit
+  tests; server-level wrapping stays in `mcp/tests/test_server.py`.
 - `mcp/tests/integration/test_ping.py` — `TOOL_COUNT` (CI fails if stale).
 - Tool counts and docs: `README.md`, `docs/mcp/index.md`, and
   `docs/mcp/tools.md` (index row + per-tool section).

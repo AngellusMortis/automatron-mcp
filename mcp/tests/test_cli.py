@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
 import runpy
-import threading
 from pathlib import Path
 from typing import Any
 
@@ -65,38 +65,28 @@ def test_bridge_from_env_rejects_non_integer_port() -> None:
         cli.bridge_from_env({"FACTORIO_RCON_PORT": "not-a-port"})
 
 
-def test_start_heartbeat_pings_until_stopped(
+def test_heartbeat_pings_on_interval(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The heartbeat thread calls bridge.call('ping') on each wait cycle."""
+    """The heartbeat task pings, sleeps, and pings again."""
     pings: list[str] = []
     bridge = Bridge("pw")
-    bridge.call = lambda op, *_args, **_kw: pings.append(op)  # type: ignore[ty:invalid-assignment]
 
-    waits = iter([False, False, True])
+    async def _call(op: str, *_args: object, **_kw: object) -> dict[str, object]:
+        pings.append(op)
+        return {}
 
-    class FakeEvent:
-        def wait(self, _timeout: float) -> bool:
-            return next(waits)
+    bridge.call = _call  # type: ignore[ty:invalid-assignment]
+    sleeps = iter([None, None])
 
-        def set(self) -> None:
-            pass
+    async def _sleep(_timeout: float) -> None:
+        next(sleeps)
+        raise asyncio.CancelledError
 
-    monkeypatch.setattr(threading, "Event", FakeEvent)
-
-    class SyncThread:
-        def __init__(self, target: object, *, daemon: bool = False) -> None:
-            self._target = target
-            _ = daemon  # accepted to match threading.Thread's signature
-
-        def start(self) -> None:
-            assert callable(self._target)
-            self._target()
-
-    monkeypatch.setattr(threading, "Thread", SyncThread)
-    stop = cli.start_heartbeat(bridge)
-    assert pings == ["ping", "ping"]
-    stop()
+    monkeypatch.setattr(asyncio, "sleep", _sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(cli.heartbeat(bridge))
+    assert pings == ["ping"]
 
 
 def test_main_builds_bridge_starts_heartbeat_and_runs_server(
@@ -114,13 +104,19 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
         return built["bridge"]
 
     class FakeServer:
-        def run(self) -> None:
+        async def run_stdio_async(self) -> None:
             server_ran.append(True)
 
     monkeypatch.setattr(cli, "bridge_from_env", _bridge_from_env)
-    monkeypatch.setattr(cli, "start_heartbeat", lambda _bridge: lambda: None)
     monkeypatch.setattr(cli, "configure", lambda _bridge: None)
     monkeypatch.setattr(cli, "server", FakeServer())
+
+    class FakeAnyio:
+        @staticmethod
+        def run(fn: Any, *args: Any) -> None:  # noqa: ANN401
+            asyncio.run(fn(*args))
+
+    monkeypatch.setattr(cli, "anyio", FakeAnyio())
     cli.main()
     assert built["bridge"].host == cli.DEFAULT_HOST
     assert built["bridge"].port == cli.DEFAULT_PORT

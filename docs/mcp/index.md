@@ -113,7 +113,7 @@ further message.
 | `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                        |
 | `mcp/src/automatron_mcp/__main__.py` | CLI entry point: bridge from the environment, heartbeat, run the server                                                       |
 | `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                            |
-| `mcp/src/automatron_mcp/cli.py`      | Environment parsing, heartbeat thread and `main`                                                                              |
+| `mcp/src/automatron_mcp/cli.py`      | Environment parsing, heartbeat task and `main`                                                                                |
 | `mcp/src/automatron_mcp/server.py`   | The module-level `MCPServer`, bridge binding and the `invoke` / `invoke_lua` helpers                                          |
 | `mcp/src/automatron_mcp/tools/`      | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`)                                                  |
 
@@ -134,7 +134,7 @@ further message.
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server`           | The module-level `MCPServer`. Every tool is a module-level `async` function decorated with `@server.tool()`. The function name is the tool name, the docstring is the tool description and the signature is the input schema. |
 | `configure`        | Binds the `Bridge` that `invoke` and `invoke_lua` use. Called once by the CLI before `server.run()`.                                                                                                                          |
-| `invoke`           | Runs `Bridge.call` in a worker thread, turns `BridgeError` and `OSError` into a tool error and returns the envelope as JSON text.                                                                                             |
+| `invoke`           | Awaits `Bridge.call` directly, turns `BridgeError` and `OSError` into a tool error and returns the envelope as JSON text.                                                                                                     |
 | `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops framework locals such as `invoke` and `server`.                                                                                                    |
 
 Tools are split by what each tool needs. `tools/read/` reads game information

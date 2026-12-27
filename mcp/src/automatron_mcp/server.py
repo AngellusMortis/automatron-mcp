@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 from typing import Any
 
@@ -79,7 +78,7 @@ async def invoke(operation: str, params: dict[str, Any] | None = None) -> str:
     """
     bridge = _transport()
     try:
-        result = await asyncio.to_thread(bridge.call, operation, params)
+        result = await bridge.call(operation, params)
     except (BridgeError, OSError) as exc:
         raise ToolError(str(exc)) from exc
     return json.dumps(result, ensure_ascii=False)
@@ -101,7 +100,7 @@ async def invoke_lua(code: str) -> str:
 
     """
     bridge = _transport()
-    return await asyncio.to_thread(bridge.lua, code)
+    return await bridge.lua(code)
 
 
 def locals_to_params(values: dict[str, Any]) -> dict[str, Any]:

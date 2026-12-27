@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import socket
 import struct
-from collections import deque
-from typing import Any, Self
+from typing import Any
 
 import pytest
 from mcp.types import CallToolResult, TextContent
@@ -26,55 +24,61 @@ def sized_packet(size: int) -> bytes:
     return struct.pack("<i", size) + b"x" * size
 
 
-class FakeSocket:
-    """Scripted socket: serves packet bytes on recv, records sendall."""
+class FakeConnection:
+    """Scripted stream pair: serves packet bytes on read, records write."""
 
     def __init__(self, chunks: list[bytes], chunk_size: int | None = None) -> None:
-        self._chunks = deque(chunks)
+        self._chunks = list(chunks)
         self._chunk_size = chunk_size
         self.sent: list[bytes] = []
         self.closed = False
 
-    def recv(self, size: int) -> bytes:
+    async def read(self, size: int) -> bytes:
         if not self._chunks:
             return b""
         chunk = self._chunks[0]
         if len(chunk) <= size and (
             self._chunk_size is None or len(chunk) <= self._chunk_size
         ):
-            self._chunks.popleft()
+            self._chunks.pop(0)
             return chunk
         take = size if self._chunk_size is None else min(size, self._chunk_size)
         self._chunks[0] = chunk[take:]
         return chunk[:take]
 
-    def sendall(self, data: bytes) -> None:
+    def write(self, data: bytes) -> None:
         self.sent.append(data)
 
-    def __enter__(self) -> Self:
-        return self
+    async def drain(self) -> None:
+        return None
 
-    def __exit__(self, *_: object) -> None:
+    def close(self) -> None:
         self.closed = True
+
+    async def wait_closed(self) -> None:
+        return None
 
 
 @pytest.fixture
-def queue(monkeypatch: pytest.MonkeyPatch) -> list[FakeSocket]:
-    """Patch ``socket.create_connection`` to hand out queued FakeSockets."""
-    pending: list[FakeSocket] = []
+def queue(monkeypatch: pytest.MonkeyPatch) -> list[FakeConnection]:
+    """Patch ``asyncio.open_connection`` to hand out queued FakeConnections."""
+    pending: list[FakeConnection] = []
 
-    def _create_connection(_addr: tuple[str, int], **_kw: Any) -> FakeSocket:  # noqa: ANN401
-        return pending.pop(0)
+    async def _open_connection(
+        _host: str, _port: int, **_kw: object
+    ) -> tuple[FakeConnection, FakeConnection]:
+        conn = pending.pop(0)
+        return conn, conn
 
-    monkeypatch.setattr(socket, "create_connection", _create_connection)
+    monkeypatch.setattr(asyncio, "open_connection", _open_connection)
     return pending
 
 
-def fake(queue: list[FakeSocket], *chunks: bytes, **kw: Any) -> FakeSocket:  # noqa: ANN401
-    """Queue one scripted socket and return it for sendall assertions."""
-    sock = FakeSocket(list(chunks), **kw)
-    queue.append(sock)
-    return sock
+def fake(queue: list[FakeConnection], *chunks: bytes, **kw: Any) -> FakeConnection:  # noqa: ANN401
+    """Queue one scripted connection and return it for send assertions."""
+    conn = FakeConnection(list(chunks), **kw)
+    queue.append(conn)
+    return conn
 
 
 class FakeBridge:
@@ -90,7 +94,7 @@ class FakeBridge:
         self.result = result if result is not None else {"ok": True, "value": 1}
         self.error = error
 
-    def call(
+    async def call(
         self, operation: str, params: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         self.calls.append((operation, params))
@@ -98,7 +102,7 @@ class FakeBridge:
             raise self.error
         return self.result
 
-    def lua(self, code: str) -> str:
+    async def lua(self, code: str) -> str:
         self.lua_calls.append(code)
         return "lua-result"
 

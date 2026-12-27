@@ -2,18 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import os
-import threading
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+import anyio
 
 from . import tools  # noqa: F401  # importing registers every tool module
 from .bridge import Bridge
 from .server import configure, server
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 ERROR_BOTH_PASSWORDS = (
     "Set only one of FACTORIO_RCON_PASSWORD and FACTORIO_RCON_PASSWORD_FILE"
@@ -95,41 +93,38 @@ def bridge_from_env(
     )
 
 
-def start_heartbeat(bridge: Bridge) -> Callable[[], None]:
+async def heartbeat(bridge: Bridge) -> None:
     """
-    Ping the game every few seconds on a daemon thread.
+    Ping the game every few seconds on the event loop.
 
     Parameters
     ----------
     bridge : Bridge
         Transport to ping; failures are swallowed.
 
-    Returns
-    -------
-    Callable[[], None]
-        A function that stops the heartbeat thread.
-
     """
-    stop = threading.Event()
+    while True:
+        with contextlib.suppress(OSError, RuntimeError):
+            await bridge.call("ping")
+        await asyncio.sleep(HEARTBEAT_INTERVAL)
 
-    def heartbeat() -> None:
-        while not stop.wait(HEARTBEAT_INTERVAL):
-            with contextlib.suppress(OSError, RuntimeError):
-                bridge.call("ping")
 
-    threading.Thread(target=heartbeat, daemon=True).start()
-    return stop.set
+async def _run(bridge: Bridge) -> None:
+    """Run the stdio server with the heartbeat task on the same loop."""
+    task = asyncio.create_task(heartbeat(bridge))
+    try:
+        await server.run_stdio_async()
+    finally:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 def main() -> None:
     """Run the MCP server from environment configuration."""
     bridge = bridge_from_env()
-    stop_heartbeat = start_heartbeat(bridge)
     configure(bridge)
-    try:
-        server.run()
-    finally:
-        stop_heartbeat()
+    anyio.run(_run, bridge)
 
 
 if __name__ == "__main__":  # pragma: no cover
