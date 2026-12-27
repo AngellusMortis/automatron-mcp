@@ -14,6 +14,12 @@ project adheres to [Semantic Versioning](https://semver.org/).
   `server` mode, so a fresh container no longer fails on the first
   symlink.
 
+### Changed
+
+- The test container image is now built for `linux/amd64` and
+  `linux/arm64` (multi-platform, via QEMU emulation), so arm64 hosts
+  can pull and run it natively.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

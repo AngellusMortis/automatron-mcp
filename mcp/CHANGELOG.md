@@ -6,6 +6,14 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-26
+
+### Changed
+
+- The MCP container image is now built for `linux/amd64` and
+  `linux/arm64` (multi-platform, via QEMU emulation), so arm64 hosts
+  can pull and run it natively.
+
 ## [0.1.1] - 2026-12-26
 
 ### Fixed

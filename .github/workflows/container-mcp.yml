@@ -62,6 +62,11 @@ jobs:
           GITHUB_REF: ${{ inputs.ref && format('refs/tags/{0}', inputs.ref) || github.ref }}
         run: .github/scripts/compute-version
 
+      # QEMU emulates arm64 on the amd64 runner so one build can
+      # produce both architectures.
+      - name: 🐧 Setup QEMU
+        uses: docker/setup-qemu-action@v3
+
       - name: 🛠️ Setup Buildx
         uses: docker/setup-buildx-action@v4.4.1
 
@@ -77,6 +82,7 @@ jobs:
       - name: 📦 Build And Push
         uses: docker/build-push-action@v7.4.0
         with:
+          platforms: linux/amd64,linux/arm64
           context: .
           file: mcp/Dockerfile
           target: ${{ matrix.target }}
