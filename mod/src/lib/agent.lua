@@ -447,7 +447,16 @@ end
 M.operations.entity_inventory = function(s, p)
   local e = target(s, p)
   local inv = inventory(e, p.inventory)
-  return {contents = inv.get_contents(), slots = #inv, empty_slots = inv.count_empty_stacks()}
+  -- count_empty_stacks ignores bar limits and misleads capacity checks;
+  -- count only the empty stacks before the bar (KillM 0.1.14 by claudio_sbc).
+  local bar = inv.supports_bar() and inv.get_bar() or (#inv + 1)
+  local last = math.min(bar - 1, #inv)
+  local free = 0
+  for i = 1, last do
+    if not inv[i].valid_for_read then free = free + 1 end
+  end
+  return {contents = inv.get_contents(), slots = #inv, empty_slots = inv.count_empty_stacks(),
+    bar = bar, free_slots = free}
 end
 
 M.operations.transfer_items = function(s, p)

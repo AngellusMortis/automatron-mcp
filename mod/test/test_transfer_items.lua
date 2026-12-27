@@ -29,4 +29,23 @@ describe("transfer_items and entity_inventory", function()
     assert.are.equal(from.transferred, 2)
     assert.are.equal(from.destination_count, 4)
   end)
+
+  test("entity_inventory reports free slots before the bar only", function()
+    -- count_empty_stacks ignores bar limits, so free_slots must count
+    -- only the empty stacks before the bar (KillM 0.1.14 by claudio_sbc).
+    -- a chest has no bar, so free_slots equals empty_slots and bar is
+    -- one past the last slot.
+    local a = agent()
+    a.get_main_inventory().insert{name = "wooden-chest", count = 1}
+    local placed = invoke("place_entity", {item = "wooden-chest",
+      position = {x = a.position.x + 6, y = a.position.y + 6}})
+    local chest = a.surface.find_entity("wooden-chest", placed.position)
+    assert.is_truthy(chest)
+    local inv = chest.get_inventory(defines.inventory.chest)
+    inv.insert{name = "iron-plate", count = 3}
+    local result = invoke("entity_inventory", {unit_number = chest.unit_number})
+    assert.are.equal(result.bar, result.slots + 1)
+    assert.are.equal(result.free_slots, result.empty_slots)
+    assert.are.equal(result.free_slots, result.slots - 1)
+  end)
 end)
