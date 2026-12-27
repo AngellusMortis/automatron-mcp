@@ -116,6 +116,14 @@ def test_attention_forwards() -> None:
     ]
 
 
+def test_plan_production_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "plan_production", item="iron-plate")
+    assert bridge.calls == [
+        ("plan_production", {"item": "iron-plate", "rate": 10, "force": None})
+    ]
+
+
 def test_craft_forwards() -> None:
     bridge = FakeBridge()
     run_tool(bridge, "craft", recipe="iron-gear-wheel", count=2)

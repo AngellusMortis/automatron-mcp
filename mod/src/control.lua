@@ -1,6 +1,7 @@
 local agent = require("lib.agent")
 local world = require("lib.world")
 local attention = require("lib.attention")
+local planner = require("lib.planner")
 local blueprints = require("lib.blueprints")
 local camera = require("lib.camera")
 
@@ -30,9 +31,11 @@ local server_only = {camera_shot = camera.shot}
 -- Wrap every entry point with a hit counter before the registry copies
 -- them, so the mod tests can report operation-level coverage (phase 4).
 if script.active_mods["factorio-test"] then
-  require("test.coverage").install(agent, world, attention, blueprints, camera)
+  require("test.coverage").install(agent, world, attention, planner, blueprints, camera)
 end
-for _, group in ipairs({agent.operations, world.operations, attention.operations, blueprints.operations}) do
+local operation_groups = {agent.operations, world.operations, attention.operations,
+  planner.operations, blueprints.operations}
+for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end
 end
 operations.ping = function(s)

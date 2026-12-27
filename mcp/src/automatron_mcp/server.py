@@ -782,7 +782,7 @@ def _register_tools_3(server: MCPServer, invoke: Invoke, bridge: Bridge) -> None
 
 def _register_tools_4(server: MCPServer, invoke: Invoke) -> None:
     """
-    Register tools 33 through 34.
+    Register tools 33 through 35.
 
     Parameters
     ----------
@@ -836,6 +836,26 @@ def _register_tools_4(server: MCPServer, invoke: Invoke) -> None:
 
         """
         return await invoke("attention", locals_to_params(locals()))
+
+    @server.tool()
+    async def plan_production(
+        item: str,
+        rate: float = 10,
+        force: str | None = None,
+    ) -> str:
+        """
+        Plan production of an item at a rate, read-only.
+
+        Returns a dependency tree, missing research path, buildable
+        machine choice and rate-based machine counts.
+
+        Returns
+        -------
+        str
+            The tool result as JSON.
+
+        """
+        return await invoke("plan_production", locals_to_params(locals()))
 
 
 def create_server(bridge: Bridge) -> MCPServer:
