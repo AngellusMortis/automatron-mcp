@@ -13,11 +13,11 @@ The mod is used from inside the game in four ways:
 
 The mod registers `/mcp`. Its handler runs on the mod's state.
 
-| Sent By  | Command                            | Effect                                              |
-| -------- | ---------------------------------- | --------------------------------------------------- |
-| A player | `/mcp camera`             | Opens or closes the camera panel of that player     |
-| A player | `/mcp` with anything else | Prints `Usage: /mcp camera` to that player |
-| RCON     | `/mcp <json>`             | Runs one operation and prints a JSON response       |
+| Sent By  | Command                   | Effect                                          |
+| -------- | ------------------------- | ----------------------------------------------- |
+| A player | `/mcp camera`             | Opens or closes the camera panel of that player |
+| A player | `/mcp` with anything else | Prints `Usage: /mcp camera` to that player      |
+| RCON     | `/mcp <json>`             | Runs one operation and prints a JSON response   |
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot
   be run from the chat.
@@ -133,19 +133,19 @@ not pass on.
 
 ### Connection and World
 
-| Operation        | MCP Tool                                        | Parameters                                                                                                       | Not in the Tool |
-| ---------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------- |
-| `ping`           | [`automatron_ping`](../mcp/tools.md#automatron_ping)   | none                                                                                                             |                 |
-| `help`           | none                                            | none                                                                                                             |                 |
-| `world`          | [`get_world`](../mcp/tools.md#get_world)           | none                                                                                                             |                 |
-| `observe`        | [`observe`](../mcp/tools.md#observe)               | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |
-| `inspect_entity` | [`inspect_entity`](../mcp/tools.md#inspect_entity) | `unit_number`, `name`, `position`, `surface`                                                                     |                 |
-| `inspect_flow`   | [`inspect_flow`](../mcp/tools.md#inspect_flow)     | `unit_number`, `name`, `position`, `surface`                                                                     |                 |
+| Operation        | MCP Tool                                             | Parameters                                                                                                                   | Not in the Tool |
+| ---------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `ping`           | [`automatron_ping`](../mcp/tools.md#automatron_ping) | none                                                                                                                         |                 |
+| `help`           | none                                                 | none                                                                                                                         |                 |
+| `world`          | [`get_world`](../mcp/tools.md#get_world)             | none                                                                                                                         |                 |
+| `observe`        | [`observe`](../mcp/tools.md#observe)                 | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `statuses`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |
+| `inspect_entity` | [`inspect_entity`](../mcp/tools.md#inspect_entity)   | `unit_number`, `name`, `position`, `surface`                                                                                 |                 |
+| `inspect_flow`   | [`inspect_flow`](../mcp/tools.md#inspect_flow)       | `unit_number`, `name`, `position`, `surface`                                                                                 |                 |
 
 ### Engineer
 
-| Operation          | MCP Tool                                              | Parameters                                                                                                                                                          | Not in the Tool      |
-| ------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| Operation          | MCP Tool                                                 | Parameters                                                                                                                                                          | Not in the Tool      |
+| ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | `agent_status`     | [`get_agent_status`](../mcp/tools.md#get_agent_status)   | none                                                                                                                                                                |                      |
 | `respawn_agent`    | [`respawn_agent`](../mcp/tools.md#respawn_agent)         | none                                                                                                                                                                |                      |
 | `move_to`          | [`move_to`](../mcp/tools.md#move_to)                     | `x`, `y`, `surface`, `within` (0.5), `timeout` (120)                                                                                                                |                      |
@@ -158,12 +158,12 @@ not pass on.
 | `place_entity`     | [`place_entity`](../mcp/tools.md#place_entity)           | `item`, `position`, `direction` (0), `quality` (`normal`), `underground_type`, `surface`                                                                            | `surface`            |
 | `transfer_items`   | [`transfer_items`](../mcp/tools.md#transfer_items)       | `item`, `count`, `direction`, `unit_number`, `name`, `position`, `surface`, `inventory`, `quality` (`normal`)                                                       |                      |
 | `configure_entity` | [`configure_entity`](../mcp/tools.md#configure_entity)   | `unit_number`, `name`, `position`, `surface`, `recipe`, `quality`, `rotate`, `reverse`, `direction`, `station_name`, `control_parameters`                           | `quality`, `reverse` |
-| `entity_inventory` | none                                                  | `unit_number`, `name`, `position`, `surface`, `inventory`                                                                                                           |                      |
+| `entity_inventory` | none                                                     | `unit_number`, `name`, `position`, `surface`, `inventory`                                                                                                           |                      |
 
 ### Prototypes, Recipes, Research and Trains
 
-| Operation    | MCP Tool                                          | Parameters                                                                            | Not in the Tool |
-| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------- |
+| Operation    | MCP Tool                                             | Parameters                                                                            | Not in the Tool |
+| ------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------- |
 | `prototypes` | [`list_prototypes`](../mcp/tools.md#list_prototypes) | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                               |                 |
 | `recipes`    | [`list_recipes`](../mcp/tools.md#list_recipes)       | `query`, `include_locked`, `force`, `offset` (0), `limit` (50)                        | `force`         |
 | `research`   | [`research`](../mcp/tools.md#research)               | `start`, `force`                                                                      |                 |
@@ -171,8 +171,8 @@ not pass on.
 
 ### Blueprints and Plans
 
-| Operation           | MCP Tool                                              | Parameters                                                                                                                 | Not in the Tool |
-| ------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Operation           | MCP Tool                                                 | Parameters                                                                                                                 | Not in the Tool |
+| ------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | `blueprint_catalog` | [`blueprint_catalog`](../mcp/tools.md#blueprint_catalog) | `ref`, `query`, `recursive`, `offset` (0), `limit` (100)                                                                   |                 |
 | `blueprint_capture` | [`capture_blueprint`](../mcp/tools.md#capture_blueprint) | `surface`, `area`, `label` (`Captured layout`), `include_tiles`, `include_trains`, `force` (`player`)                      | `force`         |
 | `blueprint_import`  | [`import_blueprint`](../mcp/tools.md#import_blueprint)   | `data`                                                                                                                     |                 |
@@ -186,8 +186,8 @@ not pass on.
 
 ### Camera
 
-| Operation     | MCP Tool                                                  | Parameters                                 | Not in the Tool |
-| ------------- | --------------------------------------------------------- | ------------------------------------------ | --------------- |
+| Operation     | MCP Tool                                                     | Parameters                                 | Not in the Tool |
+| ------------- | ------------------------------------------------------------ | ------------------------------------------ | --------------- |
 | `camera_shot` | [`request_camera_shot`](../mcp/tools.md#request_camera_shot) | `preset`, `resolution`, `show_entity_info` |                 |
 
 ### Operations Without a Tool
@@ -234,22 +234,22 @@ not pass on.
 World operations describe an entity with the same record. `observe` returns the basic
 record unless `detailed` is set. `inspect_entity` always returns the detailed one.
 
-| Field                           | In       | Contents                                                                       |
-| ------------------------------- | -------- | ------------------------------------------------------------------------------ |
-| `name`, `type`                  | Basic    | Prototype name and type                                                        |
-| `unit_number`                   | Basic    | Unit number. Missing for entities that have none, such as resources and trees. |
-| `position`, `surface`, `force`  | Basic    | Where the entity is and which force owns it                                    |
-| `direction`, `quality`          | Basic    | Direction and quality name                                                     |
-| `status`                        | Basic    | The engine's numeric entity status, for entities that have one                 |
-| `ghost_name`                    | Basic    | Name of the entity a ghost stands for. Entity ghosts only.                     |
-| `amount`                        | Basic    | Remaining amount. Resources only.                                              |
-| `station_name`                  | Basic    | Name of the stop. Train stops only.                                            |
-| `health`                        | Detailed | Health                                                                         |
-| `recipe`                        | Detailed | Name of the recipe that is set                                                 |
-| `fluids`                        | Detailed | Fluid contents                                                                 |
-| `electric_network_id`, `energy` | Detailed | Electric network and stored energy                                             |
-| `inventories`                   | Detailed | One entry for each inventory the entity has                                    |
-| `rail_connections`              | Detailed | Connected rails. Rails only.                                                   |
+| Field                           | In       | Contents                                                                                                                                 |
+| ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`, `type`                  | Basic    | Prototype name and type                                                                                                                  |
+| `unit_number`                   | Basic    | Unit number. Missing for entities that have none, such as resources and trees.                                                           |
+| `position`, `surface`, `force`  | Basic    | Where the entity is and which force owns it                                                                                              |
+| `direction`, `quality`          | Basic    | Direction and quality name                                                                                                               |
+| `status`                        | Basic    | The engine's numeric entity status, for entities that have one. Filter with `statuses` on `observe`; see [Entity Statuses](statuses.md). |
+| `ghost_name`                    | Basic    | Name of the entity a ghost stands for. Entity ghosts only.                                                                               |
+| `amount`                        | Basic    | Remaining amount. Resources only.                                                                                                        |
+| `station_name`                  | Basic    | Name of the stop. Train stops only.                                                                                                      |
+| `health`                        | Detailed | Health                                                                                                                                   |
+| `recipe`                        | Detailed | Name of the recipe that is set                                                                                                           |
+| `fluids`                        | Detailed | Fluid contents                                                                                                                           |
+| `electric_network_id`, `energy` | Detailed | Electric network and stored energy                                                                                                       |
+| `inventories`                   | Detailed | One entry for each inventory the entity has                                                                                              |
+| `rail_connections`              | Detailed | Connected rails. Rails only.                                                                                                             |
 
 - An inventory entry has `index`, `name`, `aliases`, `slots` and `contents`. The engine
   uses one index for different inventory names, so `aliases` lists every name of the

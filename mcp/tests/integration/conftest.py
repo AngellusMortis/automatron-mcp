@@ -130,6 +130,9 @@ def mcp() -> Iterator[MCPClient]:
     yield holder
     loop.call_soon_threadsafe(stop.set)
     thread.join(timeout=10)
+    # An unclosed loop leaks its self-pipe socketpair (and warns under
+    # devmode); close it once the session has drained.
+    loop.close()
 
 
 @pytest.fixture(autouse=True)

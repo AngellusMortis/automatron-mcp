@@ -62,7 +62,7 @@ engineer is dead.
 ## Tool Index
 
 | Tool                                          | Operation            | Purpose                                                   | Kind   |
-| ----                                          | ---------            | -------                                                   | ----   |
+| --------------------------------------------- | -------------------- | --------------------------------------------------------- | ------ |
 | [`automatron_ping`](#automatron_ping)         | `ping`               | Check the connection and list the operations              | read   |
 | [`get_world`](#get_world)                     | `world`              | List surfaces, players and forces                         | read   |
 | [`observe`](#observe)                         | `observe`            | List the entities in an area                              | read   |
@@ -141,17 +141,18 @@ Returns `surfaces`, `players`, `forces` (a list of names), `game_speed` and `tic
 
 Lists the entities in a box or in a circle.
 
-| Parameter  | Type            | Default  | Description                                                     |
-| ---------- | --------------- | -------- | --------------------------------------------------------------- |
-| `surface`  | string          | `nauvis` | Surface to search                                               |
-| `area`     | object          | unset    | Box to search. When set, `position` and `radius` are ignored.   |
-| `position` | object          | unset    | Centre of the circle. Unset means the position of the engineer. |
-| `radius`   | number          | `32`     | Radius of the circle in tiles                                   |
-| `names`    | list of strings | unset    | Only entities with these prototype names                        |
-| `types`    | list of strings | unset    | Only entities with these prototype types                        |
-| `detailed` | boolean         | `false`  | Return detailed entity records                                  |
-| `offset`   | integer         | `0`      | Entities to skip                                                |
-| `limit`    | integer         | `100`    | Page size, at most 1000                                         |
+| Parameter  | Type            | Default  | Description                                                                   |
+| ---------- | --------------- | -------- | ----------------------------------------------------------------------------- |
+| `surface`  | string          | `nauvis` | Surface to search                                                             |
+| `area`     | object          | unset    | Box to search. When set, `position` and `radius` are ignored.                 |
+| `position` | object          | unset    | Centre of the circle. Unset means the position of the engineer.               |
+| `radius`   | number          | `32`     | Radius of the circle in tiles                                                 |
+| `names`    | list of strings | unset    | Only entities with these prototype names                                      |
+| `types`    | list of strings | unset    | Only entities with these prototype types                                      |
+| `statuses` | list of strings | unset    | Only entities with these statuses. See [Entity Statuses](../mod/statuses.md). |
+| `detailed` | boolean         | `false`  | Return detailed entity records                                                |
+| `offset`   | integer         | `0`      | Entities to skip                                                              |
+| `limit`    | integer         | `100`    | Page size, at most 1000                                                       |
 
 Returns `surface`, `entities`, `total` and `next_offset`. Each entity is an
 [entity record](../mod/api.md#entity-records).

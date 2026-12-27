@@ -120,6 +120,21 @@ M.operations.observe = function(s, p)
     radius = not p.area and (p.radius or 32) or nil, name = p.names, type = p.types,
     force = p.force}
   local entities = surface.find_entities_filtered(filter)
+  -- EntitySearchFilters has no status field, so filter by status here,
+  -- before pagination, so total counts only matching entities.
+  if p.statuses then
+    local wanted = {}
+    for _, name in ipairs(p.statuses) do
+      local value = defines.entity_status[name]
+      assert(value ~= nil, "Unknown entity status: " .. name)
+      wanted[value] = true
+    end
+    local kept = {}
+    for _, e in ipairs(entities) do
+      if e.status ~= nil and wanted[e.status] then kept[#kept + 1] = e end
+    end
+    entities = kept
+  end
   table.sort(entities, function(a, b)
     if a.position.y ~= b.position.y then return a.position.y < b.position.y end
     if a.position.x ~= b.position.x then return a.position.x < b.position.x end

@@ -23,6 +23,7 @@ nav = [
     { "Mod" = [
         { "Overview" = "mod/index.md" },
         { "API" = "mod/api.md" },
+        { "Entity Statuses" = "mod/statuses.md" },
         { "Changelog" = "mod/changelog.md" },
     ] },
     { "Test Harness" = [

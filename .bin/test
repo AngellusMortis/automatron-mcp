@@ -103,8 +103,10 @@ function run_e2e() {
         exit 1
     fi
     # RCON must answer before the first test; ping retries until it does.
+    # call is async, so asyncio.run awaits it; a bare call discards the
+    # coroutine and the ping never happens.
     uv run --project mcp --no-sync python -c \
-        "from automatron_mcp.bridge import Bridge; Bridge('test-password', port=27015).call('ping', request_id='e2e-warmup')"
+        "import asyncio; from automatron_mcp.bridge import Bridge; asyncio.run(Bridge('test-password', port=27015).call('ping', request_id='e2e-warmup'))"
     local pytest_args=()
     if [[ "${RICH}" == "true" ]]; then
         pytest_args+=(--rich)
@@ -117,6 +119,8 @@ function main() {
     # must run in this shell, not in a command substitution.
     parse_args "$@"
     cd "${REPO_ROOT}"
+    # devmode surfaces ResourceWarnings (leaked files and sockets)
+    export PYTHONDEVMODE=1
     case "${target}" in
         ""|all)
             run_mcp

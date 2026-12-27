@@ -43,6 +43,7 @@ async def observe(
     radius: float = 32,
     names: list[str] | None = None,
     types: list[str] | None = None,
+    statuses: list[str] | None = None,
     *,
     detailed: bool = False,
     offset: int = 0,
@@ -55,7 +56,8 @@ async def observe(
 
     area: {left_top:{x,y},right_bottom:{x,y}}. Detailed results
     include fluid, inventory, recipe, power and rail-connection
-    data when supported by the entity.
+    data when supported by the entity. statuses filters by entity
+    status name (e.g. "no_power"); see docs/mod/statuses.md.
 
     Returns
     -------

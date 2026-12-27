@@ -34,6 +34,29 @@ def test_observe_defaults() -> None:
                 "radius": 32,
                 "names": None,
                 "types": None,
+                "statuses": None,
+                "detailed": False,
+                "offset": 0,
+                "limit": 100,
+            },
+        )
+    ]
+
+
+def test_observe_statuses_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "observe", statuses=["no_power", "no_ingredients"])
+    assert bridge.calls == [
+        (
+            "observe",
+            {
+                "surface": "nauvis",
+                "area": None,
+                "position": None,
+                "radius": 32,
+                "names": None,
+                "types": None,
+                "statuses": ["no_power", "no_ingredients"],
                 "detailed": False,
                 "offset": 0,
                 "limit": 100,

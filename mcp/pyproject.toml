@@ -58,6 +58,10 @@ dev = [
 
 [tool.pytest.ini_options]
 norecursedirs = ["integration"]
+# Devmode (PYTHONDEVMODE in .bin/test) makes ResourceWarnings fire for
+# unclosed files and sockets. Every warning fails the test, not just
+# ResourceWarning, so leaks and deprecations surface immediately.
+filterwarnings = ["error"]
 
 [tool.ruff]
 exclude = [".*", "dist", "venv", "__pycache__"]

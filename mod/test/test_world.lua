@@ -31,6 +31,31 @@ describe("world", function()
     assert.is_true(found, "placed chest missing from observe")
   end)
 
+  test("observe filters by status", function()
+    local a = agent()
+    a.get_main_inventory().insert{name = "wooden-chest", count = 1}
+    local placed = invoke("place_entity", {item = "wooden-chest",
+      position = {x = a.position.x + 4, y = a.position.y + 2}})
+    local chest = a.surface.find_entity("wooden-chest", placed.position)
+    assert.is_truthy(chest)
+    chest.order_deconstruction(a.force)
+    assert.is_true(chest.to_be_deconstructed())
+    local matched = invoke("observe", {position = placed.position, radius = 2,
+      statuses = {"marked_for_deconstruction"}})
+    assert.is_true(matched.total >= 1)
+    for _, entry in ipairs(matched.entities) do
+      assert.is_true(entry.unit_number == placed.unit_number,
+        "status filter returned an unmarked entity")
+    end
+    local other = invoke("observe", {position = placed.position, radius = 2,
+      statuses = {"no_power"}})
+    for _, entry in ipairs(other.entities) do
+      assert.is_true(entry.unit_number ~= placed.unit_number, "status filter returned the marked chest")
+    end
+    assert.is_false(pcall(invoke, "observe",
+      {position = placed.position, radius = 2, statuses = {"not_a_status"}}))
+  end)
+
   test("inspect_entity returns detailed entity data", function()
     local a = agent()
     a.get_main_inventory().insert{name = "wooden-chest", count = 1}
