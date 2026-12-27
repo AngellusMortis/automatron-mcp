@@ -94,7 +94,9 @@ version of these commands.
   the locked, non-editable package into `/opt/venv`; `dev` installs only the
   dependencies and bind-mounts the source at runtime (see `compose.yml` at the
   repo root). `just build container` and CI build `prod`; CI also builds
-  `dev` but only ever pushes `prod`, and only on a tag.
+  `dev` but only ever pushes `prod`, and only on a tag. The MCP container
+  workflow is `.github/workflows/container-mcp.yml`; the test container
+  workflow is `.github/workflows/container-test.yml`.
 
 ## Mod conventions
 
@@ -174,5 +176,6 @@ just build mod
 ```
 
 `just build` (all) stops at the docker step without a Docker daemon — that
-is expected. CI (`.github/workflows/python.yml`, `.github/workflows/container.yml`)
-validates the container.
+is expected. CI (`.github/workflows/python.yml`,
+`.github/workflows/container-mcp.yml`, `.github/workflows/container-test.yml`)
+validates the containers.

@@ -64,9 +64,10 @@ jobs:
             await github.rest.actions.createWorkflowDispatch({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              workflow_id: 'container.yml',
+              workflow_id: process.env.CONTAINER == 'test' ? 'container-test.yml' : 'container-mcp.yml',
               ref: process.env.RELEASE_TAG,
               inputs: { ref: process.env.RELEASE_TAG },
             });
         env:
+          CONTAINER: ${{ inputs.container }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}

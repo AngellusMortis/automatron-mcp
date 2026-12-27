@@ -103,4 +103,5 @@ docker compose up -d server
 
 `test-v<version>` is the tag prefix; `release-container.yml` (dispatch
 with `container: test`) runs semantic-release from this directory and
-builds the image to `ghcr.io/angellusmortis/factorio-test`.
+dispatches `container-test.yml`, which builds the image to
+`ghcr.io/angellusmortis/factorio-test`.

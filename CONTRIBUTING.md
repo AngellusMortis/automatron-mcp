@@ -59,9 +59,10 @@ one. Extra arguments pass through to the build being run, so
 container step.
 
 CI runs each linter in its own workflow, gated on the paths it covers: `python.yml`
-(build and ruff/ty), `container.yml` (image build), `markdown.yml` (rumdl), `shell.yml`
-(shellcheck), `yaml.yml` (yamllint and actionlint) and `lua.yml` (EmmyLua). The
-container workflow always builds, but only pushes when a tag is pushed.
+(build and ruff/ty), `container-mcp.yml` (MCP image build), `container-test.yml`
+(test image build), `markdown.yml` (rumdl), `shell.yml` (shellcheck), `yaml.yml`
+(yamllint and actionlint) and `lua.yml` (EmmyLua). The container workflows always
+build, but only push when a tag is pushed.
 
 ## Python
 

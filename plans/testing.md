@@ -70,14 +70,14 @@ prefix):
 
 | Tag | Triggers | Publishes |
 | --- | --- | --- |
-| `mcp-v<version>` | `container.yml` | `ghcr.io/angellusmortis/automatron-mcp` |
+| `mcp-v<version>` | `container-mcp.yml` | `ghcr.io/angellusmortis/automatron-mcp` |
 | `mod-v<version>` | `release-mod.yml` | Factorio mod portal (semantic-release) |
-| `test-v<version>` | `container.yml` (test job) | `ghcr.io/angellusmortis/factorio-test` |
+| `test-v<version>` | `container-test.yml` | `ghcr.io/angellusmortis/factorio-test` |
 
 ✅ `mcp-v*`, `mod-v*` and `test-v*` are implemented: `test/.releaserc`
 (tagFormat `test-v${version}`, `test/.release-notes.js` so the
-changelog drives the release), the `test` job in `container.yml`, and the
-`test` option in `release-container.yml`. Tagging is manual for the
+changelog drives the release), `container-test.yml`, and the `test`
+option in `release-container.yml`. Tagging is manual for the
 containers (e.g. `git tag mcp-v0.1.3`); the mod release bumps `info.json`
 and tags `mod-v<version>` via semantic-release.
 
