@@ -1,8 +1,15 @@
 ---------------------------------------------------------------------------------------------------
-Version: 0.1.6
-Date: 2026-12-25
-  Changes:
-    - Renamed to automatron_mcp (Automatron MCP). The command and remote interface are now /automatron-mcp, the Python distribution is automatron-mcp and the package is automatron_mcp.
+Version: 0.2.0
+Date: 2026-12-27
+  Info:
+    - Forked from Factorio MCP 0.1.5 by Eisai and renamed to Automatron MCP (automatron-mcp). The console command and remote interface are now /automatron-mcp.
+  Features:
+    - Added test coverage for the mod, the MCP server and the end-to-end flow.
+    - Added a container image for the MCP server.
+  Bugfixes:
+    - Placement and pickup failures now report a specific error code instead of a generic failure.
+    - Chest pickups read the chest inventory, blueprint books use the main inventory, and the camera direction is computed with atan2.
+    - Starting an action stamps the heartbeat, so the action is not cancelled on its first tick.
 ---------------------------------------------------------------------------------------------------
 Version: 0.1.5
 Date: 2026-11-21

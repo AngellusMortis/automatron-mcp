@@ -1,12 +1,10 @@
 {
-  "name": "automatron-mcp",
-  "version": "0.1.6",
-  "title": "Automatron MCP",
-  "author": "AngellusMortis",
-  "homepage": "https://github.com/AngellusMortis/automatron-mcp",
-  "factorio_version": "2.1",
-  "dependencies": [
-    "base >= 2.1.0"
-  ],
-  "description": "Automatron MCP: watch your factory, or let AI run it."
+    "name": "automatron-mcp",
+    "version": "0.2.0",
+    "title": "Automatron MCP",
+    "author": "AngellusMortis",
+    "homepage": "https://github.com/AngellusMortis/automatron-mcp",
+    "factorio_version": "2.1",
+    "dependencies": ["base >= 2.1.0"],
+    "description": "Automatron MCP: watch your factory, or let AI run it."
 }

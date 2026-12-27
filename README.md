@@ -12,6 +12,12 @@ follows the normal rules of the game. It is two parts that only work together:
 - The **MCP server** (`automatron-mcp`) exposes 33 tools over stdio and forwards
   each call to the mod.
 
+This is a fork of [Eisai's Factorio MCP](https://github.com/eisaiii/factorio-mcp),
+which was itself forked from [Tsyklop's Factorio LLM Use](https://github.com/Tsyklop/factorio-llm-use).
+There are no real functional changes yet: the MCP server has been updated to
+current Python, a container image for the MCP server has been added, and a
+large number of tests have been added.
+
 ## How It Works
 
 ![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON on loopback](https://raw.githubusercontent.com/AngellusMortis/automatron-mcp/master/docs/diagrams/how-it-works.png)
@@ -104,7 +110,12 @@ the client:
     "mcpServers": {
         "automatron-mcp": {
             "command": "uv",
-            "args": ["run", "--project", "/absolute/path/to/automatron-mcp/mcp", "automatron-mcp"],
+            "args": [
+                "run",
+                "--project",
+                "/absolute/path/to/automatron-mcp/mcp",
+                "automatron-mcp"
+            ],
             "env": {
                 "FACTORIO_RCON_PASSWORD_FILE": "/absolute/path/to/automatron-mcp/.runtime/rcon-password.txt"
             }
@@ -120,12 +131,12 @@ by hand:
 FACTORIO_RCON_PASSWORD_FILE=../.runtime/rcon-password.txt just mcp
 ```
 
-| Variable                      | Default     | Purpose                                                          |
-| ----------------------------- | ----------- | ---------------------------------------------------------------- |
-| `FACTORIO_RCON_PASSWORD`      | none        | RCON password. Wins over the password file.                      |
-| `FACTORIO_RCON_PASSWORD_FILE` | none        | File that holds the RCON password                                |
-| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                                                             |
-| `FACTORIO_RCON_PORT`          | `27075`     | RCON port                                                        |
+| Variable                      | Default     | Purpose                                     |
+| ----------------------------- | ----------- | ------------------------------------------- |
+| `FACTORIO_RCON_PASSWORD`      | none        | RCON password. Wins over the password file. |
+| `FACTORIO_RCON_PASSWORD_FILE` | none        | File that holds the RCON password           |
+| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                  |
+| `FACTORIO_RCON_PORT`          | `27075`     | RCON port                                   |
 
 ### 5. Check the Connection
 
