@@ -71,6 +71,25 @@ def test_move_to_explicit() -> None:
     ]
 
 
+def test_deconstruct_entity_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "deconstruct_entity", unit_number=42)
+    assert bridge.calls == [
+        (
+            "deconstruct_entity",
+            {
+                "unit_number": 42,
+                "name": None,
+                "position": None,
+                "surface": None,
+                "count": 1,
+                "timeout_seconds": 120,
+                "timeout": 120,
+            },
+        )
+    ]
+
+
 def test_craft_forwards() -> None:
     bridge = FakeBridge()
     run_tool(bridge, "craft", recipe="iron-gear-wheel", count=2)

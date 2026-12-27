@@ -246,6 +246,26 @@ M.operations.mine_entity = function(s, p)
   return {action_id = action.id, status = "running"}
 end
 
+M.operations.deconstruct_entity = function(s, p)
+  local e, a = target(s, p)
+  assert(e.force == a.force or e.force.name == "neutral", "Cannot deconstruct another force's entity")
+  assert(e.type ~= "character" and e.type ~= "unit"
+    and e.type ~= "item-entity" and e.type ~= "entity-ghost" and e.type ~= "tile-ghost",
+    "Target cannot be deconstructed")
+  -- mark when the engine allows it; wrecks like crash-site-spaceship are
+  -- minable but not deconstructable, so the mine still runs unmarked.
+  -- KillM 0.1.23 by claudio_sbc.
+  local ok, marked = pcall(function()
+    e.order_deconstruction(a.force)
+    return e.to_be_deconstructed()
+  end)
+  local action = begin(s, "mine", p)
+  action.target, action.count = e, p.count or 1
+  action.require_marked = ok and marked == true
+  action.start_count = a.get_main_inventory().get_item_count()
+  return {action_id = action.id, status = "running", marked_for_deconstruction = action.require_marked}
+end
+
 M.operations.craft = function(s, p)
   local a = alive(s)
   assert(not s.action, "Another action is running")
@@ -558,6 +578,9 @@ function M.tick(s)
   elseif action.type == "mine" then
     if not action.target.valid or a.get_main_inventory().get_item_count() >= action.start_count + action.count then
       stop(s, "succeeded") return
+    end
+    if action.require_marked and not action.target.to_be_deconstructed() then
+      stop(s, "cancelled", "Deconstruction mark cancelled during mining") return
     end
     if not a.can_reach_entity(action.target) then stop(s, "failed", "Target moved out of reach") return end
     a.selected = action.target
