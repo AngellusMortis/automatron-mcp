@@ -101,9 +101,7 @@ end
 
 function M.scan(s, p)
   local surface = game.surfaces[p.surface or (s.agent and s.agent.valid and s.agent.surface.name) or "nauvis"]
-  assert(surface, "unknown surface")
   local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
-  assert(force, "unknown force")
   local center = p.position or (s.agent and s.agent.valid and s.agent.position) or {x = 0, y = 0}
   local cap = math.min(tonumber(p.scan_cap) or 2500, 10000)
   local attention_limit = math.min(tonumber(p.limit) or 20, 100)

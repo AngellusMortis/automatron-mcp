@@ -254,7 +254,6 @@ end
 M.operations.production_stats = function(s, p)
   assert(p.item, "item is required")
   local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
-  assert(force, "unknown force")
   -- 2.x statistics are per-surface; measure on the agent's surface by default.
   local surface_name = p.surface or (s.agent and s.agent.valid and s.agent.surface.name) or "nauvis"
   local stats = force.get_item_production_statistics(surface_name)

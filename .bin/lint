@@ -89,7 +89,7 @@ function run_rumdl() {
 }
 
 function run_shell() {
-    shellcheck .bin/lint .bin/build .bin/build-mod .bin/fmtk .bin/lua-bundle .bin/test .github/scripts/compute-version
+    shellcheck .bin/lint .bin/build .bin/build-mod .bin/fmtk .bin/lua-bundle .bin/emmylua-check .bin/test .github/scripts/compute-version
 }
 
 function run_yaml() {
@@ -123,10 +123,11 @@ function run_lua() {
     # is gitignored and generated on demand by `.bin/lua-bundle` (also run
     # by `just install`)
     .bin/lua-bundle
+    # `.bin/emmylua-check` pins the version CI and local both use
     if [[ "${CI}" == "true" ]]; then
-        emmylua_check --config .luarc.json -f github mod/src
+        .bin/emmylua-check --config .luarc.json -f github --warnings-as-errors mod/src
     else
-        emmylua_check --config .luarc.json mod/src
+        .bin/emmylua-check --config .luarc.json --warnings-as-errors mod/src
     fi
     awk 'length($0) > 120 { printf "%s:%d: line is too long (%d > 120)\n", FILENAME, FNR, length($0); bad = 1 } END { exit bad }' \
         mod/src/control.lua mod/src/lib/*.lua mod/test/*.lua

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# emmylua_check, pinned to the 0.25.1 release tarball (the newest release;
+# 0.30.0 is unreleased `main` only). Both CI and local install through this
+# script into ~/.local/bin, so the two can never drift apart.
+# usage: emmylua-check [args...]  (installs on first use, then execs)
+set -o errexit
+set -o pipefail
+set -o nounset
+
+VERSION="0.25.1"
+BIN="${HOME}/.local/bin/emmylua_check"
+URL="https://github.com/EmmyLuaLs/emmylua-analyzer-rust/releases/download/${VERSION}/emmylua_check-linux-x64.tar.gz"
+
+function usage() {
+    echo "Usage: emmylua-check [args...]"
+    echo "Installs emmylua_check ${VERSION} on first use, then runs it."
+}
+
+function parse_args() {
+    if [[ $# -eq 1 && ( "${1}" == "-h" || "${1}" == "--help" ) ]]; then
+        usage
+        exit 0
+    fi
+}
+
+function ensure_binary() {
+    if [[ -x "${BIN}" ]]; then
+        return 0
+    fi
+    mkdir -p "${HOME}/.local/bin"
+    # the tarball's root `.` entry fails on `tar -C` to a dir (utime /
+    # change mode), so extract to a temp dir first
+    local tmp
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "${tmp}"' EXIT
+    curl -sL "${URL}" | tar xz -C "${tmp}"
+    mv "${tmp}/emmylua_check" "${BIN}"
+}
+
+function main() {
+    parse_args "$@"
+    ensure_binary
+    exec "${BIN}" "$@"
+}
+
+main "$@"

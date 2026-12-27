@@ -2,17 +2,10 @@
     "$schema": "https://raw.githubusercontent.com/EmmyLuaLs/emmylua-analyzer-rust/refs/heads/main/crates/emmylua_code_analysis/resources/schema.json",
     "runtime": {
         "version": "Lua5.2",
-        "requirePattern": [
-            "mod/src/?.lua",
-            "?",
-            "?.lua"
-        ]
+        "requirePattern": ["mod/src/?.lua", "mod/test/?.lua", "?", "?.lua"]
     },
     "workspace": {
-        "library": [
-            "mod/emmylua/factorio/library/",
-            "mod/test"
-        ],
+        "library": ["mod/emmylua/factorio/library/", "mod/test"],
         "moduleMap": [
             {
                 "pattern": "^__(.*)__(.*)$",
@@ -34,13 +27,8 @@
         ]
     },
     "diagnostics": {
-        "disable": [
-            "unnecessary-if"
-        ],
-        "globals": [
-            "__DebugAdapter",
-            "__Profiler"
-        ],
+        "disable": ["unnecessary-if"],
+        "globals": ["__DebugAdapter", "__Profiler"],
         "severity": {
             "unused": "error",
             "redefined-local": "error"

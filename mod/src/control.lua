@@ -15,7 +15,7 @@ local camera = require("lib.camera")
 ---@field camera? table
 ---@field camera_shots? table
 ---@field camera_next_id? integer
----@type fun(): AutomatronState
+---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}, heartbeat = 0}
   return storage.automatron_mcp
@@ -31,6 +31,7 @@ local server_only = {camera_shot = camera.shot}
 -- Wrap every entry point with a hit counter before the registry copies
 -- them, so the mod tests can report operation-level coverage (phase 4).
 if script.active_mods["factorio-test"] then
+  ---@diagnostic disable-next-line: unresolved-require
   require("test.coverage").install(agent, world, attention, planner, blueprints, camera)
 end
 local operation_groups = {agent.operations, world.operations, attention.operations,
@@ -156,6 +157,7 @@ remote.add_interface("automatron-mcp", interface)
 -- FactorioTest mod tests (phase 3): register the tests only when the
 -- factorio-test mod is present, so production runs are unaffected.
 if script.active_mods["factorio-test"] then
+  ---@diagnostic disable-next-line: unresolved-require
   local coverage = require("test.coverage")
   ---@diagnostic disable-next-line: unresolved-require
   require("__factorio-test__/init")({"test/main"}, {load_luassert = true,

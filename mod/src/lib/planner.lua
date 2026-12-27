@@ -104,10 +104,12 @@ local function build_machine_index()
       -- 2.x exposes crafting speed as a method; older versions as a property.
       local speed = 0
       local ok_m, v_m = pcall(function()
-        return proto.get_crafting_speed and math.floor(proto.get_crafting_speed()) or nil
+        local raw = proto.get_crafting_speed and proto.get_crafting_speed() or nil
+        return raw and math.floor(raw) or nil
       end)
       if ok_m and type(v_m) == "number" then speed = v_m end
       if speed <= 0 then
+        ---@diagnostic disable-next-line: undefined-field
         local ok_p, v_p = pcall(function() return math.floor(proto.crafting_speed) end)
         if ok_p and type(v_p) == "number" then speed = v_p end
       end
@@ -306,7 +308,7 @@ local function plan_node(ctx, item, rate, depth, stack)
   local enabled = ctx.force.recipes[recipe.name] and ctx.force.recipes[recipe.name].enabled
   if #machine_list > 0 then
     -- choose the slowest (cheapest) machine for the count estimate
-    local machine = machine_list[1]
+    local machine = assert(machine_list[1])
     local per_minute = rate_per_machine(recipe, machine.crafting_speed) * per_craft
     node.machines = {
       name = machine.name,
@@ -422,7 +424,6 @@ end
 M.operations.plan_production = function(s, p)
   assert(p.item, "item is required")
   local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
-  assert(force, "unknown force")
   local rate = tonumber(p.rate) or 10
   return M.plan(force, p.item, rate)
 end
