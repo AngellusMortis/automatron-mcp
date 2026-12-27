@@ -8,6 +8,7 @@ name: 📦 MCP Container Image
       - "justfile"
       - ".bin/**"
       - ".github/workflows/container-mcp.yml"
+      - ".github/workflows/actions.lock"
     tags:
       # monorepo tagging: only mcp-v<version> pushes the MCP container
       - "mcp-v*"
@@ -26,6 +27,7 @@ name: 📦 MCP Container Image
       - "justfile"
       - ".bin/**"
       - ".github/workflows/container-mcp.yml"
+      - ".github/workflows/actions.lock"
 
 permissions:
   contents: read
@@ -65,7 +67,7 @@ jobs:
       # QEMU emulates arm64 on the amd64 runner so one build can
       # produce both architectures.
       - name: 🐧 Setup QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4.4.0
 
       - name: 🛠️ Setup Buildx
         uses: docker/setup-buildx-action@v4.4.1

@@ -14,7 +14,7 @@ name: 📚 Docs
       - "mcp/src/**"
       - ".bin/check-site-links"
       - ".github/workflows/docs.yml"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/actions.lock"
   pull_request:
     branches: [master]
     paths:
@@ -28,7 +28,7 @@ name: 📚 Docs
       - "mcp/src/**"
       - ".bin/check-site-links"
       - ".github/workflows/docs.yml"
-      - ".github/workflows/docs.yml"
+      - ".github/workflows/actions.lock"
 
 permissions:
   contents: read

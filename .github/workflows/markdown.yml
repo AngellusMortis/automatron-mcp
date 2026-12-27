@@ -7,12 +7,14 @@ name: 📝 Markdown
       - "**/*.md"
       - "mcp/pyproject.toml"
       - ".github/workflows/markdown.yml"
+      - ".github/workflows/actions.lock"
   pull_request:
     branches: [master]
     paths:
       - "**/*.md"
       - "mcp/pyproject.toml"
       - ".github/workflows/markdown.yml"
+      - ".github/workflows/actions.lock"
 
 jobs:
   rumdl:

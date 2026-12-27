@@ -8,6 +8,7 @@ name: 🧺 Python
       - "justfile"
       - ".bin/**"
       - ".github/workflows/python.yml"
+      - ".github/workflows/actions.lock"
   pull_request:
     branches: [master]
     paths:
@@ -15,6 +16,7 @@ name: 🧺 Python
       - "justfile"
       - ".bin/**"
       - ".github/workflows/python.yml"
+      - ".github/workflows/actions.lock"
 
 jobs:
   build:

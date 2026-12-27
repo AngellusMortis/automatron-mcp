@@ -8,6 +8,7 @@ name: 🐚 Shellcheck
       - ".github/scripts/**"
       - "justfile"
       - ".github/workflows/shell.yml"
+      - ".github/workflows/actions.lock"
   pull_request:
     branches: [master]
     paths:
@@ -15,6 +16,7 @@ name: 🐚 Shellcheck
       - ".github/scripts/**"
       - "justfile"
       - ".github/workflows/shell.yml"
+      - ".github/workflows/actions.lock"
 
 jobs:
   shellcheck:

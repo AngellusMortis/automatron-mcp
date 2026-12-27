@@ -12,6 +12,7 @@ name: 🧩 Lua
       - ".bin/lua-bundle"
       - "justfile"
       - ".github/workflows/lua.yml"
+      - ".github/workflows/actions.lock"
   pull_request:
     branches: [master]
     paths:
@@ -23,6 +24,7 @@ name: 🧩 Lua
       - ".bin/lua-bundle"
       - "justfile"
       - ".github/workflows/lua.yml"
+      - ".github/workflows/actions.lock"
 
 jobs:
   emmylua:
