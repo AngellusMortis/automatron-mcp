@@ -129,12 +129,24 @@ Adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied.
 
 An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns
 a result, or fails with an error whose message becomes the `error` of the response.
-The mod has 43 operations. `ping` lists them as `capabilities`.
+The mod has 47 operations. `ping` lists them as `capabilities`.
 
 [MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
 result under the name of its tool. The tables below list each operation with every
 parameter it accepts, its defaults in parentheses, and the parameters that the tool does
 not pass on.
+
+### Scope Probes
+
+| Operation        | MCP Tool | Parameters | Not in the Tool |
+| ---------------- | -------- | ---------- | --------------- |
+| `admin_enabled`  | none     | none       |                 |
+| `player_enabled` | none     | none       |                 |
+| `write_enabled`  | none     | none       |                 |
+| `agent_enabled`  | none     | none       |                 |
+
+Each returns `{enabled = ...}` for its scope and never fails. They are the
+read-scope operations the MCP server polls to hide tools and prompts.
 
 ### Connection and World
 
@@ -251,6 +263,25 @@ Adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no cod
   array. `find_sites` accepts its area as `left_top` and `right_bottom` or as two such
   arrays.
 - `limit` is capped at 1000, and at 500 for `recipes`.
+
+## Scope Toggles
+
+Four runtime-global settings, one per MCP scope, turn a scope off in the
+game. All default on; `read` has no setting and cannot be disabled. Turn one
+off and its operations become no-ops (returning `ok = false`, an empty list
+or an error instead of mutating state), its commands and GUI go away, and
+the MCP server hides its tools and prompts (see
+[MCP Index](../mcp/index.md#scopes)).
+
+| Setting                               | Scope    | Effect when off                                                                                                                                            |
+| ------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `automatron-mcp-admin-enabled`        | `admin`  | `execute_command`, `set_game_speed` and `set_tick_paused` no-op; `set_game_speed` keeps the current speed, `set_tick_paused` keeps the current pause state |
+| `automatron-mcp-player-enabled`       | `player` | The engineer is not spawned or ticked, and `/mcp name` and `/mcp color` print a disabled notice. Player operations fail with an error                      |
+| `automatron-mcp-write-enabled`        | `write`  | Write operations no-op / return `ok = false` or an empty list, and do not mutate the save                                                                  |
+| `automatron-mcp-conversation-enabled` | `agent`  | The conversation queue, `/ask` and the conversation panel are disabled                                                                                     |
+
+The matching `*_enabled` operation reports the setting, so a client can
+check a scope without knowing its setting name.
 
 ## Entity Records
 

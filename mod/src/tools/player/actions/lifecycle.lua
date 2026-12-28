@@ -1,4 +1,5 @@
 local agent = require("lib.agent")
+local scopes = require("lib.scopes")
 local M = {operations = {}}
 
 ---@class ActionStatusResult
@@ -31,6 +32,7 @@ end
 ---@param s AutomatronState
 ---@return CancelActionResult
 M.operations.cancel_action = function(s)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   if s.action and s.action.type == "craft" then
     while a.crafting_queue and #a.crafting_queue > 0 do

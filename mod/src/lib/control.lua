@@ -1,4 +1,5 @@
 -- adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied
+local scopes = require("lib.scopes")
 local M = {}
 
 ---@class ExecuteCommandResult
@@ -8,6 +9,7 @@ local M = {}
 ---@param p OperationParams
 ---@return ExecuteCommandResult
 M.execute_command = function(p)
+  if not scopes.enabled("admin") then return {ok = false} end
   local ok, value = pcall(function()
     -- The Lua sandbox has no command table; resolve it dynamically.
     ---@diagnostic disable-next-line: undefined-global
@@ -29,6 +31,7 @@ end
 ---@param p OperationParams
 ---@return SetGameSpeedResult
 M.set_game_speed = function(p)
+  if not scopes.enabled("admin") then return {speed = game.speed} end
   ---@type number
   local speed = assert(p.speed, "speed is required")
   if speed > 1000 then speed = 1000 elseif speed < 0.01 then speed = 0.01 end
@@ -42,6 +45,7 @@ end
 ---@param p OperationParams
 ---@return SetTickPausedResult
 M.set_tick_paused = function(p)
+  if not scopes.enabled("admin") then return {tick_paused = game.tick_paused} end
   game.tick_paused = assert(type(p.tick_paused) == "boolean", "tick_paused is required")
   return {tick_paused = game.tick_paused}
 end
@@ -50,6 +54,7 @@ end
 ---@field ok boolean
 
 M.save_game = function()
+  if not scopes.enabled("write") then return {ok = false} end
   game.server_save()
   return {ok = true}
 end

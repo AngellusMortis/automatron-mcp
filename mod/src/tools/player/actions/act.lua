@@ -1,4 +1,5 @@
 local agent = require("lib.agent")
+local scopes = require("lib.scopes")
 local M = {operations = {}}
 
 ---@class MoveToResult
@@ -9,6 +10,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return MoveToResult
 M.operations.move_to = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   assert(p.surface == nil or p.surface == a.surface.name, "Movement cannot teleport between surfaces")
   assert(not s.action, "Another action is running; inspect or cancel it first")
@@ -37,6 +39,7 @@ end
 ---@param p OperationParams
 ---@return CraftResult
 M.operations.craft = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   assert(not s.action, "Another action is running")
   ---@diagnostic disable-next-line: unnecessary-assert
@@ -58,6 +61,7 @@ end
 ---@param p OperationParams
 ---@return ShootAtResult
 M.operations.shoot_at = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local action = agent.begin(s, "shoot", p)
   action.goal = assert(p.position, "position is required")
   action.deadline = game.tick + 60 * math.min(p.seconds or 2, 30)

@@ -1,4 +1,5 @@
 local world = require("lib.world")
+local scopes = require("lib.scopes")
 local M = {operations = {}}
 
 ---@class TrainRecord
@@ -36,6 +37,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return TrainsResult
 M.operations.trains = function(s, p)
+  if not scopes.enabled("write") then return {trains = {}} end
   local modifying = p.manual_mode ~= nil or p.schedule ~= nil or p.go_to_station ~= nil
   if modifying and p.train_id == nil then
     error("An explicit train_id is required when modifying a train")

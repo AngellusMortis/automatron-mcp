@@ -1,4 +1,5 @@
 local world = require("lib.world")
+local scopes = require("lib.scopes")
 local M = {}
 
 local RESPAWN_DELAY = 5 * 60
@@ -161,6 +162,7 @@ function M.entity_died(s, event)
 end
 
 function M.initialize(s)
+  if not scopes.enabled("player") then return end
   if is_alive(s) then
     apply_nameplate(s)
     refresh_chart_tag(s)
@@ -372,6 +374,7 @@ local transfer_target_errors = {
 }
 
 function M.tick(s)
+  if not scopes.enabled("player") then return end
   if not s.spawned and not s.respawn_tick then M.initialize(s) end
   if not is_alive(s) then
     schedule_respawn(s)

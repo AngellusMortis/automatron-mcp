@@ -1,7 +1,12 @@
 local bp = require("lib.blueprints")
 local world = require("lib.world")
 local write_blueprints = require("tools.write.blueprints")
+local scopes = require("lib.scopes")
 local M = {operations = {}}
+
+local function disabled()
+  if not scopes.enabled("write") then error("write scope is disabled") end
+end
 
 ---@class PlanResult
 ---@field id string
@@ -26,6 +31,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return PlanResult
 M.operations.plan_create = function(s, p)
+  disabled()
   assert(type(p.components) == "table" and #p.components > 0, "Plan components are required")
   s.plans = s.plans or {}
   s.next_plan = (s.next_plan or 0) + 1
@@ -63,6 +69,7 @@ end
 ---@param p OperationParams
 ---@return PlanApplyResult
 M.operations.plan_apply = function(s, p)
+  disabled()
   local plan = lookup(s, p)
   assert(p.mode == "ghosts", "Explicit mode=ghosts is required; real construction consumes normal supplies")
   if plan.status == "applied" then return {plan_id = plan.id, status = "already_applied", created_ghosts = 0} end

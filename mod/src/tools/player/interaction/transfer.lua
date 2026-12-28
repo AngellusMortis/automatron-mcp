@@ -1,4 +1,5 @@
 local agent = require("lib.agent")
+local scopes = require("lib.scopes")
 local M = {operations = {}}
 
 ---@class TransferItemsResult
@@ -10,6 +11,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return TransferItemsResult
 M.operations.transfer_items = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   assert(not s.action, "Another action is running")
   local a = agent.alive(s)
   local e, reason = agent.transfer_target(s, a, p, true)

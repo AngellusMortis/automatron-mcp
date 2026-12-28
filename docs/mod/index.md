@@ -3,8 +3,10 @@
 ## What It Is
 
 `mod/src/` is the Factorio mod `automatron-mcp` 0.1.6, titled _Automatron MCP_. It needs
-Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: no prototypes, settings
-or locale files.
+Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: no prototypes or
+locale files. It has four runtime-global settings, one per MCP scope
+(`admin`, `player`, `write`, `agent`), all default on; see
+[Scope Toggles](api.md#scope-toggles).
 
 There is no Lua public interface. The only ways to reach the mod are the `/mcp`
 console command and the operations it runs. Nothing in `docs/` documents Lua internals.
@@ -25,6 +27,8 @@ console command and the operations it runs. Nothing in `docs/` documents Lua int
 - Gives players a conversation panel: ask an agent a question in-game and see its
   answers, with only the agents that player may use shown.
 - Stores everything in the save.
+- Lets each MCP scope be turned off in-game: disabling a scope makes its
+  operations no-op and hides its MCP tools and prompts.
 
 [Mod API](api.md) documents the commands, the camera panel and the operations.
 [Architecture](../architecture.md) documents the request protocol.

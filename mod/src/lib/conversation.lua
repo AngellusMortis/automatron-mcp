@@ -1,5 +1,6 @@
 -- adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied
 local attention = require("tools.read.attention")
+local scopes = require("lib.scopes")
 local M = {}
 
 local MAX_QUESTION = 500 -- bytes
@@ -76,6 +77,11 @@ end
 ---@param text string?
 ---@return boolean
 M.submit = function(s, player_index, agent, text)
+  if not scopes.enabled("agent") then
+    local player = game.get_player(player_index)
+    if player and player.valid then player.print("Conversation is disabled in the mod settings.") end
+    return false
+  end
   local player = game.get_player(player_index)
   if not (player and player.valid) then return false end
   text = (text or ""):match("^%s*(.-)%s*$") or ""
@@ -185,6 +191,7 @@ end
 ---@param p OperationParams
 ---@return ConversationPollResult
 M.poll = function(s, p)
+  if not scopes.enabled("agent") then return {messages = {}} end
   local conv = store(s)
   local agent = assert(p.agent, "agent is required")
   conv.last_seen[agent] = game.tick
@@ -246,6 +253,7 @@ end
 ---@param p OperationParams
 ---@return ConversationClaimResult
 M.claim = function(s, p)
+  if not scopes.enabled("agent") then error("agent scope is disabled") end
   local conv = store(s)
   local message = require_message(conv, p)
   message.state = "thinking"
@@ -270,6 +278,7 @@ end
 ---@param p OperationParams
 ---@return ConversationOkResult
 M.release = function(s, p)
+  if not scopes.enabled("agent") then error("agent scope is disabled") end
   local conv = store(s)
   local message = require_message(conv, p, "thinking")
   message.state = "received"
@@ -281,6 +290,7 @@ end
 ---@param p OperationParams
 ---@return ConversationOkResult
 M.reply = function(s, p)
+  if not scopes.enabled("agent") then error("agent scope is disabled") end
   local conv = store(s)
   local message = require_message(conv, p, "thinking")
   assert(type(p.text) == "string" and p.text ~= "" and #p.text <= MAX_REPLY, "Invalid reply")
@@ -296,6 +306,7 @@ end
 ---@param p OperationParams
 ---@return ConversationOkResult
 M.deliver_blueprint = function(s, p)
+  if not scopes.enabled("agent") then error("agent scope is disabled") end
   local conv = store(s)
   local message = require_message(conv, p, "thinking")
   if message.blueprint_delivered then return {ok = true, already = true} end

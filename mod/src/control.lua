@@ -23,6 +23,7 @@ local agent_conversation = require("tools.agent.conversation")
 local conversation = require("lib.conversation")
 local conversation_gui = require("lib.conversation_gui")
 local camera = require("lib.camera")
+local scopes = require("lib.scopes")
 
 ---@class PingResult
 ---@field version string
@@ -220,9 +221,11 @@ if script.active_mods["factorio-test"] then
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
     "tools/agent/conversation.lua", agent_conversation, "lib/conversation.lua", conversation,
+    "lib/scopes.lua", scopes,
     "lib/conversation_gui.lua", conversation_gui, "lib/camera.lua", camera)
 end
 local operation_groups = {
+  scopes.operations,
   player_state.operations, player_act.operations, player_lifecycle.operations,
   player_mining.operations, player_placement.operations, player_transfer.operations,
   player_configuration.operations, read_world.operations, read_attention.operations,
@@ -261,15 +264,21 @@ local function dispatch(command)
     local args = {}
     for word in (command.parameter or ""):gmatch("[^%s]+") do args[#args + 1] = word end
     if args[1] == "camera" then camera.toggle(state(), player)
-    elseif args[1] == "name" then
-      local ok, result = pcall(player_state.operations.rename_agent, state(), {name = table.concat(args, " ", 2)})
-      player.print(ok and ("Automatron renamed to " .. result.name)
-        or ("Could not rename Automatron: " .. tostring(result)))
-    elseif args[1] == "color" then
-      local ok, result = pcall(player_state.operations.set_agent_color, state(),
-        {r = tonumber(args[2]), g = tonumber(args[3]), b = tonumber(args[4])})
-      player.print(ok and "Automatron color updated"
-        or ("Could not set Automatron color: " .. tostring(result)))
+    elseif args[1] == "name" or args[1] == "color" then
+      if not scopes.enabled("player") then
+        player.print("Player scope is disabled in the mod settings.")
+        return
+      end
+      if args[1] == "name" then
+        local ok, result = pcall(player_state.operations.rename_agent, state(), {name = table.concat(args, " ", 2)})
+        player.print(ok and ("Automatron renamed to " .. result.name)
+          or ("Could not rename Automatron: " .. tostring(result)))
+      else
+        local ok, result = pcall(player_state.operations.set_agent_color, state(),
+          {r = tonumber(args[2]), g = tonumber(args[3]), b = tonumber(args[4])})
+        player.print(ok and "Automatron color updated"
+          or ("Could not set Automatron color: " .. tostring(result)))
+      end
     elseif args[1] == "health" then
       local report = read_health.operations.health(state())
       if args[2] == "json" then

@@ -1,4 +1,5 @@
 local agent = require("lib.agent")
+local scopes = require("lib.scopes")
 local world = require("lib.world")
 local M = {operations = {}}
 
@@ -26,6 +27,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return PreflightResult
 M.operations.preflight_action = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   local stand
   if p.stand_position ~= nil then stand = agent.map_position(p.stand_position, "stand_position") end
@@ -87,6 +89,7 @@ end
 ---@param p OperationParams
 ---@return PlaceEntityResult
 M.operations.place_entity = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   local _, reason, args, stack = agent.check_placement(s, a, p)
   assert(reason == "ok", agent.placement_errors[reason])

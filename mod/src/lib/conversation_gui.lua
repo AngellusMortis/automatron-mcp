@@ -3,6 +3,7 @@
 -- handlers for the toolbar, tags for click dispatch, force_auto_center.
 local mod_gui = require("__core__/lualib/mod-gui")
 local conversation = require("lib.conversation")
+local scopes = require("lib.scopes")
 local M = {}
 
 local ROOT = "automatron"
@@ -118,6 +119,7 @@ end
 -- re-joining or a config change must not stack buttons.
 ---@param player LuaPlayer?
 local function update_toolbar(player)
+  if not scopes.enabled("agent") then return end
   if not (player and player.valid and player.connected) then return end
   local button_flow = mod_gui.get_button_flow(player)
   if not button_flow then return end
@@ -140,6 +142,7 @@ function M.player_created(_s, event)
 end
 
 function M.open(s, player)
+  if not scopes.enabled("agent") then return end
   if not (player and player.valid and player.connected) then return end
   if frame_for(player) then
     M.close(s, player.index)

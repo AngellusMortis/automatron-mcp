@@ -1,4 +1,5 @@
 local agent = require("lib.agent")
+local scopes = require("lib.scopes")
 local M = {operations = {}}
 
 ---@class ConfigureEntityResult
@@ -10,6 +11,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return ConfigureEntityResult
 M.operations.configure_entity = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local e, a = agent.target(s, p)
   assert(e.force == a.force, "Cannot configure another force's entity")
   if p.recipe then e.set_recipe(p.recipe, p.quality) end
@@ -34,6 +36,7 @@ end
 ---@param p OperationParams
 ---@return EntityInventoryResult
 M.operations.entity_inventory = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local e = agent.target(s, p)
   local inv = agent.inventory(e, p.inventory)
   -- count_empty_stacks ignores bar limits and misleads capacity checks;

@@ -1,4 +1,5 @@
 local agent = require("lib.agent")
+local scopes = require("lib.scopes")
 local M = {operations = {}}
 
 ---@class MineEntityResult
@@ -9,6 +10,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return MineEntityResult
 M.operations.mine_entity = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local e, a = agent.target(s, p)
   assert(e.force == a.force or e.force.name == "neutral", "Cannot mine another force's entity")
   local action = agent.begin(s, "mine", p)
@@ -26,6 +28,7 @@ end
 ---@param p OperationParams
 ---@return DeconstructEntityResult
 M.operations.deconstruct_entity = function(s, p)
+  if not scopes.enabled("player") then error("player scope is disabled") end
   local e, a = agent.target(s, p)
   assert(e.force == a.force or e.force.name == "neutral", "Cannot deconstruct another force's entity")
   assert(e.type ~= "character" and e.type ~= "unit"

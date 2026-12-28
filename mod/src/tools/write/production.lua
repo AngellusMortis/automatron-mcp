@@ -1,4 +1,9 @@
+local scopes = require("lib.scopes")
 local M = {operations = {}}
+
+local function disabled()
+  if not scopes.enabled("write") then error("write scope is disabled") end
+end
 
 ---@class ResearchResult
 ---@field current string?
@@ -9,6 +14,7 @@ local M = {operations = {}}
 ---@param p OperationParams
 ---@return ResearchResult
 M.operations.research = function(s, p)
+  disabled()
   local force = game.forces[p.force or (s.agent and s.agent.force.name) or "player"]
   if p.start then assert(force.add_research(p.start), "Research could not be queued") end
   local available = {}
