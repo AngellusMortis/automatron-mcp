@@ -213,6 +213,17 @@ _why_, not what: lowercase, one line, no trailing period, no banners.
   conditionals. Scripts follow: header comment → strict mode → script-level
   vars → `usage` → `parse_args` → helpers → `main` → `main "$@"`.
 
+## Zed context server (Zed only)
+
+- The `automatron-mcp` context server is configured out of the box in
+  `.zed/settings.json`, so the `automatron-mcp` tools (prefixed, e.g.
+  `automatron_ping`) should be visible by default if the MCP server is
+  running. The UI shows no indication whether the servers are working.
+- If the user asks to use the MCP tools and they are _not_ visible, STOP
+  and immediately inform the user. They must make sure the MCP server is
+  running via docker compose or `just mcp`, then go to the settings for
+  the agent thread (… in the top corner) and "Reload Agent".
+
 ## Validation
 
 ```sh

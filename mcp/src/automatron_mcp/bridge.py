@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import struct
 from typing import Any
 from uuid import uuid4
+
+log = logging.getLogger(__name__)
 
 MAX_PORT = 65536
 MIN_PACKET_SIZE = 10
@@ -31,6 +34,8 @@ class Bridge:
             raise ValueError(msg)
         self.host, self.port, self._password = host, port, password
         self._lock = asyncio.Lock()
+        self._reader: asyncio.StreamReader | None = None
+        self._writer: asyncio.StreamWriter | None = None
 
     @staticmethod
     async def _read(reader: asyncio.StreamReader, size: int) -> bytes:
@@ -79,29 +84,56 @@ class Bridge:
         ------
         BridgeError
             On authentication failure or an invalid packet.
+        ConnectionError
+            If the connection drops, after closing the socket.
+        OSError
+            If opening the connection fails.
 
         """
         async with self._lock:
-            reader, writer = await asyncio.wait_for(
-                asyncio.open_connection(self.host, self.port), timeout=TIMEOUT
-            )
+            if self._reader is None or self._writer is None:
+                try:
+                    log.info("rcon connect %s:%s", self.host, self.port)
+                    self._reader, self._writer = await asyncio.wait_for(
+                        asyncio.open_connection(self.host, self.port), timeout=TIMEOUT
+                    )
+                    await self._authenticate()
+                except BridgeError, ConnectionError, OSError:
+                    # a half-open socket would skip reconnecting next time
+                    await self._close()
+                    raise
             try:
-                await self._send(writer, 1, 3, self._password)
+                await self._send(self._writer, 2, 2, command)
                 while True:
-                    ident, kind, _ = await self._packet(reader)
-                    if ident == -1:
-                        msg = "RCON authentication failed"
-                        raise BridgeError(msg)
-                    if ident == 1 and kind == AUTH_OK_KIND:
-                        break
-                await self._send(writer, 2, 2, command)
-                while True:
-                    ident, _, text = await self._packet(reader)
+                    ident, _, text = await self._packet(self._reader)
+                    log.info("rcon response id=%s text=%r", ident, text)
                     if ident == RESPONSE_ID:
                         return text
-            finally:
-                writer.close()
-                await writer.wait_closed()
+            except (ConnectionError, OSError) as exc:
+                await self._close()
+                msg = "RCON connection dropped"
+                raise ConnectionError(msg) from exc
+
+    async def _authenticate(self) -> None:
+        if self._reader is None or self._writer is None:
+            msg = "RCON connection not open"
+            raise BridgeError(msg)
+        await self._send(self._writer, 1, 3, self._password)
+        while True:
+            ident, kind, _ = await self._packet(self._reader)
+            log.info("rcon auth packet id=%s kind=%s", ident, kind)
+            if ident == -1:
+                msg = "RCON authentication failed"
+                raise BridgeError(msg)
+            if ident == 1 and kind == AUTH_OK_KIND:
+                return
+
+    async def _close(self) -> None:
+        if self._writer is not None:
+            self._writer.close()
+            await self._writer.wait_closed()
+        self._reader = None
+        self._writer = None
 
     async def call(
         self,
@@ -158,6 +190,7 @@ class Bridge:
                 msg = "No matching mod response; is Automatron MCP enabled?"
                 raise BridgeError(msg)
             except (OSError, TimeoutError) as exc:
+                log.warning("rcon attempt %s failed: %s", attempt, exc)
                 if attempt:
                     msg = (
                         f"RCON unavailable; retain "

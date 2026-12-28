@@ -128,7 +128,8 @@ class Session:
 RESET = (
     "local a = remote.call('automatron-mcp', 'get_agent'); "
     "for _, e in ipairs(game.surfaces.nauvis.find_entities_filtered{}) do "
-    "if e ~= a and e.valid then e.destroy() end end; "
+    "if e ~= a and e.valid and e.type ~= 'resource' and e.type ~= 'tree' "
+    "then e.destroy() end end; "
     "a.get_main_inventory().clear(); "
     "a.teleport({x = 0, y = 0}, game.surfaces.nauvis)"
 )

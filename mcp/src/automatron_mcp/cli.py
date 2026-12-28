@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 import os
 from pathlib import Path
 
@@ -140,6 +141,7 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
 
 def main() -> None:
     """Run the MCP server from environment configuration."""
+    logging.basicConfig(level=logging.INFO)
     try:
         port = int(os.environ.get("MCP_PORT", str(DEFAULT_MCP_PORT)))
     except ValueError as exc:
@@ -150,6 +152,7 @@ def main() -> None:
         msg = "MCP_TRANSPORT must be 'http' or 'stdio'"
         raise ValueError(msg)
     bridge = bridge_from_env()
+    logging.getLogger(__name__).info("bridge %s:%s", bridge.host, bridge.port)
     configure(bridge)
     anyio.run(
         _run,

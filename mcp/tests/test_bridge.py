@@ -33,7 +33,7 @@ def test_command_auth_and_response(queue: list[FakeConnection]) -> None:
     assert asyncio.run(Bridge("secret").command("ping")) == "hello"
     assert sock.sent[0] == packet(1, 3, "secret")
     assert sock.sent[1] == packet(2, 2, "ping")
-    assert sock.closed
+    assert not sock.closed
 
 
 def test_command_skips_stray_packets_before_auth_ok(
@@ -44,9 +44,10 @@ def test_command_skips_stray_packets_before_auth_ok(
 
 
 def test_command_auth_failure(queue: list[FakeConnection]) -> None:
-    fake(queue, packet(-1, 2, ""))
+    sock = fake(queue, packet(-1, 2, ""))
     with pytest.raises(BridgeError, match="authentication failed"):
         asyncio.run(Bridge("secret").command("ping"))
+    assert sock.closed
 
 
 def test_command_bad_packet_size(queue: list[FakeConnection]) -> None:
@@ -169,6 +170,36 @@ def test_call_unavailable_after_two_attempts(queue: list[FakeConnection]) -> Non
     fake(queue, packet(1, 2, ""))
     with pytest.raises(BridgeError, match="RCON unavailable"):
         asyncio.run(Bridge("secret").call("ping", request_id="req-1"))
+
+
+def test_command_reuses_connection(queue: list[FakeConnection]) -> None:
+    # one connect, one auth, for two commands on the same Bridge
+    sock = fake(queue, packet(1, 2, ""), packet(2, 0, "one"), packet(2, 0, "two"))
+    bridge = Bridge("secret")
+
+    async def main() -> None:
+        assert await bridge.command("ping") == "one"
+        assert await bridge.command("ping") == "two"
+
+    asyncio.run(main())
+    assert sock.sent == [
+        packet(1, 3, "secret"),
+        packet(2, 2, "ping"),
+        packet(2, 2, "ping"),
+    ]
+    assert not sock.closed
+
+
+def test_command_reconnects_after_drop(queue: list[FakeConnection]) -> None:
+    first = fake(queue, packet(1, 2, ""))  # drops during the response read
+    second = fake(queue, packet(1, 2, ""), packet(2, 0, "ok"))
+    bridge = Bridge("secret")
+    with pytest.raises(ConnectionError):
+        asyncio.run(bridge.command("ping"))
+    assert asyncio.run(bridge.command("ping")) == "ok"
+    assert first.closed
+    assert second.sent[0] == packet(1, 3, "secret")
+    assert not second.closed
 
 
 def test_lua_wraps_command(queue: list[FakeConnection]) -> None:

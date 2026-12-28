@@ -105,6 +105,11 @@ function run_server() {
         rm -f "/factorio/saves/${SAVE_NAME}.zip"
     elif [[ -n "${SAVE_NAME:-}" ]]; then
         export SAVE_NAME
+        # the entrypoint only auto-generates when no saves exist at all,
+        # so a leftover e2e.zip would block the human save forever
+        if [[ ! -f "/factorio/saves/${SAVE_NAME}.zip" ]]; then
+            export GENERATE_NEW_SAVE=true
+        fi
     fi
     exec /docker-entrypoint.sh
 }
