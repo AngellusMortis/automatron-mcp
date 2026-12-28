@@ -18,6 +18,7 @@ nav = [
     { "MCP Server" = [
         { "MCP Server" = "mcp/index.md" },
         { "Tools" = "mcp/tools.md" },
+        { "Conversation executor" = "mcp/conversation.md" },
         { "Changelog" = "mcp/changelog.md" },
     ] },
     { "Mod" = [

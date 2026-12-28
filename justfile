@@ -67,9 +67,9 @@ diagrams:
 fmtk *ARGS:
     .bin/fmtk {{ ARGS }}
 
-# serve the docs site with live reload
+# serve the docs site with live reload (port 8001: 8000 is the MCP server)
 docs *ARGS:
-    uvx --python 3.15 --from zensical --with mkdocstrings --with mkdocstrings-python zensical serve {{ ARGS }}
+    uvx --python 3.15 --from zensical --with mkdocstrings --with mkdocstrings-python zensical serve --dev-addr localhost:8001 {{ ARGS }}
 
 # regenerate the EmmyLua bundle
 lua-bundle *ARGS:

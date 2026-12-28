@@ -26,8 +26,10 @@ holds all game logic and all state.
 - Offers `execute_lua`, which bypasses the operations and runs arbitrary Lua through
   `/silent-command`.
 
-It defines no prompts and no resources. [Architecture](../architecture.md) describes the
-protocol between the server and the mod.
+It defines one prompt, `conversation_executor`
+([Conversation executor](conversation.md)), and no resources.
+[Architecture](../architecture.md) describes the protocol between the server and the
+mod.
 
 ## Configuration
 

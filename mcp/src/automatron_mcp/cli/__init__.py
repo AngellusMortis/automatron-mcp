@@ -11,7 +11,7 @@ from pathlib import Path
 import anyio
 from cyclopts import App
 
-from automatron_mcp import tools  # noqa: F401  # importing registers every tool module
+from automatron_mcp import prompts, tools  # noqa: F401  # importing registers every prompt and tool module
 from automatron_mcp.agents import agents_from_env
 from automatron_mcp.bridge import Bridge
 from automatron_mcp.cli.camera import main as camera_main
@@ -21,7 +21,9 @@ from automatron_mcp.server import configure, server
 
 # PEP 690 lazy import: deferred until main() touches agent.conversation, so
 # the agent package (and its tool registrations) load only when the CLI runs.
-# `tools/__init__.py` does not import the agent package.
+# `tools/__init__.py` and `prompts/__init__.py` do not import the agent
+# packages, so the agent prompts register only when main() runs too.
+lazy from automatron_mcp.prompts import agent as prompt_agent
 lazy from automatron_mcp.tools import agent
 
 ERROR_BOTH_PASSWORDS = (
@@ -170,6 +172,7 @@ def main() -> None:
     logging.getLogger(__name__).info("bridge %s:%s", bridge.host, bridge.port)
     configure(bridge)
     agent.conversation._REGISTRY.update(agents_from_env())  # noqa: SLF001
+    prompt_agent.conversation  # noqa: B018  # register the agent prompts
     anyio.run(
         _run,
         bridge,
