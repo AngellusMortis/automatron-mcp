@@ -223,6 +223,10 @@ _why_, not what: lowercase, one line, no trailing period, no banners.
   and immediately inform the user. They must make sure the MCP server is
   running via docker compose or `just mcp`, then go to the settings for
   the agent thread (… in the top corner) and "Reload Agent".
+- "Test" or "use" a tool (e.g. ping, `move_to`) means use the MCP tool
+  directly from the tool list. Never shell, `docker`, or `just` to test
+  it, and never restart the containers: the MCP and server are already
+  running, and restarting them kills the user's process.
 
 ## Validation
 

@@ -98,19 +98,26 @@ class Bridge:
                         asyncio.open_connection(self.host, self.port), timeout=TIMEOUT
                     )
                     await self._authenticate()
-                except BridgeError, ConnectionError, OSError:
+                except (BridgeError, ConnectionError, OSError) as exc:
                     # a half-open socket would skip reconnecting next time
                     await self._close()
+                    log.warning(
+                        "rcon connect %s:%s failed: %s", self.host, self.port, exc
+                    )
                     raise
             try:
+                log.debug("rcon request %r", command)
                 await self._send(self._writer, 2, 2, command)
                 while True:
                     ident, _, text = await self._packet(self._reader)
-                    log.info("rcon response id=%s text=%r", ident, text)
+                    log.debug("rcon response id=%s text=%r", ident, text)
                     if ident == RESPONSE_ID:
                         return text
             except (ConnectionError, OSError) as exc:
                 await self._close()
+                log.warning(
+                    "rcon connection %s:%s dropped: %s", self.host, self.port, exc
+                )
                 msg = "RCON connection dropped"
                 raise ConnectionError(msg) from exc
 
@@ -121,7 +128,7 @@ class Bridge:
         await self._send(self._writer, 1, 3, self._password)
         while True:
             ident, kind, _ = await self._packet(self._reader)
-            log.info("rcon auth packet id=%s kind=%s", ident, kind)
+            log.debug("rcon auth packet id=%s kind=%s", ident, kind)
             if ident == -1:
                 msg = "RCON authentication failed"
                 raise BridgeError(msg)
@@ -154,6 +161,7 @@ class Bridge:
         request_id : str | None, optional
             Request ID to reuse. A retry must use the same ID: the mod
             caches completed requests.
+
 
         Returns
         -------
@@ -190,7 +198,8 @@ class Bridge:
                 msg = "No matching mod response; is Automatron MCP enabled?"
                 raise BridgeError(msg)
             except (OSError, TimeoutError) as exc:
-                log.warning("rcon attempt %s failed: %s", attempt, exc)
+                if attempt:
+                    log.warning("rcon attempt %s failed: %s", attempt, exc)
                 if attempt:
                     msg = (
                         f"RCON unavailable; retain "
