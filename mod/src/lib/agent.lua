@@ -1,5 +1,6 @@
 local world = require("lib.world")
 local scopes = require("lib.scopes")
+local locale = require("lib.locale")
 local M = {}
 
 local RESPAWN_DELAY = 5 * 60
@@ -7,7 +8,18 @@ local RESPAWN_RETRY = 60
 local MAP_LIMIT = 1000000
 local UINT32_MAX = 4294967295
 local MAX_EXACT_INTEGER = 9007199254740991
-local DEFAULT_NAME = "Automatron"
+-- Resolved lazily: the default name is localised, the nameplate may be
+-- renamed by a player. name_tag takes a plain string, so resolve once
+-- when the nameplate is created.
+local function default_name()
+  local text = locale.t("automatron-mcp-engineer")
+  if type(text) == "table" then
+    -- LocalisedString tables are resolved by the engine for GUI and
+    -- print; name_tag needs the raw string.
+    text = "Automatron engineer"
+  end
+  return text
+end
 -- 38/255 is dark gray; the engine stores color channels as uint8, so
 -- only 0-255 values survive a round trip through LuaEntity.color.
 local DEFAULT_COLOR = {r = 38, g = 38, b = 38}
@@ -18,7 +30,7 @@ local CHART_TAG_ICON = {type = "virtual", name = "signal-dot"}
 
 local function nameplate(s)
   if not s.nameplate then
-    s.nameplate = {name = DEFAULT_NAME, color = {r = DEFAULT_COLOR.r, g = DEFAULT_COLOR.g, b = DEFAULT_COLOR.b}}
+    s.nameplate = {name = default_name(), color = {r = DEFAULT_COLOR.r, g = DEFAULT_COLOR.g, b = DEFAULT_COLOR.b}}
   end
   return s.nameplate
 end

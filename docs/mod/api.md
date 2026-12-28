@@ -283,6 +283,10 @@ the MCP server hides its tools and prompts (see
 The matching `*_enabled` operation reports the setting, so a client can
 check a scope without knowing its setting name.
 
+The setting names and descriptions are localised in `locale/en/locale.cfg`.
+All other player-visible text (GUI captions and tooltips, chat messages,
+command help, the engineer name tag) is localised the same way.
+
 ## Entity Records
 
 World operations describe an entity with the same record. `observe` returns the basic

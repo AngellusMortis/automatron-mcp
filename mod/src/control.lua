@@ -24,6 +24,7 @@ local conversation = require("lib.conversation")
 local conversation_gui = require("lib.conversation_gui")
 local camera = require("lib.camera")
 local scopes = require("lib.scopes")
+local locale = require("lib.locale")
 
 ---@class PingResult
 ---@field version string
@@ -266,28 +267,28 @@ local function dispatch(command)
     if args[1] == "camera" then camera.toggle(state(), player)
     elseif args[1] == "name" or args[1] == "color" then
       if not scopes.enabled("player") then
-        player.print("Player scope is disabled in the mod settings.")
+        player.print(locale.t("mcp-player-disabled"))
         return
       end
       if args[1] == "name" then
         local ok, result = pcall(player_state.operations.rename_agent, state(), {name = table.concat(args, " ", 2)})
-        player.print(ok and ("Automatron renamed to " .. result.name)
-          or ("Could not rename Automatron: " .. tostring(result)))
+        player.print(ok and locale.t("mcp-renamed", result.name)
+          or locale.t("mcp-could-not-rename", tostring(result)))
       else
         local ok, result = pcall(player_state.operations.set_agent_color, state(),
           {r = tonumber(args[2]), g = tonumber(args[3]), b = tonumber(args[4])})
-        player.print(ok and "Automatron color updated"
-          or ("Could not set Automatron color: " .. tostring(result)))
+        player.print(ok and locale.t("mcp-color-updated")
+          or locale.t("mcp-could-not-color", tostring(result)))
       end
     elseif args[1] == "health" then
       local report = read_health.operations.health(state())
       if args[2] == "json" then
         player.print(helpers.table_to_json(report))
       else
-        player.print("mcp health: " .. report.passed .. "/" .. report.total .. " passed")
+        player.print(locale.t("mcp-health", report.passed, report.total))
       end
     else
-      player.print("Usage: /mcp camera | /mcp name <name> | /mcp color <r> <g> <b> | /mcp health [json]")
+      player.print(locale.t("mcp-usage"))
     end
     return -- Player chat never enters the RCON JSON dispatcher.
   end
@@ -327,11 +328,7 @@ local function dispatch(command)
   rcon.print(response)
   return response
 end
-local command_help = "Use /mcp camera to toggle your engineer camera. " ..
-  "Use /mcp name <name> to rename the engineer. " ..
-  "Use /mcp color <r> <g> <b> to set the engineer color (0 to 255). " ..
-  "Use /mcp health to run the self test."
-commands.add_command("mcp", command_help, dispatch)
+commands.add_command("mcp", locale.t("mcp-help"), dispatch)
 -- Anyone may ask an agent; the message records who asked and which agent it
 -- is destined for, so the MCP can route it to that agent's executor only.
 -- /ask gui opens the conversation panel instead of queueing a message.
@@ -344,7 +341,7 @@ local function ask(command)
   end
   conversation.submit(state(), command.player_index, agent_name or "", text)
 end
-commands.add_command("ask", "Ask an agent: /ask <agent> <message> | /ask gui", ask)
+commands.add_command("ask", locale.t("ask-help"), ask)
 
 
 script.on_init(function() agent.initialize(state()) end)

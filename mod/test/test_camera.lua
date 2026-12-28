@@ -47,7 +47,7 @@ describe("camera", function()
     local remote_button = frame.automatron_camera_remote
     click(remote_button, 1)
     assert.are.equal(state().camera.owner_index, 1)
-    assert.are.equal(remote_button.caption, "Stop allowing remote shots")
+    assert.are.same(remote_button.caption, {"automatron-mcp", "camera-stop-remote"})
     -- the same request id twice must return the cached response
     local request = '{"id":"cam-shot","operation":"camera_shot","params":{"preset":"overview"}}'
     local response = dispatch({parameter = request})
@@ -64,7 +64,7 @@ describe("camera", function()
     assert.are.equal(state().camera.owner_index, 1)
     click(remote_button, 1)
     assert.is_nil(state().camera.owner_index)
-    assert.are.equal(remote_button.caption, "Allow remote shots")
+    assert.are.same(remote_button.caption, {"automatron-mcp", "camera-allow-remote"})
     -- another player already volunteered: clicking changes nothing
     state().camera.owner_index = 2
     click(remote_button, 1)

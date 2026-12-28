@@ -20,6 +20,7 @@
 ---@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
 local C = {}
 local mod_gui = require("__core__/lualib/mod-gui")
+local locale = require("lib.locale")
 
 local PANEL, VIEW, UNAVAILABLE = "automatron_camera_panel", "automatron_camera_view", "automatron_camera_unavailable"
 local PRESET, SIZE = "automatron_camera_preset", "automatron_camera_size"
@@ -32,18 +33,22 @@ local INSET_WIDTH, INSET_HEIGHT = 384, 256
 local INSET_MIN_MARGIN, INSET_EDGE_PAD = 32, 8
 local SHOT_INTERVAL, REMOTE_INTERVAL = 60, 300
 local REFRESH_STEP, REFRESH_WINDOW = 300, 3600 -- simulation ticks
-local REFRESH_CAPTION = "Refresh local PNG for 1 minute"
-local SIZE_HELP = "Enter WIDTHxHEIGHT (320–1920 by 180–1080 pixels, no leading zeros), or leave blank for Auto."
+local function refresh_caption()
+  return locale.t("camera-refresh")
+end
+local function size_help()
+  return locale.t("camera-size-help")
+end
 local PRESETS = {
-  {name = "detail", label = "Detail", zoom = 2, width = 640, height = 384},
-  {name = "work", label = "Work", zoom = 1, width = 960, height = 540},
-  {name = "overview", label = "Overview", zoom = 0.5, width = 1280, height = 720},
-  {name = "survey", label = "Survey", zoom = 0.2, width = 1920, height = 1080},
+  {name = "detail", label_key = "camera-preset-detail", zoom = 2, width = 640, height = 384},
+  {name = "work", label_key = "camera-preset-work", zoom = 1, width = 960, height = 540},
+  {name = "overview", label_key = "camera-preset-overview", zoom = 0.5, width = 1280, height = 720},
+  {name = "survey", label_key = "camera-preset-survey", zoom = 0.2, width = 1920, height = 1080},
 }
 local DEFAULT_PRESET = 2
 local ITEMS, PRESET_BY_NAME = {}, {}
 for i, preset in ipairs(PRESETS) do
-  ITEMS[i] = string.format("%s (%g×, %d×%d)", preset.label, preset.zoom, preset.width, preset.height)
+  ITEMS[i] = string.format("%s (%g×, %d×%d)", locale.t(preset.label_key), preset.zoom, preset.width, preset.height)
   PRESET_BY_NAME[preset.name] = preset
 end
 
@@ -175,7 +180,7 @@ local function open_view(camera, index)
 end
 
 local function remote_caption(camera, player)
-  return camera.owner == player and "Stop allowing remote shots" or "Allow remote shots"
+  return camera.owner == player and locale.t("camera-stop-remote") or locale.t("camera-allow-remote")
 end
 
 local function parse_size(text)
@@ -218,7 +223,7 @@ local function stop_refresh(session, frame)
   if not session.refresh_until then return end
   session.refresh_until, session.next_shot, session.unit, session.warned = nil, nil, nil, nil
   local button = frame[REFRESH]
-  if button and button.valid then button.caption = REFRESH_CAPTION end
+  if button and button.valid then button.caption = refresh_caption() end
 end
 
 local function refresh_png(session, player, frame, pref, entity)
@@ -234,7 +239,7 @@ local function refresh_png(session, player, frame, pref, entity)
       take_shot(player, entity, pref, preset, w, h)
     elseif not session.warned then
       session.warned = true
-      player.print(SIZE_HELP)
+      player.print(size_help())
     end
   end
 end
@@ -250,7 +255,7 @@ local function update_toolbar(player)
   local button = button_flow.add{
     type = "sprite-button", name = TOOLBAR,
     sprite = "automatron_icon_camera",
-    tooltip = "Engineer camera: open the panel (/mcp camera).",
+    tooltip = locale.t("camera-toolbar-tooltip"),
   }
   button.toggled = panel(player) ~= nil
 end
@@ -271,37 +276,35 @@ function C.toggle(s, player)
     return
   end
   local pref = preferences(camera, player)
-  local frame = player.gui.left.add{type = "frame", name = PANEL, caption = "Engineer camera", direction = "vertical"}
+  local frame = player.gui.left.add{
+    type = "frame", name = PANEL, caption = locale.t("camera-title"), direction = "vertical"}
   local view = frame.add{type = "camera", name = VIEW, visible = false, position = {x = 0, y = 0},
     zoom = PRESETS[pref.preset].zoom, ignored_by_interaction = true}
   view.style.width, view.style.height = INSET_WIDTH, INSET_HEIGHT
   frame.add{
     type = "label",
     name = UNAVAILABLE,
-    caption = "Live view unavailable",
-    tooltip = "Requires a normal character on the engineer's force and surface, and a fully "
-      .. "visible area. Try a closer preset.",
+    caption = locale.t("camera-live-unavailable"),
+    tooltip = locale.t("camera-live-unavailable-tooltip"),
   }
   frame.add{type = "drop-down", name = PRESET, items = ITEMS, selected_index = pref.preset,
-    tooltip = "Choose the live view zoom and the default PNG framing."}
-  frame.add{type = "textfield", name = SIZE, text = pref.size, tooltip = SIZE_HELP}
-  frame.add{type = "button", name = SAVE, caption = "Save local PNG",
-    tooltip = "Overwrites script-output/" .. SCREENSHOT_PATH .. " on your client only."}
+    tooltip = locale.t("camera-preset-tooltip")}
+  frame.add{type = "textfield", name = SIZE, text = pref.size, tooltip = size_help()}
+  frame.add{type = "button", name = SAVE, caption = locale.t("camera-save-local"),
+    tooltip = locale.t("camera-save-local-tooltip")}
   frame.add{
     type = "button",
     name = REFRESH,
-    caption = REFRESH_CAPTION,
-    tooltip = "While the panel is open, refresh the same local PNG every 300 ticks for up to "
-      .. "3600 ticks. Click again to stop.",
+    caption = refresh_caption(),
+    tooltip = locale.t("camera-refresh-tooltip"),
   }
   frame.add{
     type = "button",
     name = REMOTE,
     caption = remote_caption(camera, player),
-    tooltip = "Volunteer for server-requested PNGs until you click Stop. Closing the panel or "
-      .. "reconnecting does not revoke this permission.",
+    tooltip = locale.t("camera-remote-tooltip"),
   }
-  frame.add{type = "button", name = CLOSE, caption = "Close"}
+  frame.add{type = "button", name = CLOSE, caption = locale.t("camera-close")}
   camera.open[player.index] = {}
   refresh_view(player, frame, pref, eligible_engineer(s, player))
   local button_flow = mod_gui.get_button_flow(player)
@@ -346,7 +349,7 @@ function C.gui_click(s, event)
     if camera.owner == player then
       camera.owner, camera.owner_index = nil, nil
     elseif camera.owner_index then
-      player.print("Another player has already volunteered for remote shots.")
+      player.print(locale.t("camera-another-volunteer"))
     else
       camera.owner, camera.owner_index = player, player.index
     end
@@ -355,26 +358,26 @@ function C.gui_click(s, event)
     local session = camera.open[player.index]
     if element.name == REFRESH and session.refresh_until then stop_refresh(session, frame); return end
     local preset, w, h = local_settings(frame, pref)
-    if not preset then player.print(SIZE_HELP); return end
+    if not preset then player.print(size_help()); return end
     local entity = eligible_engineer(s, player)
     if not entity then
-      player.print("No live engineer is available to your character on this force and surface.")
+      player.print(locale.t("camera-no-engineer"))
       return
     end
     if element.name == REFRESH then
       session.refresh_until = game.tick + REFRESH_WINDOW
       session.next_shot = game.tick + 1
       session.unit = entity.unit_number
-      element.caption = "Stop refreshing local PNG"
+      element.caption = locale.t("camera-stop-refresh")
       return
     end
     local status = take_shot(player, entity, pref, preset, w, h)
     if status == "queued" then
-      player.print("PNG requested on your client: script-output/" .. SCREENSHOT_PATH)
+      player.print(locale.t("camera-png-requested"))
     elseif status == "not-visible" then
-      player.print("The entire PNG area must be visible. Try a closer preset or a smaller PNG.")
+      player.print(locale.t("camera-not-visible"))
     elseif status == "invalid" then
-      player.print("The game did not accept the PNG request.")
+      player.print(locale.t("camera-invalid"))
     end
   end
 end

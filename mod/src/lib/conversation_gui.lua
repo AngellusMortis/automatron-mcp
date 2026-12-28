@@ -4,6 +4,7 @@
 local mod_gui = require("__core__/lualib/mod-gui")
 local conversation = require("lib.conversation")
 local scopes = require("lib.scopes")
+local locale = require("lib.locale")
 local M = {}
 
 local ROOT = "automatron"
@@ -28,12 +29,17 @@ local ACTIONS = {
   send = "send",
 }
 
-local STATE_LABELS = {
-  received = "received",
-  thinking = "thinking",
-  answered = "answered",
-  expired = "expired without answer",
+local STATE_KEYS = {
+  received = "conversation-state-received",
+  thinking = "conversation-state-thinking",
+  answered = "conversation-state-answered",
+  expired = "conversation-state-expired",
+  offline = "conversation-state-offline",
 }
+local function state_label(state)
+  local key = STATE_KEYS[state]
+  return key and locale.t(key) or state
+end
 
 local function frame_for(player)
   local frame = player and player.valid and player.gui.screen[FRAME]
@@ -90,23 +96,21 @@ local function render(frame, conv, player)
   if not (status and history) then return end
   local agents = available_agents(conv, player)
   if #agents == 0 then
-    status.caption = "No agents are set up yet: ask an executor to poll."
+    status.caption = locale.t("conversation-no-agents")
   else
     local offline = {}
     for _, agent in ipairs(agents) do
       if conversation.is_offline(conv, agent) then offline[#offline + 1] = agent end
     end
     status.caption = #offline == 0
-      and "Executor online (read-only: it answers, but does not act)."
-      or "Executor offline for " .. table.concat(offline, ", ")
-        .. ": messages stay queued for 10 min."
+      and locale.t("conversation-online")
+      or locale.t("conversation-offline", table.concat(offline, ", "))
   end
   history.clear()
   for _, message in ipairs(conv.messages) do
     if message.player_index == player.index and allowed(conv, player, message.agent) then
-      local shown = STATE_LABELS[shown_state(conv, message, message.agent)] or message.state
-      line(history, "You: " .. message.text .. "  (" .. shown .. ")")
-      if message.reply then line(history, "Agent: " .. message.reply) end
+      line(history, locale.t("conversation-you", message.text, state_label(shown_state(conv, message, message.agent))))
+      if message.reply then line(history, locale.t("conversation-agent", message.reply)) end
     end
   end
   history.scroll_to_bottom()
@@ -127,7 +131,7 @@ local function update_toolbar(player)
   local button = button_flow.add{
     type = "sprite-button", name = ROOT,
     sprite = "automatron_icon_conversation",
-    tooltip = "Conversation: open the panel (/ask gui).",
+    tooltip = locale.t("conversation-toolbar-tooltip"),
     tags = {root = ROOT, action = ACTIONS.toolbar},
   }
   button.toggled = frame_for(player) ~= nil
@@ -160,13 +164,13 @@ function M.open(s, player)
   local title_flow = frame.add{type = "flow", direction = "horizontal"}
   title_flow.style.vertical_align = "center"
   title_flow.drag_target = frame
-  local title = title_flow.add{type = "label", caption = "  Conversation  ", style = "frame_title"}
+  local title = title_flow.add{type = "label", caption = locale.t("conversation-title"), style = "frame_title"}
   title.drag_target = frame
   local drag_widget = title_flow.add{type = "empty-widget", style = "draggable_space"}
   drag_widget.drag_target = frame
   drag_widget.style.horizontally_stretchable = true
   drag_widget.style.height = 24
-  title_flow.add{type = "button", name = CLOSE, caption = "X", tooltip = "Close (Esc)",
+  title_flow.add{type = "button", name = CLOSE, caption = "X", tooltip = locale.t("conversation-close-tooltip"),
     tags = {root = ROOT, action = ACTIONS.close}}
   frame.add{type = "label", name = STATUS, caption = ""}
   local history = frame.add{type = "scroll-pane", name = HISTORY, direction = "vertical"}
@@ -175,14 +179,15 @@ function M.open(s, player)
   local row = frame.add{type = "flow", name = ROW, direction = "horizontal"}
   local agents = available_agents(conv, player)
   local picker = row.add{type = "drop-down", name = AGENT_PICKER,
-    items = #agents > 0 and agents or {"(no agents)"}, tooltip = "Which agent answers this message."}
+    items = #agents > 0 and agents or {locale.t("conversation-no-agents-placeholder")},
+    tooltip = locale.t("conversation-prompt-which-agent")}
   if #agents > 0 then picker.selected_index = 1 end
-  local input = row.add{type = "textfield", name = INPUT, tooltip = "Ask an agent a question."}
+  local input = row.add{type = "textfield", name = INPUT, tooltip = locale.t("conversation-prompt-question")}
   input.style.width = 240
-  row.add{type = "button", name = SEND, caption = "Send",
+  row.add{type = "button", name = SEND, caption = locale.t("conversation-send"),
     tags = {root = ROOT, action = ACTIONS.send}}
-  row.add{type = "button", name = COPY, caption = "Copy log",
-    tooltip = "Open a selectable copy of your conversation (Ctrl+C)",
+  row.add{type = "button", name = COPY, caption = locale.t("conversation-copy-log"),
+    tooltip = locale.t("conversation-copy-log-tooltip"),
     tags = {root = ROOT, action = ACTIONS.copy}}
   render(frame, conv, player)
   local button = mod_gui.get_button_flow(player)[ROOT]
@@ -223,7 +228,7 @@ end
 local function send_from_field(s, player_index, input, picker)
   if not (input and picker) then return end
   local agent = picker.items[picker.selected_index]
-  if type(agent) ~= "string" or agent == "(no agents)" then return end
+  if type(agent) ~= "string" or agent == locale.t("conversation-no-agents-placeholder") then return end
   if conversation.submit(s, player_index, agent, input.text) then input.text = "" end
 end
 
@@ -231,9 +236,9 @@ local function format_log(conv, player)
   local lines = {}
   for _, message in ipairs(conv.messages) do
     if message.player_index == player.index and allowed(conv, player, message.agent) then
-      local shown = STATE_LABELS[shown_state(conv, message, message.agent)] or message.state
-      lines[#lines + 1] = "You: " .. message.text .. " (" .. shown .. ")"
-      if message.reply then lines[#lines + 1] = "Agent: " .. message.reply end
+      local shown = state_label(shown_state(conv, message, message.agent))
+      lines[#lines + 1] = locale.t("conversation-you", message.text, shown)
+      if message.reply then lines[#lines + 1] = locale.t("conversation-agent", message.reply) end
     end
   end
   return table.concat(lines, "\n")
@@ -244,7 +249,7 @@ local function open_log_popup(s, player)
   if screen[LOG_FRAME] and screen[LOG_FRAME].valid then screen[LOG_FRAME].destroy() end
   local frame = screen.add{
     type = "frame", name = LOG_FRAME,
-    caption = "Conversation log (press Ctrl+C to copy)", direction = "vertical",
+    caption = locale.t("conversation-log-title"), direction = "vertical",
     tags = {root = ROOT},
   }
   frame.force_auto_center()
@@ -258,7 +263,7 @@ local function open_log_popup(s, player)
   box.style.height = 360
   if box.select_all then box.select_all() end
   if box.focus then box.focus() end
-  frame.add{type = "button", name = LOG_CLOSE, caption = "Close",
+  frame.add{type = "button", name = LOG_CLOSE, caption = locale.t("conversation-close"),
     tags = {root = ROOT, action = ACTIONS.log_close}}
 end
 

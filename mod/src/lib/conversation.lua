@@ -1,6 +1,7 @@
 -- adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied
 local attention = require("tools.read.attention")
 local scopes = require("lib.scopes")
+local locale = require("lib.locale")
 local M = {}
 
 local MAX_QUESTION = 500 -- bytes
@@ -79,7 +80,7 @@ end
 M.submit = function(s, player_index, agent, text)
   if not scopes.enabled("agent") then
     local player = game.get_player(player_index)
-    if player and player.valid then player.print("Conversation is disabled in the mod settings.") end
+    if player and player.valid then player.print(locale.t("conversation-disabled")) end
     return false
   end
   local player = game.get_player(player_index)
@@ -93,13 +94,13 @@ M.submit = function(s, player_index, agent, text)
   end
   local refusal
   if text == "" then
-    refusal = "Write a message: /ask <agent> <message>"
+    refusal = locale.t("conversation-write-message")
   elseif #text > MAX_QUESTION then
-    refusal = "Message too long (limit of " .. MAX_QUESTION .. " characters)."
+    refusal = locale.t("conversation-too-long", MAX_QUESTION)
   elseif conv.last_sent[player_index] and game.tick - conv.last_sent[player_index] < MIN_INTERVAL then
-    refusal = "Wait 2 seconds between messages."
+    refusal = locale.t("conversation-wait")
   elseif waiting >= MAX_PENDING then
-    refusal = "Queue full: wait for earlier answers."
+    refusal = locale.t("conversation-queue-full")
   end
   if refusal then
     player.print("[" .. agent .. "] " .. refusal)
@@ -114,9 +115,8 @@ M.submit = function(s, player_index, agent, text)
   conv.messages[#conv.messages + 1] = message
   conv.next_id = conv.next_id + 1
   while #conv.messages > MAX_HISTORY do table.remove(conv.messages, 1) end
-  player.print("[" .. agent .. "] " .. (is_offline(conv, agent)
-    and "Executor offline: message kept in the queue for 10 min."
-    or "Message received."))
+  player.print(locale.t("conversation-prefix", agent,
+    is_offline(conv, agent) and locale.t("conversation-offline-kept") or locale.t("conversation-received")))
   return true
 end
 
@@ -297,7 +297,8 @@ M.reply = function(s, p)
   message.state, message.reply = "answered", p.text
   local player = game.get_player(message.player_index)
   if player and player.connected then
-    player.print("[" .. message.agent .. "] " .. message.player .. ": " .. p.text)
+    player.print(locale.t("conversation-prefix", message.agent,
+      locale.t("conversation-reply", message.player, p.text)))
   end
   return {ok = true}
 end
