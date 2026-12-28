@@ -160,6 +160,21 @@ stale counts. Update all of:
 - Tool counts and docs: `README.md`, `docs/mcp/index.md`, and
   `docs/mcp/tools.md` (index row + per-tool section).
 
+## README (keep it short, keep it current)
+
+`README.md` is the GitHub landing page and the docs home (`docs/index.md`
+includes it). It is **not** comprehensive: short description, How It Works
+(with the diagram and a link to the MCP setup docs), What It Does, and a
+Credits link to `CREDITS.md`. Never put setup requirements or install
+instructions in it — those live in the MCP setup docs and the Factorio Mod
+Portal.
+
+Every feature change updates it in the same commit: new tools, operations,
+metrics, control or health features land a bullet in **What It Does**, a
+tool-count bump when one changes, and a sentence under **How It Works** only
+when the mechanism itself changes. If a feature has no README-visible
+consequence, say so in the commit body rather than inventing one.
+
 Then run: `just lint --check`, `just test mcp`, `just test mod`,
 `just test e2e --ci`, `just lint docs`.
 

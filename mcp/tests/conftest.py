@@ -119,14 +119,14 @@ class FakeBridge:
         return "lua-result"
 
 
-def run_tool(bridge: FakeBridge, name: str, **kwargs: Any) -> BaseModel:  # noqa: ANN401
+def run_tool(bridge: FakeBridge, tool_name: str, **kwargs: Any) -> BaseModel:  # noqa: ANN401
     """Call one registered tool through the public ``FastMCP.call_tool``."""
     configure(bridge)  # type: ignore[ty:invalid-argument-type]
-    result = asyncio.run(server.call_tool(name, kwargs))
+    result = asyncio.run(server.call_tool(tool_name, kwargs))
     assert not result.is_error
     assert result.structured_content is not None
     registered = asyncio.run(server.list_tools())
-    model = next(t for t in registered if t.name == name).return_type
+    model = next(t for t in registered if t.name == tool_name).return_type
     assert isinstance(model, type), model
     assert issubclass(model, BaseModel), model
     return model.model_validate(result.structured_content)

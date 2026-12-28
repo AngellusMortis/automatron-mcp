@@ -11,6 +11,10 @@ local read_attention = require("tools.read.attention")
 local read_blueprints = require("tools.read.blueprints")
 local read_plans = require("tools.read.plans")
 local read_production = require("tools.read.production")
+local read_metrics = require("tools.read.metrics")
+local read_health = require("tools.read.health")
+local admin_control = require("tools.admin.control")
+local write_control = require("tools.write.control")
 local write_blueprints = require("tools.write.blueprints")
 local write_plans = require("tools.write.plans")
 local write_production = require("tools.write.production")
@@ -83,6 +87,9 @@ local camera = require("lib.camera")
 ---@field b number?
 ---@field start string?
 ---@field include_locked boolean?
+---@field speed number?
+---@field tick_paused boolean?
+---@field parameter string?
 
 ---@class PlanComponentInput
 ---@field ref string
@@ -148,6 +155,9 @@ local camera = require("lib.camera")
 ---@field unit integer?
 ---@field warned boolean?
 
+---@class PerfWindowEntry
+---@field tick integer
+
 ---@class Nameplate
 ---@field name string
 ---@field color Color
@@ -170,6 +180,7 @@ local camera = require("lib.camera")
 ---@field spawned? boolean
 ---@field chart_tag? LuaCustomChartTag?
 ---@field nameplate? Nameplate
+---@field perf_window? PerfWindowEntry[]
 ---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}, heartbeat = 0}
@@ -195,6 +206,8 @@ if script.active_mods["factorio-test"] then
     "tools/player/interaction/configuration.lua", player_configuration, "tools/read/world.lua", read_world,
     "tools/read/attention.lua", read_attention, "tools/read/blueprints.lua", read_blueprints,
     "tools/read/plans.lua", read_plans, "tools/read/production.lua", read_production,
+    "tools/read/metrics.lua", read_metrics, "tools/read/health.lua", read_health,
+    "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
     "lib/camera.lua", camera)
@@ -204,8 +217,9 @@ local operation_groups = {
   player_mining.operations, player_placement.operations, player_transfer.operations,
   player_configuration.operations, read_world.operations, read_attention.operations,
   read_blueprints.operations, read_plans.operations, read_production.operations,
+  read_metrics.operations, read_health.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
-  write_trains.operations}
+  write_trains.operations, admin_control.operations, write_control.operations}
 for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end
 end
@@ -223,6 +237,8 @@ operations.help = function()
   table.sort(names)
   return names
 end
+
+read_health.set_registry(operations)
 
 local function dispatch(command)
   -- Exposed on the remote interface so FactorioTest can exercise the
@@ -243,7 +259,14 @@ local function dispatch(command)
         {r = tonumber(args[2]), g = tonumber(args[3]), b = tonumber(args[4])})
       player.print(ok and "Automatron color updated"
         or ("Could not set Automatron color: " .. tostring(result)))
-    else player.print("Usage: /mcp camera | /mcp name <name> | /mcp color <r> <g> <b>") end
+    elseif args[1] == "health" then
+      local report = read_health.operations.health(state())
+      if args[2] == "json" then
+        player.print(helpers.table_to_json(report))
+      else
+        player.print("mcp health: " .. report.passed .. "/" .. report.total .. " passed")
+      end
+    else player.print("Usage: /mcp camera | /mcp name <name> | /mcp color <r> <g> <b> | /mcp health [json]") end
     return -- Player chat never enters the RCON JSON dispatcher.
   end
   local request = helpers.json_to_table(command.parameter or "")
@@ -284,7 +307,8 @@ local function dispatch(command)
 end
 local command_help = "Use /mcp camera to toggle your engineer camera. " ..
   "Use /mcp name <name> to rename the engineer. " ..
-  "Use /mcp color <r> <g> <b> to set the engineer color (0 to 255)."
+  "Use /mcp color <r> <g> <b> to set the engineer color (0 to 255). " ..
+  "Use /mcp health to run the self test."
 commands.add_command("mcp", command_help, dispatch)
 
 

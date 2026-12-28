@@ -1,13 +1,12 @@
 # Mod API
 
-The mod is used from inside the game in four ways:
+The mod is used from inside the game in two ways:
 
-| Interface                             | Used By                               | Purpose                                                  |
-| ------------------------------------- | ------------------------------------- | -------------------------------------------------------- |
-| [Console commands](#console-commands) | Players and RCON clients              | Toggle the camera panel, send JSON requests              |
-| [Camera panel](#camera-panel)         | Players                               | Watch the engineer, save screenshots, allow remote shots |
-| [Remote interface](#remote-interface) | Other mods and Lua commands           | Call operations from Lua                                 |
-| [Operations](#operations)             | The MCP server and every caller above | Everything the engineer and the bridge can do            |
+| Interface                             | Used By                  | Purpose                                                  |
+| ------------------------------------- | ------------------------ | -------------------------------------------------------- |
+| [Console commands](#console-commands) | Players and RCON clients | Toggle the camera panel, send JSON requests              |
+| [Camera panel](#camera-panel)         | Players                  | Watch the engineer, save screenshots, allow remote shots |
+| [Operations](#operations)             | The MCP server           | Everything the engineer and the bridge can do            |
 
 ## Console Commands
 
@@ -16,7 +15,9 @@ The mod registers `/mcp`. Its handler runs on the mod's state.
 | Sent By  | Command                   | Effect                                          |
 | -------- | ------------------------- | ----------------------------------------------- |
 | A player | `/mcp camera`             | Opens or closes the camera panel of that player |
-| A player | `/mcp` with anything else | Prints `Usage: /mcp camera` to that player      |
+| A player | `/mcp health`             | Prints `mcp health: N/N passed` for that player |
+| A player | `/mcp health json`        | Prints the full health report as JSON           |
+| A player | `/mcp` with anything else | Prints `Usage: /mcp camera                      | /mcp health [json]` to that player |
 | RCON     | `/mcp <json>`             | Runs one operation and prints a JSON response   |
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot
@@ -97,34 +98,11 @@ The operation returns `status` and `tick`:
 `camera_shot` accepts only the parameters `preset`, `resolution` and `show_entity_info`.
 Any other key makes the request `invalid`.
 
-## Remote Interface
-
-The mod registers one interface, `automatron-mcp`.
-
-| Function                    | Returns                                                    |
-| --------------------------- | ---------------------------------------------------------- |
-| `get_agent()`               | The engineer as a `LuaEntity`, or nothing while it is dead |
-| `invoke(operation, params)` | The result table of the operation                          |
-
-```lua
-local engineer = remote.call("automatron-mcp", "get_agent")
-local status = remote.call("automatron-mcp", "invoke", "agent_status")
-remote.call("automatron-mcp", "invoke", "move_to", {x = 10, y = -4})
-```
-
-- `invoke` returns the result directly, without the response envelope and without the
-  response cache. A failed operation raises a Lua error.
-- `invoke` fails with `Unknown operation` for a name it does not know. `camera_shot` is
-  not available through it.
-- `invoke` does not refresh the heartbeat. A caller that starts an action has to invoke
-  `ping` at least every 600 ticks, or the mod cancels the action. See
-  [Heartbeat](../architecture.md#heartbeat).
-
 ## Operations
 
-An operation is a Lua function that receives the state of the mod and a table of
-parameters. It returns a table, or raises an error whose message becomes the `error` of
-the response. The mod has 34 operations. `ping` lists them as `capabilities`.
+An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns
+a result, or fails with an error whose message becomes the `error` of the response.
+The mod has 43 operations. `ping` lists them as `capabilities`.
 
 [MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
 result under the name of its tool. The tables below list each operation with every
@@ -185,6 +163,22 @@ not pass on.
 | `plan_inspect`      | [`inspect_plan`](../mcp/tools.md#inspect_plan)           | `plan_id`                                                                                                                  |                 |
 | `plan_preview`      | [`preview_plan`](../mcp/tools.md#preview_plan)           | `plan_id`, `seconds` (60)                                                                                                  |                 |
 | `plan_apply`        | [`apply_plan`](../mcp/tools.md#apply_plan)               | `plan_id`, `mode`                                                                                                          |                 |
+
+### Metrics, Health and Control
+
+Adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied.
+
+| Operation             | MCP Tool                                                     | Parameters          | Not in the Tool |
+| --------------------- | ------------------------------------------------------------ | ------------------- | --------------- |
+| `server_status`       | [`server_status`](../mcp/tools.md#server_status)             | none                |                 |
+| `performance_metrics` | [`performance_metrics`](../mcp/tools.md#performance_metrics) | none                |                 |
+| `memory_metrics`      | [`memory_metrics`](../mcp/tools.md#memory_metrics)           | none                |                 |
+| `entity_metrics`      | [`entity_metrics`](../mcp/tools.md#entity_metrics)           | none                |                 |
+| `health`              | [`health`](../mcp/tools.md#health)                           | none                |                 |
+| `execute_command`     | [`execute_command`](../mcp/tools.md#execute_command)         | `name`, `parameter` |                 |
+| `set_game_speed`      | [`set_game_speed`](../mcp/tools.md#set_game_speed)           | `speed`             |                 |
+| `set_tick_paused`     | [`set_tick_paused`](../mcp/tools.md#set_tick_paused)         | `tick_paused`       |                 |
+| `save_game`           | [`save_game`](../mcp/tools.md#save_game)                     | none                |                 |
 
 ### Camera
 

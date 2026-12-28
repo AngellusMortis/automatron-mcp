@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server declares 39 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 48 tools. Every tool except `execute_lua` forwards to one
 operation of the mod. The mod answers with an envelope:
 
 ```json
@@ -50,7 +50,7 @@ A future configuration will enable or disable each kind selectively:
   `configure_entity` need the target within interaction reach, `place_entity` needs
   the position within build reach, and `craft` uses the engineer's own inventory.
 - **admin** — things a normal player cannot do or that disable achievements:
-  `execute_lua`.
+  `execute_lua`, `execute_command`, `set_game_speed` and `set_tick_paused`.
 
 `move_to`, `mine_entity`, `craft` and `shoot_at` start an _action_ and return at once
 with an `action_id`. The engineer runs one action at a time. Poll `get_action_status`
@@ -64,47 +64,56 @@ engineer is dead.
 
 ## Tool Index
 
-| Tool                                          | Operation            | Purpose                                                   | Kind   |
-| --------------------------------------------- | -------------------- | --------------------------------------------------------- | ------ |
-| [`automatron_ping`](#automatron_ping)         | `ping`               | Check the connection and list the operations              | read   |
-| [`get_world`](#get_world)                     | `world`              | List surfaces, players and forces                         | read   |
-| [`observe`](#observe)                         | `observe`            | List the entities in an area                              | read   |
-| [`inspect_entity`](#inspect_entity)           | `inspect_entity`     | Read one entity in detail                                 | read   |
-| [`inspect_flow`](#inspect_flow)               | `inspect_flow`       | Read the belt lanes and fluid ports of one entity         | read   |
-| [`get_agent_status`](#get_agent_status)       | `agent_status`       | Read the engineer                                         | player |
-| [`respawn_agent`](#respawn_agent)             | `respawn_agent`      | Replace a dead engineer                                   | player |
-| [`rename_agent`](#rename_agent)               | `rename_agent`       | Rename the engineer                                       | player |
-| [`set_agent_color`](#set_agent_color)         | `set_agent_color`    | Set the engineer's color                                  | player |
-| [`move_to`](#move_to)                         | `move_to`            | Walk to a position                                        | player |
-| [`craft`](#craft)                             | `craft`              | Queue hand crafting                                       | player |
-| [`shoot_at`](#shoot_at)                       | `shoot_at`           | Shoot toward a position                                   | player |
-| [`get_action_status`](#get_action_status)     | `action_status`      | Read the state of an action                               | player |
-| [`cancel_action`](#cancel_action)             | `cancel_action`      | Stop the running action                                   | player |
-| [`preflight_action`](#preflight_action)       | `preflight_action`   | Check a placement or a pickup without doing it            | player |
-| [`place_entity`](#place_entity)               | `place_entity`       | Build one entity from the inventory                       | player |
-| [`transfer_items`](#transfer_items)           | `transfer_items`     | Move items to or from an entity                           | player |
-| [`configure_entity`](#configure_entity)       | `configure_entity`   | Set a recipe, direction, station name or control behavior | player |
-| [`mine_entity`](#mine_entity)                 | `mine_entity`        | Mine a resource or pick up a structure                    | player |
-| [`deconstruct_entity`](#deconstruct_entity)   | `deconstruct_entity` | Mark an entity for deconstruction, then mine it           | player |
-| [`list_prototypes`](#list_prototypes)         | `prototypes`         | List loaded prototypes                                    | read   |
-| [`list_recipes`](#list_recipes)               | `recipes`            | List recipes with ingredients and products                | read   |
-| [`research`](#research)                       | `research`           | Read research and queue a technology                      | write  |
-| [`production_stats`](#production_stats)       | `production_stats`   | Read per-surface production and consumption flow counts   | read   |
-| [`attention`](#attention)                     | `attention`          | Compact, attention-focused perception of the base         | read   |
-| [`plan_production`](#plan_production)         | `plan_production`    | Plan production of an item at a rate, read-only           | read   |
-| [`trains`](#trains)                           | `trains`             | List trains and change one                                | write  |
-| [`blueprint_catalog`](#blueprint_catalog)     | `blueprint_catalog`  | List blueprints and books                                 | read   |
-| [`capture_blueprint`](#capture_blueprint)     | `blueprint_capture`  | Make a blueprint of an area                               | write  |
-| [`import_blueprint`](#import_blueprint)       | `blueprint_import`   | Store a blueprint string                                  | write  |
-| [`export_blueprint`](#export_blueprint)       | `blueprint_export`   | Get the string of a blueprint                             | read   |
-| [`inspect_blueprint`](#inspect_blueprint)     | `blueprint_inspect`  | Summarise a blueprint                                     | read   |
-| [`find_sites`](#find_sites)                   | `find_sites`         | Find free spots for a blueprint                           | read   |
-| [`create_plan`](#create_plan)                 | `plan_create`        | Freeze blueprint placements as a plan                     | write  |
-| [`inspect_plan`](#inspect_plan)               | `plan_inspect`       | Read a plan                                               | read   |
-| [`preview_plan`](#preview_plan)               | `plan_preview`       | Draw the footprints of a plan                             | read   |
-| [`apply_plan`](#apply_plan)                   | `plan_apply`         | Place a plan as ghosts                                    | write  |
-| [`request_camera_shot`](#request_camera_shot) | `camera_shot`        | Ask a player's client for a screenshot                    | read   |
-| [`execute_lua`](#execute_lua)                 | none                 | Run arbitrary Lua                                         | admin  |
+| Tool                                          | Operation             | Purpose                                                   | Kind   |
+| --------------------------------------------- | --------------------- | --------------------------------------------------------- | ------ |
+| [`automatron_ping`](#automatron_ping)         | `ping`                | Check the connection and list the operations              | read   |
+| [`get_world`](#get_world)                     | `world`               | List surfaces, players and forces                         | read   |
+| [`observe`](#observe)                         | `observe`             | List the entities in an area                              | read   |
+| [`inspect_entity`](#inspect_entity)           | `inspect_entity`      | Read one entity in detail                                 | read   |
+| [`inspect_flow`](#inspect_flow)               | `inspect_flow`        | Read the belt lanes and fluid ports of one entity         | read   |
+| [`get_agent_status`](#get_agent_status)       | `agent_status`        | Read the engineer                                         | player |
+| [`respawn_agent`](#respawn_agent)             | `respawn_agent`       | Replace a dead engineer                                   | player |
+| [`rename_agent`](#rename_agent)               | `rename_agent`        | Rename the engineer                                       | player |
+| [`set_agent_color`](#set_agent_color)         | `set_agent_color`     | Set the engineer's color                                  | player |
+| [`move_to`](#move_to)                         | `move_to`             | Walk to a position                                        | player |
+| [`craft`](#craft)                             | `craft`               | Queue hand crafting                                       | player |
+| [`shoot_at`](#shoot_at)                       | `shoot_at`            | Shoot toward a position                                   | player |
+| [`get_action_status`](#get_action_status)     | `action_status`       | Read the state of an action                               | player |
+| [`cancel_action`](#cancel_action)             | `cancel_action`       | Stop the running action                                   | player |
+| [`preflight_action`](#preflight_action)       | `preflight_action`    | Check a placement or a pickup without doing it            | player |
+| [`place_entity`](#place_entity)               | `place_entity`        | Build one entity from the inventory                       | player |
+| [`transfer_items`](#transfer_items)           | `transfer_items`      | Move items to or from an entity                           | player |
+| [`configure_entity`](#configure_entity)       | `configure_entity`    | Set a recipe, direction, station name or control behavior | player |
+| [`mine_entity`](#mine_entity)                 | `mine_entity`         | Mine a resource or pick up a structure                    | player |
+| [`deconstruct_entity`](#deconstruct_entity)   | `deconstruct_entity`  | Mark an entity for deconstruction, then mine it           | player |
+| [`list_prototypes`](#list_prototypes)         | `prototypes`          | List loaded prototypes                                    | read   |
+| [`list_recipes`](#list_recipes)               | `recipes`             | List recipes with ingredients and products                | read   |
+| [`research`](#research)                       | `research`            | Read research and queue a technology                      | write  |
+| [`production_stats`](#production_stats)       | `production_stats`    | Read per-surface production and consumption flow counts   | read   |
+| [`attention`](#attention)                     | `attention`           | Compact, attention-focused perception of the base         | read   |
+| [`plan_production`](#plan_production)         | `plan_production`     | Plan production of an item at a rate, read-only           | read   |
+| [`trains`](#trains)                           | `trains`              | List trains and change one                                | write  |
+| [`blueprint_catalog`](#blueprint_catalog)     | `blueprint_catalog`   | List blueprints and books                                 | read   |
+| [`capture_blueprint`](#capture_blueprint)     | `blueprint_capture`   | Make a blueprint of an area                               | write  |
+| [`import_blueprint`](#import_blueprint)       | `blueprint_import`    | Store a blueprint string                                  | write  |
+| [`export_blueprint`](#export_blueprint)       | `blueprint_export`    | Get the string of a blueprint                             | read   |
+| [`inspect_blueprint`](#inspect_blueprint)     | `blueprint_inspect`   | Summarise a blueprint                                     | read   |
+| [`find_sites`](#find_sites)                   | `find_sites`          | Find free spots for a blueprint                           | read   |
+| [`create_plan`](#create_plan)                 | `plan_create`         | Freeze blueprint placements as a plan                     | write  |
+| [`inspect_plan`](#inspect_plan)               | `plan_inspect`        | Read a plan                                               | read   |
+| [`preview_plan`](#preview_plan)               | `plan_preview`        | Draw the footprints of a plan                             | read   |
+| [`apply_plan`](#apply_plan)                   | `plan_apply`          | Place a plan as ghosts                                    | write  |
+| [`request_camera_shot`](#request_camera_shot) | `camera_shot`         | Ask a player's client for a screenshot                    | read   |
+| [`server_status`](#server_status)             | `server_status`       | Read server status and difficulty                         | read   |
+| [`performance_metrics`](#performance_metrics) | `performance_metrics` | Read UPS, game speed and tick pause state                 | read   |
+| [`memory_metrics`](#memory_metrics)           | `memory_metrics`      | Read surface chunks, research queues and host RSS         | read   |
+| [`entity_metrics`](#entity_metrics)           | `entity_metrics`      | Read a per-surface entity census                          | read   |
+| [`health`](#health)                           | `health`              | Run the mod's self-test suite                             | read   |
+| [`execute_command`](#execute_command)         | `execute_command`     | Run a console command                                     | admin  |
+| [`set_game_speed`](#set_game_speed)           | `set_game_speed`      | Set the game speed, clamped to 0.01 to 1000               | admin  |
+| [`set_tick_paused`](#set_tick_paused)         | `set_tick_paused`     | Pause or resume the game tick                             | admin  |
+| [`save_game`](#save_game)                     | `save_game`           | Save the game                                             | write  |
+| [`execute_lua`](#execute_lua)                 | none                  | Run arbitrary Lua                                         | admin  |
 
 ## Connection and World
 
@@ -1011,6 +1020,143 @@ Returns `status` and `tick`. `status` is `queued`, `invalid`, `no-viewer`, `cool
   in the volunteer's panel.
 - The mod accepts one remote shot every 300 ticks.
 
+## Metrics, Health and Control
+
+Adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied.
+
+### `server_status`
+
+**operation**: **server_status**
+
+**scope**: **read**
+
+Reads server status: tick, pause, speed, players, mods, difficulty and evolution.
+
+Takes no parameters.
+
+Returns `tick`, `tick_paused`, `speed`, `connected_players`, `total_players`,
+`factorio_version`, `active_mods` (a list of `name` and `version`), `save_name`
+(always absent in Factorio 2.1), `difficulty`, `spoil_time_modifier`,
+`technology_price_multiplier` and `evolution`. Every field read through a
+`pcall`-guarded helper; a missing field is `null`, never an error.
+
+### `performance_metrics`
+
+**operation**: **performance_metrics**
+
+**scope**: **read**
+
+Reads UPS, game speed and tick pause state. UPS is ticks per wall-clock second
+over a short rolling window kept by the mod, so it is `null` until two samples exist.
+
+Takes no parameters.
+
+Returns `ups`, `game_speed`, `tick_paused` and `tick`.
+
+### `memory_metrics`
+
+**operation**: **memory_metrics**
+
+**scope**: **read**
+
+Reads connected players, surface chunk counts and research queues. Host RSS is
+read Python-side from `resource.getrusage` and added as `host_rss_bytes`, because
+the Lua sandbox cannot see it.
+
+Takes no parameters.
+
+Returns `connected_players`, `surfaces` (each with `name` and `loaded_chunks`),
+`forces` (each with `name` and `research_queue_length`) and `host_rss_bytes`.
+
+### `entity_metrics`
+
+**operation**: **entity_metrics**
+
+**scope**: **read**
+
+Reads a per-surface entity census: total, top types and top forces. The top
+five types and forces are ranked from a sample of up to 500 entities, then
+re-counted exactly.
+
+Takes no parameters.
+
+Returns `surfaces`, each with `name`, `total`, `top_types` and `top_forces`
+(each a list of `name` and `count`).
+
+### `health`
+
+**operation**: **health**
+
+**scope**: **read**
+
+Runs the mod's self-test suite: JSON round-trip, operation registry, and the
+metrics and control operations. Read-only: it only calls operations and reports.
+A player can run the same suite in chat with `/mcp health` (short verdict) or
+`/mcp health json` (full report).
+
+Takes no parameters.
+
+Returns `passed`, `failed`, `total`, `factorio_version` and `checks` (each with
+`name`, `passed` and `detail`).
+
+### `execute_command`
+
+**operation**: **execute_command**
+
+**scope**: **admin**
+
+Runs a console command through the mod's command table. Admin scope: any console
+command disables achievements.
+
+| Parameter   | Type   | Default  | Description             |
+| ----------- | ------ | -------- | ----------------------- |
+| `name`      | string | required | Console command name    |
+| `parameter` | string | unset    | Command argument string |
+
+Returns `ok` and, on failure, `error`.
+
+### `set_game_speed`
+
+**operation**: **set_game_speed**
+
+**scope**: **admin**
+
+Sets the game speed, clamped to 0.01 to 1000. Admin scope: speed changes
+disable achievements.
+
+| Parameter | Type   | Default  | Description |
+| --------- | ------ | -------- | ----------- |
+| `speed`   | number | required | Game speed  |
+
+Returns `speed`.
+
+### `set_tick_paused`
+
+**operation**: **set_tick_paused**
+
+**scope**: **admin**
+
+Pauses or resumes the game tick. Admin scope: pausing disables achievements.
+
+| Parameter     | Type    | Default  | Description    |
+| ------------- | ------- | -------- | -------------- |
+| `tick_paused` | boolean | required | Pause the tick |
+
+Returns `tick_paused`.
+
+### `save_game`
+
+**operation**: **save_game**
+
+**scope**: **write**
+
+Saves the game to the server save. A normal player can do this; it mutates save
+state directly, not through the AI engineer.
+
+Takes no parameters.
+
+Returns `ok`.
+
 ## Lua
 
 ### `execute_lua`
@@ -1030,8 +1176,9 @@ Returns the raw text that the command prints, without an envelope.
 
 - The code runs through `/silent-command`. Print with
   `rcon.print(helpers.table_to_json(value))` to return data.
-- The [remote interface](../mod/api.md#remote-interface) gives the code access to the
-  engineer and to every operation.
+- The mod's `/mcp` console command and operations are reachable from Lua through
+  `remote.call("automatron-mcp", ...)` (`get_agent` for the engineer, `invoke` for an
+  operation).
 - Factorio disables achievements for a save once a Lua command runs in it.
 - The call is not retried. The tool returns whatever Factorio prints and does not
   inspect it, so a Lua error is not reported as a tool error.

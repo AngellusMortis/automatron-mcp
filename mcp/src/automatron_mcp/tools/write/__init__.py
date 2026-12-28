@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from . import blueprints, plans, production, trains
+from . import blueprints, control, plans, production, trains
 
-__all__ = ["blueprints", "plans", "production", "trains"]
+__all__ = ["blueprints", "control", "plans", "production", "trains"]

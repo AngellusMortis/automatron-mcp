@@ -817,6 +817,127 @@ class TrainsResult(LuaEmptyTableAsList):
     trains: list[TrainRecord] = Field(default_factory=list)
 
 
+class ActiveModEntry(LuaEmptyTableAsList):
+    """One entry of ``active_mods`` in ``server_status``."""
+
+    name: str = ""
+    version: str = ""
+
+
+class ServerStatusResult(LuaEmptyTableAsList):
+    """Response to the ``server_status`` operation."""
+
+    tick: int = 0
+    tick_paused: bool = False
+    speed: float = 0.0
+    connected_players: int = 0
+    total_players: int = 0
+    factorio_version: str = ""
+    active_mods: list[ActiveModEntry] = Field(default_factory=list)
+    save_name: str | None = None
+    difficulty: int | None = None
+    spoil_time_modifier: float | None = None
+    technology_price_multiplier: float | None = None
+    evolution: float | None = None
+
+
+class PerformanceMetricsResult(LuaEmptyTableAsList):
+    """Response to the ``performance_metrics`` operation."""
+
+    ups: float | None = None
+    game_speed: float = 0.0
+    tick_paused: bool = False
+    tick: int = 0
+
+
+class SurfaceChunkEntry(LuaEmptyTableAsList):
+    """One surface in ``memory_metrics``."""
+
+    name: str = ""
+    loaded_chunks: int | None = None
+
+
+class ForceResearchEntry(LuaEmptyTableAsList):
+    """One force in ``memory_metrics``."""
+
+    name: str = ""
+    research_queue_length: int = 0
+
+
+class MemoryMetricsResult(LuaEmptyTableAsList):
+    """Response to the ``memory_metrics`` operation."""
+
+    connected_players: int = 0
+    surfaces: list[SurfaceChunkEntry] = Field(default_factory=list)
+    forces: list[ForceResearchEntry] = Field(default_factory=list)
+    host_rss_bytes: int | None = None
+
+
+class EntityTypeCount(LuaEmptyTableAsList):
+    """One ranked type or force in an ``entity_metrics`` census."""
+
+    name: str = ""
+    count: int = 0
+
+
+class SurfaceCensus(LuaEmptyTableAsList):
+    """One surface's entity census in ``entity_metrics``."""
+
+    name: str = ""
+    total: int = 0
+    top_types: list[EntityTypeCount] = Field(default_factory=list)
+    top_forces: list[EntityTypeCount] = Field(default_factory=list)
+
+
+class EntityMetricsResult(LuaEmptyTableAsList):
+    """Response to the ``entity_metrics`` operation."""
+
+    surfaces: list[SurfaceCensus] = Field(default_factory=list)
+
+
+class HealthCheck(LuaEmptyTableAsList):
+    """One check in a ``health`` report."""
+
+    name: str = ""
+    passed: bool = False
+    detail: str | None = None
+
+
+class HealthResult(LuaEmptyTableAsList):
+    """Response to the ``health`` operation."""
+
+    passed: int = 0
+    failed: int = 0
+    total: int = 0
+    factorio_version: str = ""
+    checks: list[HealthCheck] = Field(default_factory=list)
+
+
+class ExecuteCommandResult(LuaEmptyTableAsList):
+    """Response to the ``execute_command`` operation."""
+
+    ok: bool = False
+    error: str | None = None
+
+
+class SetGameSpeedResult(LuaEmptyTableAsList):
+    """Response to the ``set_game_speed`` operation."""
+
+    speed: float = 0.0
+
+
+class SetTickPausedResult(LuaEmptyTableAsList):
+    """Response to the ``set_tick_paused`` operation."""
+
+    tick_paused: bool = False
+
+
+class SaveGameResult(LuaEmptyTableAsList):
+    """Response to the ``save_game`` operation."""
+
+    ok: bool = False
+
+
 class EntityInventoryResult(LuaEmptyTableAsList):
     """Response to the ``entity_inventory`` operation."""
 

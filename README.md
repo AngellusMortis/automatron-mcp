@@ -9,15 +9,8 @@ follows the normal rules of the game. It is two parts that only work together:
 
 - The **mod** (`automatron-mcp`) adds the engineer, runs its actions inside the
   game and answers JSON requests that arrive over RCON.
-- The **MCP server** (`automatron-mcp`) exposes 39 tools over Streamable
+- The **MCP server** (`automatron-mcp`) exposes 48 tools over Streamable
   HTTP and forwards each call to the mod.
-
-This is a fork of
-[Eisai's Factorio MCP](https://github.com/eisaiii/factorio-mcp), itself forked
-from [Tsyklop's Factorio LLM Use](https://github.com/Tsyklop/factorio-llm-use).
-There are no real functional changes yet: the MCP server has been updated to
-current Python, a container image for the MCP server has been added, and a
-large number of tests have been added.
 
 ## How It Works
 
@@ -29,6 +22,20 @@ mining, crafting and shooting are actions that the mod advances on every game
 tick, so they take real game time and respect reach, inventory and recipes.
 Everything the mod knows is stored in the save.
 
+- Watching: the read tools report the world as it is — entities, belt lanes
+  and fluid ports, production flow, UPS, memory and entity counts, and a
+  camera panel that follows the engineer live and saves screenshots. Nothing
+  mutates the save; you just see it.
+- Playing: the same tools let an MCP client _play_ the game through the
+  engineer — walk, mine, craft, place, transfer and build from native
+  blueprints, with the engine enforcing reach, inventory and recipes on every
+  tick. The AI is a player, not a script.
+
+Setup, configuration and running the MCP server are in the
+[MCP Server documentation](https://angellusmortis.github.io/automatron-mcp/mcp/),
+and the mod is installed from the
+[Factorio Mod Portal](https://mods.factorio.com/mod/automatron-mcp).
+
 ## What It Does
 
 - Drives the engineer with real mechanics: walk, mine, craft, shoot, place,
@@ -37,7 +44,16 @@ Everything the mod knows is stored in the save.
   research and trains.
 - Works with native blueprints: catalog, import, export, capture, find free
   sites and place plans as ghosts.
-- Gives players a camera panel that follows the engineer and saves screenshots,
-  with explicit consent for server-requested shots.
+- Reads server status, UPS and memory metrics, and runs an in-game health
+  self-test.
+- Runs control operations: console commands, game speed, tick pause and saving.
+- Watches for you: the `attention` tool reports only what needs action right
+  now, and a camera panel follows the engineer and saves screenshots, with
+  explicit consent for server-requested shots.
 - Runs explicit administrative Lua through `execute_lua` for anything the
   specific tools do not cover.
+
+## Credits
+
+See [CREDITS](https://angellusmortis.github.io/automatron-mcp/credits/) for
+where the pieces of the mod come from.

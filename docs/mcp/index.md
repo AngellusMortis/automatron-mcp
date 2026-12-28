@@ -14,7 +14,7 @@ holds all game logic and all state.
 
 ## What It Does
 
-- Declares 39 tools. Each one forwards to a single mod operation and returns the mod's
+- Declares 48 tools. Each one forwards to a single mod operation and returns the mod's
   `result` validated into a Pydantic model from `types.py`, delivered as structured
   output. [MCP Tools](tools.md) documents every tool.
 - Talks to Factorio over RCON, one command at a time, reusing a single authenticated
@@ -150,12 +150,15 @@ further message.
 
 Tools are split by what each tool needs. `tools/read/` reads game information
 without the AI engineer and without mutating save state (`world`, `production`,
-`blueprints`, `plans`, `camera`). `tools/write/` modifies save state directly,
-not through the AI engineer (`blueprints`, `plans`, `production`, `trains`).
+`blueprints`, `plans`, `camera`, `metrics`, `health`). `tools/write/` modifies
+save state directly,
+not through the AI engineer (`blueprints`, `plans`, `production`, `trains`,
+`control`).
 `tools/player/` acts through the AI engineer, as a normal player would, split
 into `state.py`, `actions/` (`act`, `lifecycle`) and `interaction/`
-(`placement`, `transfer`, `configuration`, `mining`). `tools/admin.py` holds
-things a normal player cannot do or that disable achievements (`execute_lua`).
+(`placement`, `transfer`, `configuration`, `mining`). `tools/admin/` holds
+things a normal player cannot do or that disable achievements (`control`,
+`lua`).
 `tools/__init__.py` imports every group. `cli.py` imports `tools` so
 the groups register before `server.run()`. The unit tests import it for the same reason.
 
@@ -168,8 +171,7 @@ single argument build `params` by hand: `get_action_status`, `import_blueprint`,
 
 ## Adding a Tool
 
-A tool needs an operation in the mod first. See
-[Adding an Operation](../mod/index.md#adding-an-operation). Then add a function to the
+A tool needs an operation in the mod first. See `AGENTS.md`. Then add a function to the
 matching module in `tools/`. This example is a tool for `entity_inventory`, an operation
 that has none:
 

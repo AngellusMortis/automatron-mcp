@@ -37,11 +37,26 @@ chat. The pathfinding, walk-arrival and inventory fixes, `deconstruct_entity`,
 `production_stats`, `attention` and `plan_production` pulled into Automatron
 MCP come from it.
 
-| Item       | Value                                      |
-| ---------- | ------------------------------------------ |
-| Author     | claudio_sbc                                |
-| Mod Portal | https://mods.factorio.com/mod/killm        |
-| License    | MIT, Copyright (c) 2026 Tsyklop            |
+| Item       | Value                               |
+| ---------- | ----------------------------------- |
+| Author     | claudio_sbc                         |
+| Mod Portal | https://mods.factorio.com/mod/killm |
+| License    | MIT, Copyright (c) 2026 Tsyklop     |
+
+## Factorio MCP Server
+
+The metrics, control and health tools adapt ideas from Factorio MCP Server
+1.0.3 by chengjiang (GPLv3): server status, UPS and memory metrics, console
+commands, game speed, tick pause and an in-game self test. Every line of
+Automatron MCP code was written from scratch; no upstream code, comments or
+field names were copied.
+
+| Item       | Value                                             |
+| ---------- | ------------------------------------------------- |
+| Author     | chengjiang                                        |
+| Source     | https://github.com/du/factorio-mcp-server         |
+| Mod Portal | https://mods.factorio.com/mod/factorio_mcp_server |
+| License    | GPLv3                                             |
 
 ## Contributors Credited Upstream
 
