@@ -39,20 +39,24 @@ the operations. [Architecture](../architecture.md) documents the request protoco
 | `lib/world.lua`      | World queries, entity records and the memory of entity references                              |
 | `lib/blueprints.lua` | Blueprint references, stored blueprints, site search and construction plans                    |
 | `lib/camera.lua`     | The camera panel, screenshots and the consent for remote shots                                 |
+| `tools/read/*.lua`   | Read-only handlers, grouped like `mcp/.../tools/read/` (no AI engineer, no save mutation)      |
+| `tools/write/*.lua`  | Handlers that mutate save state directly, grouped like `mcp/.../tools/write/`                  |
+| `tools/player/*.lua` | Handlers acting through the AI engineer, grouped like `mcp/.../tools/player/`                  |
+| `lib/planner.lua`    | The production-planning engine behind `plan_production` (read-only, no handlers)               |
 
 Every handler receives the state table as its first argument. The code calls it `s`, and
 `p` is the table of request parameters.
 
 ### `control.lua`
 
-| Name          | Role                                                                                                                                                                                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `state`       | Returns `storage.automatron_mcp` and creates it on first use                                                                                                                                                                                                          |
-| `operations`  | The registry. It merges the `operations` tables of `agent`, `world` and `blueprints` and adds `ping` and `help`.                                                                                                                                           |
-| `server_only` | Holds `camera_shot`. The command dispatcher looks here too. The remote interface does not.                                                                                                                                                                 |
+| Name          | Role                                                                                                                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state`       | Returns `storage.automatron_mcp` and creates it on first use                                                                                                                                                                       |
+| `operations`  | The registry. It merges the `operations` tables of `agent`, `world` and `blueprints` and adds `ping` and `help`.                                                                                                                   |
+| `server_only` | Holds `camera_shot`. The command dispatcher looks here too. The remote interface does not.                                                                                                                                         |
 | `dispatch`    | Handler of `/mcp`. A command from a player can only toggle the camera. A command without a player is parsed as a JSON request, answered from the response cache when its ID is known, and otherwise run inside `pcall` and cached. |
-| `listen`      | Registers an event handler that receives the state table                                                                                                                                                                                                   |
-| `interface`   | The functions `get_agent` and `invoke`, registered as the remote interface `automatron-mcp`                                                                                                                                          |
+| `listen`      | Registers an event handler that receives the state table                                                                                                                                                                           |
+| `interface`   | The functions `get_agent` and `invoke`, registered as the remote interface `automatron-mcp`                                                                                                                                        |
 
 ### `lib/agent.lua`
 
@@ -172,7 +176,7 @@ All state is in `storage.automatron_mcp`, so it is part of the save.
    response.
 3. Return a table that `helpers.table_to_json` can encode.
 4. Add the matching tool to the MCP server. See
-    [Adding a Tool](../mcp/index.md#adding-a-tool).
+   [Adding a Tool](../mcp/index.md#adding-a-tool).
 
 - `control.lua` registers every entry of the three `operations` tables. A new operation
   is available at once to the console command and to the remote interface, and `ping`

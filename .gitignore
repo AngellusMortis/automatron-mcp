@@ -36,6 +36,10 @@ venv/
 # `just lint lua` via .bin/lua-bundle; see mod/.factorio-version)
 mod/emmylua/
 
+# bind-mount artifact of the FactorioTest container (mod/test is the real
+# test suite; this empty mount point appears under mod/src during runs)
+mod/src/test/
+
 # Documentation build output
 site/
 

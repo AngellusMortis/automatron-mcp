@@ -34,13 +34,9 @@ local function wrap_module(file, module)
   end
 end
 
-function M.install(agent, world, attention, planner, blueprints, camera)
-  wrap_module("lib/agent.lua", agent)
-  wrap_module("lib/world.lua", world)
-  wrap_module("lib/attention.lua", attention)
-  wrap_module("lib/planner.lua", planner)
-  wrap_module("lib/blueprints.lua", blueprints)
-  wrap_module("lib/camera.lua", camera)
+function M.install(...)
+  local args = {...}
+  for i = 1, #args, 2 do wrap_module(args[i], args[i + 1]) end
 end
 
 function M.flush()

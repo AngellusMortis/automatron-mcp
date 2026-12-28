@@ -1,8 +1,19 @@
 local agent = require("lib.agent")
-local world = require("lib.world")
-local attention = require("lib.attention")
-local planner = require("lib.planner")
-local blueprints = require("lib.blueprints")
+local player_state = require("tools.player.state")
+local player_act = require("tools.player.actions.act")
+local player_lifecycle = require("tools.player.actions.lifecycle")
+local player_mining = require("tools.player.interaction.mining")
+local player_placement = require("tools.player.interaction.placement")
+local player_transfer = require("tools.player.interaction.transfer")
+local player_configuration = require("tools.player.interaction.configuration")
+local read_world = require("tools.read.world")
+local read_attention = require("tools.read.attention")
+local read_blueprints = require("tools.read.blueprints")
+local read_plans = require("tools.read.plans")
+local read_production = require("tools.read.production")
+local write_blueprints = require("tools.write.blueprints")
+local write_plans = require("tools.write.plans")
+local write_production = require("tools.write.production")
 local camera = require("lib.camera")
 
 ---@class AutomatronState
@@ -32,10 +43,23 @@ local server_only = {camera_shot = camera.shot}
 -- them, so the mod tests can report operation-level coverage (phase 4).
 if script.active_mods["factorio-test"] then
   ---@diagnostic disable-next-line: unresolved-require
-  require("test.coverage").install(agent, world, attention, planner, blueprints, camera)
+  require("test.coverage").install(
+    "tools/player/state.lua", player_state, "tools/player/actions/act.lua", player_act,
+    "tools/player/actions/lifecycle.lua", player_lifecycle, "tools/player/interaction/mining.lua", player_mining,
+    "tools/player/interaction/placement.lua", player_placement,
+    "tools/player/interaction/transfer.lua", player_transfer,
+    "tools/player/interaction/configuration.lua", player_configuration, "tools/read/world.lua", read_world,
+    "tools/read/attention.lua", read_attention, "tools/read/blueprints.lua", read_blueprints,
+    "tools/read/plans.lua", read_plans, "tools/read/production.lua", read_production,
+    "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
+    "tools/write/production.lua", write_production, "lib/camera.lua", camera)
 end
-local operation_groups = {agent.operations, world.operations, attention.operations,
-  planner.operations, blueprints.operations}
+local operation_groups = {
+  player_state.operations, player_act.operations, player_lifecycle.operations,
+  player_mining.operations, player_placement.operations, player_transfer.operations,
+  player_configuration.operations, read_world.operations, read_attention.operations,
+  read_blueprints.operations, read_plans.operations, read_production.operations,
+  write_blueprints.operations, write_plans.operations, write_production.operations}
 for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end
 end
@@ -63,11 +87,11 @@ local function dispatch(command)
     for word in (command.parameter or ""):gmatch("[^%s]+") do args[#args + 1] = word end
     if args[1] == "camera" then camera.toggle(state(), player)
     elseif args[1] == "name" then
-      local ok, result = pcall(agent.operations.rename_agent, state(), {name = table.concat(args, " ", 2)})
+      local ok, result = pcall(player_state.operations.rename_agent, state(), {name = table.concat(args, " ", 2)})
       player.print(ok and ("Automatron renamed to " .. result.name)
         or ("Could not rename Automatron: " .. tostring(result)))
     elseif args[1] == "color" then
-      local ok, result = pcall(agent.operations.set_agent_color, state(),
+      local ok, result = pcall(player_state.operations.set_agent_color, state(),
         {r = tonumber(args[2]), g = tonumber(args[3]), b = tonumber(args[4])})
       player.print(ok and "Automatron color updated"
         or ("Could not set Automatron color: " .. tostring(result)))

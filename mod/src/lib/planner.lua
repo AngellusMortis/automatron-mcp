@@ -9,7 +9,7 @@
 -- This module is read-only: it never changes the world, the force or research.
 -- KillM 0.1.12 by claudio_sbc.
 
-local M = {operations = {}}
+local M = {}
 
 local MAX_DEPTH = 8
 local MAX_NODES = 200
@@ -419,13 +419,6 @@ function M.plan(force, item, rate)
     warnings = warnings,
     feasible = #tree_blockers == 0,
   }
-end
-
-M.operations.plan_production = function(s, p)
-  assert(p.item, "item is required")
-  local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
-  local rate = tonumber(p.rate) or 10
-  return M.plan(force, p.item, rate)
 end
 
 return M

@@ -1,5 +1,5 @@
 local world = require("lib.world")
-local M = {operations = {}}
+local M = {}
 
 local RESPAWN_DELAY = 5 * 60
 local RESPAWN_RETRY = 60
@@ -168,44 +168,6 @@ function M.initialize(s)
   end
 end
 
-M.operations.rename_agent = function(s, p)
-  local name = type(p.name) == "string" and p.name:match("^%s*(.-)%s*$") or nil
-  assert(name and name ~= "" and #name <= MAX_NAME_LENGTH,
-    "name must be a non-empty string of at most " .. MAX_NAME_LENGTH .. " characters")
-  nameplate(s).name = name
-  apply_nameplate(s)
-  refresh_chart_tag(s)
-  return {name = name}
-end
-
-M.operations.set_agent_color = function(s, p)
-  local function channel(key)
-    local value = p[key]
-    assert(type(value) == "number" and value >= 0 and value <= 255, key .. " must be a number between 0 and 255")
-    return math.floor(value + 0.5)
-  end
-  local color = {r = channel("r"), g = channel("g"), b = channel("b")}
-  nameplate(s).color = color
-  apply_nameplate(s)
-  refresh_chart_tag(s)
-  return {color = color}
-end
-
-M.operations.respawn_agent = function(s)
-  if is_alive(s) then
-    return {respawned = false, unit_number = s.agent.unit_number,
-            surface = s.agent.surface.name, position = s.agent.position}
-  end
-  schedule_respawn(s)
-  local character, err = spawn(s)
-  if not character then
-    s.respawn_error, s.respawn_tick = err, game.tick + RESPAWN_RETRY
-    error(err .. "; automatic retry in 60 game ticks")
-  end
-  return {respawned = true, unit_number = character.unit_number,
-          surface = character.surface.name, position = character.position}
-end
-
 local function distance(a, b)
   return math.sqrt((a.x - b.x)^2 + (a.y - b.y)^2)
 end
@@ -269,38 +231,6 @@ local function begin(s, kind, p)
   return action
 end
 
-M.operations.agent_status = function(s)
-  local a = alive(s)
-  return {unit_number = a.unit_number, surface = a.surface.name, position = a.position,
-          name_tag = a.name_tag, color = a.color,
-          health = a.health, inventory = a.get_main_inventory().get_contents(),
-          crafting_queue = a.crafting_queue,
-          action = s.action and {id = s.action.id, type = s.action.type, status = s.action.status} or nil,
-          last_action = s.last_action and {id = s.last_action.id, type = s.last_action.type,
-                          status = s.last_action.status, detail = s.last_action.detail} or nil}
-end
-
-M.operations.move_to = function(s, p)
-  local a = alive(s)
-  assert(p.surface == nil or p.surface == a.surface.name, "Movement cannot teleport between surfaces")
-  assert(not s.action, "Another action is running; inspect or cancel it first")
-  local goal = map_position({x = p.x, y = p.y}, "goal")
-  local within = p.within
-  if within == nil then within = 0.5 end
-  assert(type(within) == "number" and within > 0 and within <= MAP_LIMIT, "within must be positive and in map bounds")
-  local timeout = p.timeout
-  assert(timeout == nil or (type(timeout) == "number" and timeout > 0 and timeout <= UINT32_MAX / 60),
-    "timeout must be a positive bounded number of seconds")
-  local path_request = a.surface.request_path{
-    bounding_box = a.prototype.collision_box, collision_mask = path_collision_mask(a),
-    start = a.position, goal = goal, force = a.force, radius = within,
-    entity_to_ignore = a, pathfind_flags = {prefer_straight_paths = true}
-  }
-  local action = begin(s, "move", p)
-  action.goal, action.within, action.path_request = goal, within, path_request
-  return {action_id = action.id, status = action.status}
-end
-
 function M.path_finished(s, e)
   local action = s.action
   if not action or action.type ~= "move" or e.id ~= action.path_request then return end
@@ -310,72 +240,6 @@ function M.path_finished(s, e)
     ---@diagnostic disable-next-line: assign-type-mismatch
     action.progress_best = is_alive(s) and distance(s.agent.position, move_waypoint(action)) or nil
   else stop(s, "failed", e.try_again_later and "Pathfinder is busy" or "No path") end
-end
-
-M.operations.mine_entity = function(s, p)
-  local e, a = target(s, p)
-  assert(e.force == a.force or e.force.name == "neutral", "Cannot mine another force's entity")
-  local action = begin(s, "mine", p)
-  action.target, action.count = e, p.count or 1
-  action.start_count = a.get_main_inventory().get_item_count()
-  return {action_id = action.id, status = "running"}
-end
-
-M.operations.deconstruct_entity = function(s, p)
-  local e, a = target(s, p)
-  assert(e.force == a.force or e.force.name == "neutral", "Cannot deconstruct another force's entity")
-  assert(e.type ~= "character" and e.type ~= "unit"
-    and e.type ~= "item-entity" and e.type ~= "entity-ghost" and e.type ~= "tile-ghost",
-    "Target cannot be deconstructed")
-  -- mark when the engine allows it; wrecks like crash-site-spaceship are
-  -- minable but not deconstructable, so the mine still runs unmarked.
-  -- KillM 0.1.23 by claudio_sbc.
-  local ok, marked = pcall(function()
-    e.order_deconstruction(a.force)
-    return e.to_be_deconstructed()
-  end)
-  local action = begin(s, "mine", p)
-  action.target, action.count = e, p.count or 1
-  action.require_marked = ok and marked == true
-  action.start_count = a.get_main_inventory().get_item_count()
-  return {action_id = action.id, status = "running", marked_for_deconstruction = action.require_marked}
-end
-
-M.operations.craft = function(s, p)
-  local a = alive(s)
-  assert(not s.action, "Another action is running")
-  ---@diagnostic disable-next-line: unnecessary-assert
-  assert(a.force.recipes[p.recipe] and a.force.recipes[p.recipe].enabled, "Recipe is unavailable")
-  local count = p.count or 1
-  assert(count > 0 and count % 1 == 0, "count must be a positive integer")
-  local queued = a.begin_crafting{recipe = p.recipe, count = count, quality = p.quality}
-  assert(queued > 0, "Missing crafting ingredients")
-  local action = begin(s, "craft", p)
-  action.recipe, action.count = p.recipe, queued
-  return {action_id = action.id, queued = queued}
-end
-
-M.operations.action_status = function(s, p)
-  for _, action in ipairs({s.action or false, s.last_action or false}) do
-    if action and (not p.action_id or action.id == p.action_id) then
-      return {action_id = action.id, type = action.type, status = action.status,
-              detail = action.detail, started_tick = action.started_tick,
-              finished_tick = action.finished_tick,
-              progress = action.type == "move" and move_progress(action) or nil}
-    end
-  end
-  return {status = "unknown"}
-end
-
-M.operations.cancel_action = function(s)
-  local a = alive(s)
-  if s.action and s.action.type == "craft" then
-    while a.crafting_queue and #a.crafting_queue > 0 do
-      a.cancel_crafting{index = 1, count = a.crafting_queue[1].count}
-    end
-  end
-  stop(s, "cancelled", "Cancelled by caller")
-  return {status = "cancelled"}
 end
 
 local function stand_candidate(a, pos, same_surface, in_reach, estimate)
@@ -479,121 +343,6 @@ local transfer_target_errors = {
   out_of_reach = "Target is outside interaction reach",
 }
 
-M.operations.preflight_action = function(s, p)
-  local a = alive(s)
-  local stand
-  if p.stand_position ~= nil then stand = map_position(p.stand_position, "stand_position") end
-  if p.kind == "pickup" then
-    local count = p.count
-    if count == nil then count = 1 end
-    assert(positive_integer(count, UINT32_MAX), "Invalid count")
-    local entity, target_reason = transfer_target(s, a, p)
-    if not entity or target_reason == "wrong_surface" then
-      local same_surface = target_reason ~= "wrong_surface"
-      return {can_now=false, reason=target_reason, tick=game.tick, surface=(entity or a).surface.name,
-        checks={idle=not s.action, same_surface=same_surface, reach=false},
-        transferable=0, partial=true, capacity_is_estimate=true,
-        candidate=stand_candidate(a, stand, same_surface, false, true)}
-    end
-    local reachable = target_reason == "ok"
-    local source = inventory(entity, p.inventory)
-    local stack = {name=p.item, quality=p.quality or "normal", count=1}
-    local stock = source.get_item_count(stack)
-    local destination = a.get_main_inventory()
-    local capacity = destination.get_insertable_count(stack)
-    local insertable = capacity > 0 and destination.can_insert(stack)
-    local transferable = insertable and math.min(count, stock, capacity) or 0
-    local checks = {idle=not s.action, same_surface=true, reach=reachable,
-                    stock=stock, capacity=capacity, insertable=insertable}
-    local reason = not checks.idle and "action_running" or
-      stock == 0 and "missing_item" or not insertable and "inventory_full" or
-      target_reason
-    -- Centre-to-centre omits the target's extent; do not use it in place of
-    -- native can_reach_entity once the character is actually there.
-    local estimate = stand ~= nil and distance(stand, entity.position) <= a.reach_distance
-    return {can_now=reason == "ok", reason=reason, tick=game.tick, surface=entity.surface.name,
-      checks=checks, transferable=transferable, partial=transferable < count,
-      capacity_is_estimate=true, candidate=stand_candidate(a, stand, true, estimate, true)}
-  end
-  assert(p.kind == "place", "Unsupported preflight kind")
-  local checks, reason, args = check_placement(s, a, p)
-  return {can_now = reason == "ok", reason = reason, tick = game.tick,
-          surface = a.surface.name, checks = checks,
-          candidate = stand_candidate(a, stand, checks.same_surface,
-            stand and in_build_reach(a, stand, args.position), false)}
-end
-
-M.operations.place_entity = function(s, p)
-  local a = alive(s)
-  local _, reason, args, stack = check_placement(s, a, p)
-  assert(reason == "ok", placement_errors[reason])
-  assert(a.remove_item(stack) == 1, "Could not reserve the construction item")
-  args.raise_built = true
-  local ok, entity = pcall(a.surface.create_entity, args)
-  if not ok or not entity then
-    a.insert(stack)
-    error(ok and "Placement failed; item returned" or tostring(entity))
-  end
-  world.remember(s, entity)
-  return {unit_number = entity.unit_number, name = entity.name, position = entity.position,
-          quality = entity.quality.name}
-end
-
-M.operations.entity_inventory = function(s, p)
-  local e = target(s, p)
-  local inv = inventory(e, p.inventory)
-  -- count_empty_stacks ignores bar limits and misleads capacity checks;
-  -- count only the empty stacks before the bar (KillM 0.1.14 by claudio_sbc).
-  local bar = inv.supports_bar() and inv.get_bar() or (#inv + 1)
-  local last = math.min(bar - 1, #inv)
-  local free = 0
-  for i = 1, last do
-    if not inv[i].valid_for_read then free = free + 1 end
-  end
-  return {contents = inv.get_contents(), slots = #inv, empty_slots = inv.count_empty_stacks(),
-    bar = bar, free_slots = free}
-end
-
-M.operations.transfer_items = function(s, p)
-  assert(not s.action, "Another action is running")
-  local a = alive(s)
-  local e, reason = transfer_target(s, a, p, true)
-  assert(reason == "ok", transfer_target_errors[reason])
-  local entity_inv, agent_inv = inventory(e, p.inventory), a.get_main_inventory()
-  local source, destination = agent_inv, entity_inv
-  if p.direction == "from_entity" then source, destination = entity_inv, agent_inv
-  else assert(p.direction == "to_entity", "direction must be to_entity or from_entity") end
-  assert(type(p.count) == "number" and p.count > 0 and p.count % 1 == 0, "Invalid count")
-  local stack = {name = p.item, quality = p.quality or "normal", count = p.count}
-  local removed = source.remove(stack)
-  stack.count = removed
-  local inserted = removed > 0 and destination.insert(stack) or 0
-  if inserted < removed then stack.count = removed - inserted source.insert(stack) end
-  return {transferred = inserted, source_count = source.get_item_count(stack),
-          destination_count = destination.get_item_count(stack)}
-end
-
-M.operations.configure_entity = function(s, p)
-  local e, a = target(s, p)
-  assert(e.force == a.force, "Cannot configure another force's entity")
-  if p.recipe then e.set_recipe(p.recipe, p.quality) end
-  if p.rotate then e.rotate{reverse = p.reverse or false} end
-  if p.direction then e.direction = p.direction end
-  if p.station_name then assert(e.type == "train-stop", "Target is not a station") e.backer_name = p.station_name end
-  if p.control_parameters then
-    local control = assert(e.get_or_create_control_behavior(), "Entity has no control behavior")
-    control.parameters = p.control_parameters
-  end
-  return {name = e.name, position = e.position, direction = e.direction}
-end
-
-M.operations.shoot_at = function(s, p)
-  local action = begin(s, "shoot", p)
-  action.goal = assert(p.position, "position is required")
-  action.deadline = game.tick + 60 * math.min(p.seconds or 2, 30)
-  return {action_id = action.id, status = "running"}
-end
-
 function M.tick(s)
   if not s.spawned and not s.respawn_tick then M.initialize(s) end
   if not is_alive(s) then
@@ -612,7 +361,11 @@ function M.tick(s)
   if not action then return end
   local a = s.agent
   if game.tick - (s.heartbeat or action.started_tick) > 600 then
-    if action.type == "craft" then M.operations.cancel_action(s) end
+    if action.type == "craft" then
+      while a.crafting_queue and #a.crafting_queue > 0 do
+        a.cancel_crafting{index = 1, count = a.crafting_queue[1].count}
+      end
+    end
     stop(s, "cancelled", "Controller heartbeat expired") return
   end
   if game.tick > action.deadline then
@@ -668,5 +421,34 @@ function M.tick(s)
     a.shooting_state = {state = defines.shooting.shooting_enemies, position = action.goal}
   end
 end
+
+M.is_alive = is_alive
+M.alive = alive
+M.nameplate = nameplate
+M.apply_nameplate = apply_nameplate
+M.refresh_chart_tag = refresh_chart_tag
+M.path_collision_mask = path_collision_mask
+M.move_waypoint = move_waypoint
+M.move_progress = move_progress
+M.stop = stop
+M.spawn = spawn
+M.schedule_respawn = schedule_respawn
+M.distance = distance
+M.same_position = same_position
+M.positive_integer = positive_integer
+M.map_position = map_position
+M.target_at_position = target_at_position
+M.target = target
+M.begin = begin
+M.stand_candidate = stand_candidate
+M.in_build_reach = in_build_reach
+M.requested_surface_matches = requested_surface_matches
+M.check_placement = check_placement
+M.placement_errors = placement_errors
+M.inventory = inventory
+M.transfer_target = transfer_target
+M.transfer_target_errors = transfer_target_errors
+M.MAX_NAME_LENGTH = MAX_NAME_LENGTH
+M.UINT32_MAX = UINT32_MAX
 
 return M

@@ -145,7 +145,10 @@ version of these commands.
 A new operation/tool touches every layer; missing one breaks CI or leaves
 stale counts. Update all of:
 
-- `mod/src/lib/*.lua` — the operation handler.
+- `mod/src/tools/{read,write,player}/*.lua` — the operation handler,
+  grouped like `mcp/src/automatron_mcp/tools/` (`read` = read-only,
+  `write` = mutate save state directly, `player` = act through the AI
+  engineer). Shared engine code with no handlers lives in `mod/src/lib/`.
 - `mod/src/control.lua` — register the operation; install it in
   `mod/test/coverage.lua` if it needs coverage setup.
 - `mcp/src/automatron_mcp/tools/<group>/<module>.py` (or `tools/player/...` for

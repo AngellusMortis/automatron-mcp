@@ -1,0 +1,154 @@
+local world = require("lib.world")
+local M = {operations = {}}
+
+M.operations.world = function()
+  local surfaces, players, forces = {}, {}, {}
+  for _, surface in pairs(game.surfaces) do
+    surfaces[#surfaces + 1] = {name = surface.name, index = surface.index,
+      platform = surface.platform ~= nil,
+      sandbox = surface.name:find("bpsb", 1, true) ~= nil}
+  end
+  for _, p in pairs(game.players) do
+    players[#players + 1] = {name = p.name, index = p.index, connected = p.connected,
+      surface = p.surface.name, position = p.position}
+  end
+  for _, force in pairs(game.forces) do forces[#forces + 1] = force.name end
+  return {surfaces = surfaces, players = players, forces = forces,
+          game_speed = game.speed, tick = game.tick}
+end
+
+M.operations.observe = function(s, p)
+  local surface = world.surface(s, p)
+  local filter = {area = p.area, position = not p.area and
+      (p.position or (s.agent and s.agent.position) or {0, 0}) or nil,
+    radius = not p.area and (p.radius or 32) or nil, name = p.names, type = p.types,
+    force = p.force}
+  local entities = surface.find_entities_filtered(filter)
+  -- EntitySearchFilters has no status field, so filter by status here,
+  -- before pagination, so total counts only matching entities.
+  if p.statuses then
+    local wanted = {}
+    for _, name in ipairs(p.statuses) do
+      local value = defines.entity_status[name]
+      assert(value ~= nil, "Unknown entity status: " .. name)
+      wanted[value] = true
+    end
+    local kept = {}
+    for _, e in ipairs(entities) do
+      if e.status ~= nil and wanted[e.status] then kept[#kept + 1] = e end
+    end
+    entities = kept
+  end
+  table.sort(entities, function(a, b)
+    if a.position.y ~= b.position.y then return a.position.y < b.position.y end
+    if a.position.x ~= b.position.x then return a.position.x < b.position.x end
+    return (a.unit_number or 0) < (b.unit_number or 0)
+  end)
+  local offset, limit = p.offset or 0, math.min(p.limit or 100, 1000)
+  assert(offset >= 0 and limit > 0, "Invalid pagination")
+  local result = {}
+  for i = offset + 1, math.min(offset + limit, #entities) do
+    result[#result + 1] = world.entity(entities[i], p.detailed, s)
+  end
+  return {surface = surface.name, entities = result, total = #entities,
+    next_offset = offset + limit < #entities and offset + limit or nil}
+end
+
+M.operations.inspect_entity = function(s, p) return world.entity(world.target(s, p), true, s) end
+
+M.operations.inspect_flow = function(s, p)
+  local e = world.target(s, p)
+  -- A known unit is an identity, not a hint to return its replacement at the same tile.
+  assert(not p.unit_number or p.unit_number == e.unit_number, "Flow target unit no longer matches")
+  assert(not p.surface or p.surface == e.surface.name, "Flow target is on another surface")
+  assert(not p.name or p.name == e.name, "Flow target name no longer matches")
+  if p.unit_number and p.position then
+    assert(e.surface.find_entity(e.name, p.position) == e, "Flow target position no longer matches")
+  end
+  local count = world.safe(function() return e.get_max_transport_line_index() end)
+  local transport = {supported = count ~= nil, total = count or 0, lines = {}, truncated = false}
+  if count then
+    for i = 1, math.min(count, 32) do
+      local line = e.get_transport_line(i)
+      local contents = line.get_contents()
+      local bounded = {}
+      for j = 1, math.min(#contents, 64) do bounded[j] = contents[j] end
+      local name
+      for key, value in pairs(defines.transport_line) do if value == i then name = key break end end
+      transport.lines[#transport.lines + 1] = {index = i, name = name, contents = bounded,
+        contents_total = #contents, contents_truncated = #contents > 64}
+    end
+    transport.truncated = count > 32
+  end
+  local fluid_count = world.safe(function() return e.fluids_count end)
+  local fluids = {supported = fluid_count ~= nil, total = fluid_count or 0, storages = {},
+    truncated = (fluid_count or 0) > 32}
+  for i = 1, math.min(fluid_count or 0, 32) do
+    local filter = e.get_fluid_filter(i)
+    local fluid = e.get_fluid(i)
+    local connections = e.get_fluid_box_pipe_connections(i)
+    local storage = {index = i, filter = filter and filter.name or nil, fluid = fluid,
+      empty = fluid == nil, connections_supported = connections ~= nil, connections = {},
+      connections_total = connections and #connections or 0,
+      connections_truncated = connections and #connections > 32 or false}
+    for j = 1, math.min(connections and #connections or 0, 32) do
+      local c = connections[j]
+      storage.connections[j] = {position = c.position, target_position = c.target_position,
+        flow_direction = c.flow_direction, connection_type = c.connection_type,
+        connected = c.target ~= nil, target = c.target and world.entity(c.target, false, s) or nil,
+        target_fluidbox_index = c.target_fluidbox_index,
+        target_pipe_connection_index = c.target_pipe_connection_index}
+    end
+    fluids.storages[#fluids.storages + 1] = storage
+  end
+  local underground = {supported = e.type == "underground-belt"}
+  if underground.supported then
+    local partner = e.underground_belt_neighbour
+    underground.type = e.belt_to_ground_type
+    underground.paired = partner ~= nil
+    underground.partner = partner and world.entity(partner, false, s) or nil
+  end
+  return {tick = game.tick, entity = world.entity(e, false), transport = transport, fluids = fluids,
+    underground = underground}
+end
+
+M.operations.prototypes = function(_, p)
+  local group = p.kind or "entity"
+  local source = assert(prototypes[group], "Unknown prototype kind")
+  local names = {}
+  ---@diagnostic disable-next-line: param-type-mismatch
+  for name in pairs(source) do
+    if not p.query or name:find(p.query, 1, true) then names[#names + 1] = name end
+  end
+  table.sort(names)
+  local result, offset, limit = {}, p.offset or 0, math.min(p.limit or 100, 1000)
+  for i = offset + 1, math.min(offset + limit, #names) do
+    ---@diagnostic disable-next-line: undefined-field
+    local proto = source[names[i]]
+    ---@diagnostic disable-next-line: need-check-nil
+    result[#result + 1] = {name = names[i], type = world.safe(function() return proto.type end),
+      ---@diagnostic disable-next-line: need-check-nil
+      collision_box = world.safe(function() return proto.collision_box end)}
+  end
+  return {prototypes = result, total = #names,
+    next_offset = offset + limit < #names and offset + limit or nil}
+end
+
+M.operations.recipes = function(s, p)
+  local force = game.forces[p.force or (s.agent and s.agent.force.name) or "player"]
+  local results = {}
+  for name, recipe in pairs(force.recipes) do
+    if (not p.query or name:find(p.query, 1, true)) and (p.include_locked or recipe.enabled) then
+      results[#results + 1] = {name = name, enabled = recipe.enabled,
+        categories = recipe.categories, energy = recipe.energy,
+        ingredients = recipe.ingredients, products = recipe.products}
+    end
+  end
+  table.sort(results, function(a, b) return a.name < b.name end)
+  local out, offset, limit = {}, p.offset or 0, math.min(p.limit or 50, 500)
+  for i = offset + 1, math.min(offset + limit, #results) do out[#out + 1] = results[i] end
+  return {recipes = out, total = #results,
+    next_offset = offset + limit < #results and offset + limit or nil}
+end
+
+return M
