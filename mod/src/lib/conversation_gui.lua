@@ -1,7 +1,11 @@
 -- adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied
+-- GUI idioms follow Informatron 0.5.0: the mod-gui button flow, event
+-- handlers for the toolbar, tags for click dispatch, force_auto_center.
+local mod_gui = require("__core__/lualib/mod-gui")
 local conversation = require("lib.conversation")
 local M = {}
 
+local ROOT = "automatron"
 local FRAME = "automatron_conversation_frame"
 local STATUS = "automatron_conversation_status"
 local HISTORY = "automatron_conversation_history"
@@ -9,10 +13,19 @@ local INPUT = "automatron_conversation_input"
 local AGENT_PICKER = "automatron_conversation_agent"
 local SEND = "automatron_conversation_send"
 local COPY = "automatron_conversation_copy"
+local ROW = "automatron_conversation_row"
 local LOG_FRAME = "automatron_conversation_log_frame"
 local LOG_BOX = "automatron_conversation_log_box"
 local LOG_CLOSE = "automatron_conversation_log_close"
 local CLOSE = "automatron_conversation_close"
+
+local ACTIONS = {
+  toolbar = "toolbar",
+  close = "close",
+  log_close = "log_close",
+  copy = "copy",
+  send = "send",
+}
 
 local STATE_LABELS = {
   received = "received",
@@ -100,6 +113,32 @@ local function render(frame, conv, player)
   conv.scroll_at = game.tick + 2
 end
 
+-- The toolbar button: a sprite-button in the mod-gui button flow (the
+-- top-center mod button bar), toggled when the panel is open. Idempotent:
+-- re-joining or a config change must not stack buttons.
+---@param player LuaPlayer?
+local function update_toolbar(player)
+  if not (player and player.valid and player.connected) then return end
+  local button_flow = mod_gui.get_button_flow(player)
+  if not button_flow then return end
+  if button_flow[ROOT] and button_flow[ROOT].valid then return end
+  local button = button_flow.add{
+    type = "sprite-button", name = ROOT,
+    sprite = "automatron_icon_conversation",
+    tooltip = "Conversation: open the panel (/ask gui).",
+    tags = {root = ROOT, action = ACTIONS.toolbar},
+  }
+  button.toggled = frame_for(player) ~= nil
+end
+
+function M.toolbar(_s, event)
+  update_toolbar(game.get_player(event.player_index))
+end
+
+function M.player_created(_s, event)
+  update_toolbar(game.get_player(event.player_index))
+end
+
 function M.open(s, player)
   if not (player and player.valid and player.connected) then return end
   if frame_for(player) then
@@ -109,9 +148,12 @@ function M.open(s, player)
   local conv = conversation.store(s)
   local frame = player.gui.screen.add{
     type = "frame", name = FRAME, direction = "vertical",
+    tags = {root = ROOT},
   }
-  frame.auto_center = true
+  frame.force_auto_center()
+  -- Check in case another mod destroyed the GUI upon setting player.opened.
   player.opened = frame
+  if not frame.valid then return end
   local title_flow = frame.add{type = "flow", direction = "horizontal"}
   title_flow.style.vertical_align = "center"
   title_flow.drag_target = frame
@@ -121,22 +163,27 @@ function M.open(s, player)
   drag_widget.drag_target = frame
   drag_widget.style.horizontally_stretchable = true
   drag_widget.style.height = 24
-  title_flow.add{type = "button", name = CLOSE, caption = "X", tooltip = "Close (Esc)"}
+  title_flow.add{type = "button", name = CLOSE, caption = "X", tooltip = "Close (Esc)",
+    tags = {root = ROOT, action = ACTIONS.close}}
   frame.add{type = "label", name = STATUS, caption = ""}
   local history = frame.add{type = "scroll-pane", name = HISTORY, direction = "vertical"}
   history.style.height = 380
   history.style.minimal_width = 400
-  local row = frame.add{type = "flow", name = "automatron_conversation_row", direction = "horizontal"}
+  local row = frame.add{type = "flow", name = ROW, direction = "horizontal"}
   local agents = available_agents(conv, player)
   local picker = row.add{type = "drop-down", name = AGENT_PICKER,
     items = #agents > 0 and agents or {"(no agents)"}, tooltip = "Which agent answers this message."}
   if #agents > 0 then picker.selected_index = 1 end
   local input = row.add{type = "textfield", name = INPUT, tooltip = "Ask an agent a question."}
   input.style.width = 240
-  row.add{type = "button", name = SEND, caption = "Send"}
+  row.add{type = "button", name = SEND, caption = "Send",
+    tags = {root = ROOT, action = ACTIONS.send}}
   row.add{type = "button", name = COPY, caption = "Copy log",
-    tooltip = "Open a selectable copy of your conversation (Ctrl+C)"}
+    tooltip = "Open a selectable copy of your conversation (Ctrl+C)",
+    tags = {root = ROOT, action = ACTIONS.copy}}
   render(frame, conv, player)
+  local button = mod_gui.get_button_flow(player)[ROOT]
+  if button and button.valid then button.toggled = true end
 end
 
 function M.close(_s, player_index)
@@ -147,6 +194,8 @@ function M.close(_s, player_index)
     if player.opened == frame then player.opened = nil end
     frame.destroy()
   end
+  local button = mod_gui.get_button_flow(player)[ROOT]
+  if button and button.valid then button.toggled = false end
 end
 
 local function signature(conv)
@@ -193,8 +242,9 @@ local function open_log_popup(s, player)
   local frame = screen.add{
     type = "frame", name = LOG_FRAME,
     caption = "Conversation log (press Ctrl+C to copy)", direction = "vertical",
+    tags = {root = ROOT},
   }
-  frame.auto_center = true
+  frame.force_auto_center()
   local box = frame.add{
     type = "text-box", name = LOG_BOX,
     text = format_log(conversation.store(s), player),
@@ -205,24 +255,30 @@ local function open_log_popup(s, player)
   box.style.height = 360
   if box.select_all then box.select_all() end
   if box.focus then box.focus() end
-  frame.add{type = "button", name = LOG_CLOSE, caption = "Close"}
+  frame.add{type = "button", name = LOG_CLOSE, caption = "Close",
+    tags = {root = ROOT, action = ACTIONS.log_close}}
 end
 
 function M.gui_click(s, event)
   local element = event.element
   if not (element and element.valid) then return end
+  local tags = element.tags
+  if not (tags and tags.root == ROOT) then return end
   local player = game.get_player(event.player_index)
   if not (player and player.valid) then return end
-  if element.name == CLOSE then
+  local action = tags.action
+  if action == ACTIONS.toolbar then
+    M.open(s, player)
+  elseif action == ACTIONS.close then
     M.close(s, event.player_index)
-  elseif element.name == LOG_CLOSE then
+  elseif action == ACTIONS.log_close then
     local log = player.gui.screen[LOG_FRAME]
     if log and log.valid then log.destroy() end
-  elseif element.name == COPY then
+  elseif action == ACTIONS.copy then
     open_log_popup(s, player)
-  elseif element.name == SEND then
+  elseif action == ACTIONS.send then
     local frame = frame_for(player)
-    local row = frame and frame.automatron_conversation_row
+    local row = frame and frame[ROW]
     if row then
       send_from_field(s, event.player_index, row[INPUT], row[AGENT_PICKER])
     end
@@ -233,7 +289,7 @@ function M.handle_confirmed(s, event)
   local element = event.element
   if not (element and element.valid and element.name == INPUT) then return end
   local frame = frame_for(game.get_player(event.player_index))
-  local row = frame and frame.automatron_conversation_row
+  local row = frame and frame[ROW]
   if row then send_from_field(s, event.player_index, element, row[AGENT_PICKER]) end
 end
 
@@ -259,6 +315,11 @@ end
 
 function M.player_left(s, event)
   M.close(s, event.player_index)
+  local player = game.get_player(event.player_index)
+  if player and player.valid then
+    local button = mod_gui.get_button_flow(player)[ROOT]
+    if button and button.valid then button.destroy() end
+  end
 end
 
 function M.configuration_changed(_s)
@@ -268,6 +329,7 @@ function M.configuration_changed(_s)
       if player.opened == frame then player.opened = nil end
       frame.destroy()
     end
+    update_toolbar(player)
   end
 end
 

@@ -389,6 +389,8 @@ listen({ev.on_player_changed_force, ev.on_player_changed_surface, ev.on_player_c
 listen({ev.on_player_joined_game, ev.on_player_left_game}, camera.player_left)
 listen(ev.on_player_removed, camera.player_removed)
 listen({ev.on_player_joined_game, ev.on_player_left_game, ev.on_player_removed}, conversation_gui.player_left)
+listen(ev.on_player_joined_game, conversation_gui.toolbar)
+listen(ev.on_player_created, conversation_gui.player_created)
 
 local interface = {
   get_agent = function() return state().agent end,

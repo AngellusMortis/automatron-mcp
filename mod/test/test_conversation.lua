@@ -1,3 +1,4 @@
+local mod_gui = require("__core__/lualib/mod-gui")
 local helpers = require("test.helpers")
 local invoke, ask_command, until_true = helpers.invoke, helpers.ask, helpers.until_true
 local conversation = require("lib.conversation")
@@ -41,6 +42,33 @@ describe("conversation (KillM 0.1.34)", function()
     assert.is_true(history ~= nil and history.valid)
     gui.close(storage.automatron_mcp, 1)
     assert.is_nil(player.gui.screen.automatron_conversation_frame)
+  end)
+
+  test("toolbar button appears on join", function()
+    -- on_player_joined_game already fired for player 1; the button must
+    -- exist without a manual toolbar() call
+    local player = game.get_player(1)
+    local button = mod_gui.get_button_flow(player).automatron
+    assert.is_true(button ~= nil and button.valid)
+    gui.player_left(storage.automatron_mcp, {player_index = 1})
+    assert.is_nil(mod_gui.get_button_flow(player).automatron)
+  end)
+
+  test("toolbar button toggles the panel", function()
+    local player = game.get_player(1)
+    gui.toolbar(storage.automatron_mcp, {player_index = 1})
+    local button = mod_gui.get_button_flow(player).automatron
+    assert.is_true(button ~= nil and button.valid)
+    gui.toolbar(storage.automatron_mcp, {player_index = 1})
+    assert.is_true(mod_gui.get_button_flow(player).automatron == button)
+    gui.gui_click(storage.automatron_mcp, {element = button, player_index = 1})
+    assert.is_true(player.gui.screen.automatron_conversation_frame ~= nil)
+    assert.is_true(button.toggled)
+    gui.gui_click(storage.automatron_mcp, {element = button, player_index = 1})
+    assert.is_nil(player.gui.screen.automatron_conversation_frame)
+    assert.is_false(button.toggled)
+    gui.player_left(storage.automatron_mcp, {player_index = 1})
+    assert.is_nil(mod_gui.get_button_flow(player).automatron)
   end)
 
   test("claim, reply and release move a message through its states", function()

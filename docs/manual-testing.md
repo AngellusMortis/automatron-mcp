@@ -57,9 +57,14 @@ executor, so the test plans below can run without Zed:
 
 ### Gaps
 
-- Opening and closing the panel: toggle, Esc, the X button, dragging the
-  title bar, and closing when the player leaves the game or the mod is
-  reloaded.
+- Opening and closing the panel: toggle, Esc, the X button, the mod
+  button bar _Conversation_ button, dragging the title bar, and closing
+  when the player leaves the game or the mod is reloaded.
+- The mod button bar button: present on join, toggles the panel, shows
+  its pressed state while the panel is open, and is removed on leave. It
+  sits in the top-center mod button bar (the same bar as Informatron's
+  button), not the top-left corner. Its icon is the orange speech bubble
+  (`automatron_icon_conversation`).
 - The status line: _Executor online_, _Executor offline for ..._, and
   _No agents are set up yet_, including the switch from online to offline
   after the executor stops polling.
@@ -92,8 +97,13 @@ executor, so the test plans below can run without Zed:
    pasted text is the player's conversation, in order.
 7. Close the panel with Esc, with the X button, and by running `/ask gui`
    again. Expected: the panel disappears each time.
-8. Save and reload with the panel open. Expected: the panel is gone and
-   the conversation history is intact.
+8. Click the mod button bar _Conversation_ button twice. Expected: the
+   panel opens then closes, and the button shows pressed only while it is
+   open.
+9. Leave and rejoin the game. Expected: exactly one mod button bar
+   button, and the panel stays closed.
+10. Save and reload with the panel open. Expected: the panel is gone and
+    the conversation history is intact.
 
 ## Asking an agent (`/ask <agent> <message>`)
 
