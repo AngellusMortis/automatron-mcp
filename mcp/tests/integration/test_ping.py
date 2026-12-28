@@ -5,20 +5,20 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tests.integration.conftest import MCPClient
+    from tests.integration.conftest import Session
 
 TOOL_COUNT = 39
 
 
-def test_list_tools_discovers_every_tool(mcp: MCPClient) -> None:
-    names = [tool["name"] for tool in mcp.list_tools()]
+def test_list_tools_discovers_every_tool(mcp: Session) -> None:
+    names = [tool.name for tool in mcp.list_tools()]
     assert "automatron_ping" in names
     assert "move_to" in names
     assert "request_camera_shot" in names
     assert len(names) == TOOL_COUNT
 
 
-def test_automatron_ping_reports_version_and_capabilities(mcp: MCPClient) -> None:
+def test_automatron_ping_reports_version_and_capabilities(mcp: Session) -> None:
     ping = mcp.call("automatron_ping")
     assert ping["ok"] is True
     result = ping["result"]
@@ -35,7 +35,7 @@ def test_automatron_ping_reports_version_and_capabilities(mcp: MCPClient) -> Non
     assert "move_to" in capabilities
 
 
-def test_get_world_lists_nauvis(mcp: MCPClient) -> None:
+def test_get_world_lists_nauvis(mcp: Session) -> None:
     world = mcp.call("get_world")["result"]
     names = [surface["name"] for surface in world["surfaces"]]
     assert "nauvis" in names
@@ -45,7 +45,7 @@ def test_get_world_lists_nauvis(mcp: MCPClient) -> None:
     assert isinstance(world["game_speed"], (int, float))
 
 
-def test_get_agent_status_reports_live_engineer(mcp: MCPClient) -> None:
+def test_get_agent_status_reports_live_engineer(mcp: Session) -> None:
     status = mcp.call("get_agent_status")["result"]
     assert isinstance(status["unit_number"], int)
     assert status["surface"] == "nauvis"

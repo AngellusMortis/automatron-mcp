@@ -6,7 +6,7 @@ inside the game and keeps all state in the save.
 
 ## Components
 
-![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON](diagrams/how-it-works.png)
+![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by Streamable HTTP and RCON](diagrams/how-it-works.png)
 
 | Part       | Location   | Runs In                                           | Role                                                                     |
 | ---------- | ---------- | ------------------------------------------------- | ------------------------------------------------------------------------ |

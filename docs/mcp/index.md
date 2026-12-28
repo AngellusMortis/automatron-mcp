@@ -4,7 +4,8 @@
 
 The MCP server is the Python package `automatron_mcp` in `mcp/`, distributed as
 `automatron-mcp`. It is a [Model Context Protocol](https://modelcontextprotocol.io)
-server named `Automatron MCP` that runs over stdio. It needs Python 3.15 or later and
+server named `Automatron MCP` that runs over Streamable HTTP. It needs
+Python 3.15 or later and
 has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0). The version is derived
 from git tags by hatch-vcs; releases are made by tagging `vX.Y.Z`.
 
@@ -29,7 +30,7 @@ protocol between the server and the mod.
 
 ## Configuration
 
-The server reads four environment variables and takes no command-line arguments.
+The server reads seven environment variables and takes no command-line arguments.
 The password can come from either `FACTORIO_RCON_PASSWORD` or
 `FACTORIO_RCON_PASSWORD_FILE`, but not both: setting both exits at startup.
 
@@ -39,11 +40,14 @@ The password can come from either `FACTORIO_RCON_PASSWORD` or
 | `FACTORIO_RCON_PASSWORD_FILE` | none        | Path of a file that holds the password. Mutually exclusive with `FACTORIO_RCON_PASSWORD`. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed. |
 | `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                                                                                                                                                                     |
 | `FACTORIO_RCON_PORT`          | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                          |
+| `MCP_HOST`                    | `0.0.0.0`   | Address the Streamable HTTP server binds to                                                                                                                                                    |
+| `MCP_PORT`                    | `8000`      | Streamable HTTP port, an integer from 1 to 65535                                                                                                                                               |
+| `MCP_TRANSPORT`               | `http`      | SDK transport: `http` (Streamable HTTP) or `stdio`                                                                                                                                             |
 
 ## Running
 
-An MCP client starts the server as a child process. Either command works from any
-directory:
+Start the server, then point an MCP client at `http://<host>:8000/mcp`. Either command
+works from any directory:
 
 ```sh
 uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
@@ -54,7 +58,8 @@ uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
 ```
 
 The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`.
-The console script and the `-m` form both run `automatron_mcp.__main__:main`; the tool
+The console script and the `-m` form both run `automatron_mcp.__main__:main`; the HTTP
+server is stateless (`stateless_http=True`), so requests can hit any instance. The tool
 definitions live in `server.py` and the bridge in `bridge.py`. The full setup, with
 Factorio and the mod, is in [Home](../index.md).
 
@@ -63,7 +68,9 @@ and succeed once it is.
 
 ## Credentials With Compose
 
-`just compose up` runs the `dev` container with the source bind-mounted in.
+`just compose up` runs the `dev` container with the source bind-mounted in and
+publishes port `8000` on the host, so the server is reachable at
+`http://127.0.0.1:8000/mcp`.
 It reads a `.env` file at the repo root (gitignored; copy `.env.example` to
 `.env`) and passes it through `env_file`, so the container sees the same
 variables as the host. The password comes from `FACTORIO_RCON_PASSWORD` or
@@ -86,6 +93,8 @@ The server exits at startup with one of these:
 | Message                                                   | Cause                                                                          |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `ValueError: A valid RCON password and port are required` | Neither password variable yields a password, or the port is outside 1 to 65535 |
+| `ValueError: MCP_PORT must be an integer`                 | `MCP_PORT` is not an integer                                                   |
+| `ValueError: MCP_TRANSPORT must be 'http' or 'stdio'`     | `MCP_TRANSPORT` is not `http` or `stdio`                                       |
 
 A tool call fails with one of these. The MCP client sees them as
 `Error executing tool <tool>: <message>`.

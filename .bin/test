@@ -85,33 +85,28 @@ function run_mod() {
 # tests, then stop the server. The server runs forever, so it must be
 # `up -d` + `down`, never `run --rm`.
 function run_e2e() {
-    docker compose --profile server up -d server
-    trap 'docker compose --profile server down' EXIT
-    # the container healthcheck (RCON) gates the server; poll it
+    # the e2e override keeps a fresh save from clobbering the persistent one
+    docker compose --profile server -f compose.yml -f compose.e2e.yml up -d server
+    trap 'docker compose --profile server -f compose.yml -f compose.e2e.yml stop server >/dev/null 2>&1 || true' EXIT
+    # no compose healthcheck exists, so gate on RCON answering: poll the
+    # async Bridge ping until it succeeds (15 tries, 2s apart = 30s max),
+    # each probe hard-capped at 5s so a hung RCON cannot stall the run
     local tries=0
-    while [[ tries -lt 120 ]]; do
-        local health
-        health="$(docker inspect --format='{{.State.Health.Status}}' automatron-mcp-server-1 2>/dev/null || true)"
-        if [[ "${health}" == "healthy" ]]; then
-            break
-        fi
+    until timeout 5 uv run --project mcp --no-sync python -c \
+        "import asyncio; from automatron_mcp.bridge import Bridge; asyncio.run(Bridge('test-password', port=27015).call('ping', request_id='e2e-warmup'))" \
+        >/dev/null 2>&1; do
         tries=$((tries + 1))
+        if [[ tries -ge 15 ]]; then
+            echo "server did not answer RCON" >&2
+            exit 1
+        fi
         sleep 2
     done
-    if [[ "${health:-}" != "healthy" ]]; then
-        echo "server did not become healthy" >&2
-        exit 1
-    fi
-    # RCON must answer before the first test; ping retries until it does.
-    # call is async, so asyncio.run awaits it; a bare call discards the
-    # coroutine and the ping never happens.
-    uv run --project mcp --no-sync python -c \
-        "import asyncio; from automatron_mcp.bridge import Bridge; asyncio.run(Bridge('test-password', port=27015).call('ping', request_id='e2e-warmup'))"
     local pytest_args=()
     if [[ "${RICH}" == "true" ]]; then
         pytest_args+=(--rich)
     fi
-    uv run --project mcp --no-sync pytest mcp/tests/integration "${pytest_args[@]}" -q
+    uv run --project mcp --no-sync pytest mcp/tests/integration "${pytest_args[@]}" -q --maxfail=3
 }
 
 function main() {

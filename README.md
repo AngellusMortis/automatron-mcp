@@ -9,8 +9,8 @@ follows the normal rules of the game. It is two parts that only work together:
 
 - The **mod** (`automatron-mcp`) adds the engineer, runs its actions inside the
   game and answers JSON requests that arrive over RCON.
-- The **MCP server** (`automatron-mcp`) exposes 39 tools over stdio and forwards
-  each call to the mod.
+- The **MCP server** (`automatron-mcp`) exposes 39 tools over Streamable
+  HTTP and forwards each call to the mod.
 
 This is a fork of
 [Eisai's Factorio MCP](https://github.com/eisaiii/factorio-mcp), itself forked
@@ -21,7 +21,7 @@ large number of tests have been added.
 
 ## How It Works
 
-![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by stdio and RCON on loopback](https://raw.githubusercontent.com/AngellusMortis/automatron-mcp/master/docs/diagrams/how-it-works.png)
+![MCP client, MCP server (mcp/) and Factorio with the mod (mod/src/), connected by Streamable HTTP and RCON on loopback](https://raw.githubusercontent.com/AngellusMortis/automatron-mcp/master/docs/diagrams/how-it-works.png)
 
 A tool call becomes one `/mcp <json>` console command. The mod runs
 the named operation and prints a JSON response, which the tool returns. Walking,

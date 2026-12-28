@@ -13,6 +13,9 @@ services:
     environment:
       FACTORIO_RCON_HOST: host.docker.internal
       FACTORIO_RCON_PORT: "27015"
+    # Streamable HTTP at /mcp, published on the host.
+    ports:
+      - "8000:8000"
     # Optional: compose still works without it (defaults above apply).
     env_file:
       - path: .env
@@ -35,6 +38,7 @@ services:
   # Factorio server for humans: same image as `test`, but the `server`
   # mode with RCON on. Only brought up with `--profile server`
   # (`just server`); the default `docker compose up` never starts it.
+  # the save persists in .runtime/server; `just wipe-save` resets it
   server:
     profiles: ["server"]
     build:
@@ -45,11 +49,11 @@ services:
     image: ghcr.io/angellusmortis/factorio-test:0.1.1
     volumes:
       - ./mod/src:/mods/automatron-mcp
+      - ./.runtime/server:/factorio/saves
     command: ["server"]
     environment:
       RCON: "true"
-      # fixed seed + fresh save per start: deterministic e2e world
-      MAP_SEED: "12345"
+      SAVE_NAME: "default"
     ports:
       - "27015:27015"
       - "34197:34197/udp"

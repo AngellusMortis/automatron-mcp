@@ -64,9 +64,15 @@ mcp *ARGS:
 
 # Run a Factorio server with the mod active (the `server` service in
 # compose.yml, RCON on 27015). Extra args pass through to docker compose
-# (e.g. `just server up -d`)
+# (e.g. `just server up -d`). the save persists in .runtime/server.
 server *ARGS:
     docker compose --profile server {{ ARGS }}
+
+# wipe the persisted server save so the next `just server up` starts fresh
+wipe-save:
+    docker stop automatron-mcp-server-1 >/dev/null 2>&1 || true
+    rm -rf .runtime/server
+    mkdir -p .runtime/server
 
 # Recreate lockfiles: mcp/uv.lock (pass --upgrade to bump versions) and
 # .github/workflows/actions.lock (gh actions-lock)

@@ -1,11 +1,16 @@
-"""Fixtures for the e2e tier: the MCP server over stdio, a real server
-over RCON.
+"""Fixtures for the e2e tier: the MCP server over Streamable HTTP, a real
+server over RCON.
 
 The server is started by `just test e2e` (`.bin/test`), which runs
 `docker compose --profile server up -d` first. The tests spawn
 `automatron-mcp` and talk MCP JSON-RPC to it, so the whole chain —
 client → MCP server → Bridge → RCON → mod — is exercised, not just
 `Bridge` in isolation.
+
+One task owns the whole session: it spawns the server, enters the
+client, runs every test's coroutine, and exits the client — all in
+one task, so anyio's cancel scope exits in the task it entered in.
+The fixture hands coroutines to that task through a queue.
 """
 
 from __future__ import annotations
@@ -13,66 +18,107 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import threading
-import time
-from collections.abc import Callable, Coroutine, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Any
 
 import pytest
 from mcp.client import Client
-from mcp.client.stdio import StdioServerParameters
 from mcp.types import CallToolResult, TextContent
 
-CallTool = Callable[..., dict[str, Any]]
+
+async def _call_tool(
+    client: Client,
+    name: str,
+    **arguments: Any,  # noqa: ANN401
+) -> dict[str, Any]:
+    """Call one tool and return its parsed JSON result."""
+    response = await client.call_tool(name, arguments)
+    assert isinstance(response, CallToolResult), response
+    assert not response.is_error, response.content[0]
+    first = response.content[0]
+    assert isinstance(first, TextContent), first
+    # execute_lua returns raw RCON text, not JSON.
+    return {"raw": first.text} if name == "execute_lua" else json.loads(first.text)
 
 
-class MCPClient:
-    """Sync wrapper over one MCP session: `call` a tool, `list_tools`."""
-
-    def __init__(self, loop: asyncio.AbstractEventLoop) -> None:
-        self._loop = loop
-        self._client: Client | None = None
-
-    def _submit[T](self, coro: Coroutine[Any, Any, T]) -> T:
-        return asyncio.run_coroutine_threadsafe(coro, self._loop).result(timeout=120)
-
-    def bind(self, client: Client) -> None:
-        self._client = client
-
-    def call(self, name: str, **arguments: Any) -> dict[str, Any]:  # noqa: ANN401
-        async def _call() -> dict[str, Any]:
-            assert self._client is not None
-            response = await self._client.call_tool(name, arguments)
-            assert isinstance(response, CallToolResult), response
-            assert not response.is_error, response.content[0]
-            first = response.content[0]
-            assert isinstance(first, TextContent), first
-            text = first.text
-            # execute_lua returns raw RCON text, not JSON.
-            return {"raw": text} if name == "execute_lua" else json.loads(text)
-
-        return self._submit(_call())
-
-    def list_tools(self) -> list[dict[str, Any]]:
-        async def _list() -> list[dict[str, Any]]:
-            assert self._client is not None
-            result = await self._client.list_tools()
-            return [{"name": t.name} for t in result.tools]
-
-        return self._submit(_list())
+# a job is (coroutine factory, future to resolve), or None to shut down
+Job = tuple[Callable[..., Awaitable[Any]], asyncio.Future[Any]] | None
 
 
-def wait_for(
-    predicate: Callable[[], bool], timeout: float = 30.0, interval: float = 0.5
-) -> None:
-    """Poll `predicate()` until it returns True, or raise on timeout."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
+async def _serve(jobs: asyncio.Queue[Job], client: Client) -> None:
+    """Run each job on the session task until a shutdown job arrives."""
+    while True:
+        job = await jobs.get()
+        if job is None:
             return
-        time.sleep(interval)
-    msg = "timed out waiting for condition"
-    raise AssertionError(msg)
+        factory, future = job
+        try:
+            future.set_result(await factory(client))
+        except BaseException as exc:  # noqa: BLE001
+            future.set_exception(exc)
+
+
+async def _run_session(
+    mcp_port: int,
+    env: dict[str, str],
+    ready: asyncio.Event,
+    jobs: asyncio.Queue[Job],
+) -> None:
+    """Own the whole session in one task: spawn, connect, serve, exit."""
+    server = await asyncio.create_subprocess_exec(
+        "mcp/.venv/bin/automatron-mcp",
+        env=env,
+    )
+    # retry until the server binds, but not forever: the subprocess
+    # is still starting, and a dead one must fail fast
+    deadline = asyncio.get_running_loop().time() + 5
+    while True:
+        try:
+            async with Client(f"http://127.0.0.1:{mcp_port}/mcp") as client:
+                ready.set()
+                await _serve(jobs, client)
+        except Exception:  # retry until the server binds
+            if asyncio.get_running_loop().time() > deadline:
+                server.terminate()
+                await server.wait()
+                raise
+            await asyncio.sleep(0.25)
+        else:
+            break
+    if server.returncode is None:
+        server.terminate()
+    await server.wait()
+
+
+class Session:
+    """A sync handle that drives coroutines on the session task."""
+
+    def __init__(
+        self, loop: asyncio.AbstractEventLoop, jobs: asyncio.Queue[Job]
+    ) -> None:
+        self._loop = loop
+        self._jobs = jobs
+
+    def _run(self, factory: Callable[[Client], Awaitable[Any]]) -> Any:  # noqa: ANN401
+        future: asyncio.Future[Any] = self._loop.create_future()
+        self._loop.call_soon(self._jobs.put_nowait, (factory, future))
+        return self._loop.run_until_complete(future)
+
+    def call(
+        self,
+        name: str,
+        **arguments: Any,  # noqa: ANN401
+    ) -> dict[str, Any]:
+        """Call one tool, driving the coroutine on the session task."""
+        return self._run(lambda client: _call_tool(client, name, **arguments))
+
+    def list_tools(self) -> list[Any]:
+        """List the server's tools, driving the coroutine on the task."""
+        return self._run(lambda client: client.list_tools()).tools
+
+    def pause(self, seconds: float) -> None:
+        """Sleep on the session task, not the test thread."""
+        self._run(lambda _client: asyncio.sleep(seconds))
 
 
 # Reset the world before every test: destroy everything but the agent,
@@ -88,53 +134,38 @@ RESET = (
 )
 
 
-@pytest.fixture(scope="module")
-def mcp() -> Iterator[MCPClient]:
-    """Return a `tool(name, **arguments)` helper over one MCP session.
+@pytest.fixture(scope="session")
+def mcp() -> Iterator[Session]:
+    """One MCP session for the whole run, on one task and one loop.
 
-    The MCP server runs as a subprocess (`automatron-mcp`) on a
-    persistent event-loop thread, so the whole module shares one
-    connection instead of paying a spawn per test.
+    The server runs as a subprocess (`automatron-mcp`) and the client
+    connects over Streamable HTTP, so the whole chain — client → MCP
+    server → Bridge → RCON → mod — is exercised, not just `Bridge` in
+    isolation.
     """
-    host = os.environ.get("FACTORIO_RCON_HOST", "127.0.0.1")
-    port = os.environ.get("FACTORIO_RCON_PORT", "27015")
-    password = os.environ.get("FACTORIO_RCON_PASSWORD", "test-password")
-    params = StdioServerParameters(
-        command="uv",
-        args=["run", "--project", "mcp", "--no-sync", "automatron-mcp"],
-        env={
-            "FACTORIO_RCON_HOST": host,
-            "FACTORIO_RCON_PORT": port,
-            "FACTORIO_RCON_PASSWORD": password,
-            "PATH": os.environ["PATH"],
-        },
-    )
+    mcp_port = int(os.environ.get("MCP_PORT", "8000"))
+    env = {
+        "FACTORIO_RCON_HOST": os.environ.get("FACTORIO_RCON_HOST", "127.0.0.1"),
+        "FACTORIO_RCON_PORT": os.environ.get("FACTORIO_RCON_PORT", "27015"),
+        "FACTORIO_RCON_PASSWORD": os.environ.get(
+            "FACTORIO_RCON_PASSWORD", "test-password"
+        ),
+        "MCP_PORT": str(mcp_port),
+        "PATH": os.environ["PATH"],
+    }
     loop = asyncio.new_event_loop()
     ready = asyncio.Event()
-    stop = asyncio.Event()
-    holder = MCPClient(loop)
-
-    async def session() -> None:
-        async with Client(params) as client:
-            holder.bind(client)
-            ready.set()
-            await stop.wait()
-
-    def _run_loop() -> None:
-        asyncio.set_event_loop(loop)
-        loop.run_until_complete(session())
-
-    thread = threading.Thread(target=_run_loop, daemon=True)
-    thread.start()
-    asyncio.run_coroutine_threadsafe(ready.wait(), loop).result(timeout=30)
-    yield holder
-    loop.call_soon_threadsafe(stop.set)
-    thread.join(timeout=10)
-    # An unclosed loop leaks its self-pipe socketpair (and warns under
-    # devmode); close it once the session has drained.
-    loop.close()
+    jobs: asyncio.Queue[Job] = asyncio.Queue()
+    task = loop.create_task(_run_session(mcp_port, env, ready, jobs))
+    try:
+        loop.run_until_complete(ready.wait())
+        yield Session(loop, jobs)
+    finally:
+        loop.call_soon(jobs.put_nowait, None)
+        loop.run_until_complete(task)
+        loop.close()
 
 
 @pytest.fixture(autouse=True)
-def reset_world(mcp: MCPClient) -> None:
+def reset_world(mcp: Session) -> None:
     mcp.call("execute_lua", code=RESET)

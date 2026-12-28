@@ -21,7 +21,9 @@ venv/
 # ruff
 .ruff_cache/
 
-# agent scratch space
+# agent scratch space (experiments only; never .cache/ or site/, which
+# zensical owns)
+.scratch/
 .cache/
 
 # runtime

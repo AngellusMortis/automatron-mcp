@@ -19,6 +19,12 @@ ERROR_BOTH_PASSWORDS = (
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 27075
+# The MCP server listens on every interface by default: inside a
+# container it must be reachable from outside, and the published port
+# in compose.yml is what limits exposure.
+DEFAULT_MCP_HOST = "0.0.0.0"  # noqa: S104  # bound to all interfaces; compose publishes it
+DEFAULT_MCP_PORT = 8000
+DEFAULT_MCP_TRANSPORT = "http"
 HEARTBEAT_INTERVAL = 2
 
 
@@ -109,11 +115,23 @@ async def heartbeat(bridge: Bridge) -> None:
         await asyncio.sleep(HEARTBEAT_INTERVAL)
 
 
-async def _run(bridge: Bridge) -> None:
-    """Run the stdio server with the heartbeat task on the same loop."""
+async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
+    """
+    Run the server with the heartbeat task on the same loop.
+
+    The transport is chosen by the SDK: Streamable HTTP by default,
+    stdio when ``transport`` is ``"stdio"``.
+    """
     task = asyncio.create_task(heartbeat(bridge))
     try:
-        await server.run_stdio_async()
+        if transport == "stdio":
+            await server.run_stdio_async()
+        else:
+            # Stateless: the bridge lock serializes RCON calls, so no
+            # session state is needed to keep tool calls safe.
+            await server.run_streamable_http_async(
+                host=host, port=port, stateless_http=True
+            )
     finally:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
@@ -122,9 +140,24 @@ async def _run(bridge: Bridge) -> None:
 
 def main() -> None:
     """Run the MCP server from environment configuration."""
+    try:
+        port = int(os.environ.get("MCP_PORT", str(DEFAULT_MCP_PORT)))
+    except ValueError as exc:
+        msg = "MCP_PORT must be an integer"
+        raise ValueError(msg) from exc
+    transport = os.environ.get("MCP_TRANSPORT", DEFAULT_MCP_TRANSPORT)
+    if transport not in ("http", "stdio"):
+        msg = "MCP_TRANSPORT must be 'http' or 'stdio'"
+        raise ValueError(msg)
     bridge = bridge_from_env()
     configure(bridge)
-    anyio.run(_run, bridge)
+    anyio.run(
+        _run,
+        bridge,
+        os.environ.get("MCP_HOST", DEFAULT_MCP_HOST),
+        port,
+        transport,
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -3,5 +3,5 @@ flowchart LR
     server["MCP server<br/><i>mcp/</i>"]
     factorio["Factorio<br/>with the mod<br/><i>mod/src/</i>"]
 
-    client <-->|stdio| server
+    client <-->|Streamable HTTP| server
     server <-->|RCON on loopback| factorio

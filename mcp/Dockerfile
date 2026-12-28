@@ -13,7 +13,7 @@ LABEL org.opencontainers.image.source=https://github.com/AngellusMortis/automatr
 # The prod stage drops it again: only the entrypoint binary is needed.
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
-# Run the MCP server only (stdio transport, no HTTP layer). The server reads
+# Run the MCP server only (Streamable HTTP on 8000, /mcp). The server reads
 # FACTORIO_RCON_* from the environment; the RCON password comes from
 # FACTORIO_RCON_PASSWORD_FILE (e.g. /factorio/config/rconpw) when
 # FACTORIO_RCON_PASSWORD is unset.
@@ -60,4 +60,5 @@ RUN --mount=type=cache,id=uv,target=/root/.cache/uv \
     && rm -rf /src
 
 USER 845:845
+EXPOSE 8000
 CMD ["/opt/venv/bin/automatron-mcp"]

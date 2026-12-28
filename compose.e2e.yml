@@ -1,0 +1,8 @@
+# e2e override: a fresh deterministic save every run
+# merged over compose.yml by `docker compose -f compose.yml -f compose.e2e.yml`
+services:
+  server:
+    environment:
+      MAP_SEED: "12345"
+      FRESH_SAVE: "true"
+      SAVE_NAME: "e2e"

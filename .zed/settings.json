@@ -1,10 +1,7 @@
 {
     "context_servers": {
-        "memory": {
-            "url": "https://memory-1.wl.mort.is/mcp",
-            "headers": {
-                "Authorization": "Bearer 19bd0a43e946e471b84773a005e8f34fa343b48e17b69dc8ebbd01725817c2a2",
-            },
+        "automatron-mcp": {
+            "url": "http://127.0.0.1:8000/mcp",
         },
     },
     "languages": {

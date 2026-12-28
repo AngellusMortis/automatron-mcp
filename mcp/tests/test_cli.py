@@ -65,6 +65,51 @@ def test_bridge_from_env_rejects_non_integer_port() -> None:
         cli.bridge_from_env({"FACTORIO_RCON_PORT": "not-a-port"})
 
 
+def test_main_rejects_non_integer_mcp_port(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MCP_PORT", "not-a-port")
+    with pytest.raises(ValueError, match="MCP_PORT must be an integer"):
+        cli.main()
+
+
+def test_main_rejects_unknown_mcp_transport(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MCP_TRANSPORT", "sse")
+    with pytest.raises(ValueError, match="MCP_TRANSPORT must be"):
+        cli.main()
+
+
+def test_main_stdio_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    server_ran: list[tuple[Any, ...]] = []
+
+    monkeypatch.setenv("FACTORIO_RCON_PASSWORD", "pw")
+    monkeypatch.setenv("MCP_TRANSPORT", "stdio")
+
+    class FakeServer:
+        async def run_streamable_http_async(
+            self, *, host: str, port: int, stateless_http: bool
+        ) -> None:
+            server_ran.append(("http", host, str(port), str(stateless_http)))
+
+        async def run_stdio_async(self) -> None:
+            server_ran.append(("stdio",))
+
+    monkeypatch.setattr(cli, "bridge_from_env", lambda *_a, **_k: Bridge("pw"))
+    monkeypatch.setattr(cli, "configure", lambda _bridge: None)
+    monkeypatch.setattr(cli, "server", FakeServer())
+
+    class FakeAnyio:
+        @staticmethod
+        def run(fn: Any, *args: Any) -> None:  # noqa: ANN401
+            asyncio.run(fn(*args))
+
+    monkeypatch.setattr(cli, "anyio", FakeAnyio())
+    cli.main()
+    assert server_ran == [("stdio",)]
+
+
 def test_heartbeat_pings_on_interval(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -93,7 +138,7 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     built: dict[str, Any] = {}
-    server_ran: list[bool] = []
+    server_ran: list[tuple[Any, ...]] = []
 
     monkeypatch.setenv("FACTORIO_RCON_PASSWORD", "pw")
 
@@ -104,8 +149,13 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
         return built["bridge"]
 
     class FakeServer:
+        async def run_streamable_http_async(
+            self, *, host: str, port: int, stateless_http: bool
+        ) -> None:
+            server_ran.append(("http", host, port, stateless_http))
+
         async def run_stdio_async(self) -> None:
-            server_ran.append(True)
+            server_ran.append(("stdio",))
 
     monkeypatch.setattr(cli, "bridge_from_env", _bridge_from_env)
     monkeypatch.setattr(cli, "configure", lambda _bridge: None)
@@ -120,7 +170,7 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     cli.main()
     assert built["bridge"].host == cli.DEFAULT_HOST
     assert built["bridge"].port == cli.DEFAULT_PORT
-    assert server_ran == [True]
+    assert server_ran == [("http", cli.DEFAULT_MCP_HOST, cli.DEFAULT_MCP_PORT, True)]
 
 
 def test_main_module_delegates_to_cli_main(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -7,10 +7,10 @@ tests do not collide with each other.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tests.integration.conftest import MCPClient
+    from tests.integration.conftest import Session
 
 # the engineer starts with an empty inventory, so give it a furnace via
 # execute_lua (the admin escape hatch) before placing one.
@@ -22,12 +22,8 @@ GIVE = (
 PLACEMENT_TOLERANCE = 1.5
 
 
-def _agent(mcp: MCPClient) -> dict[str, Any]:
-    return mcp.call("get_agent_status")["result"]
-
-
-def test_preflight_rejects_a_placement_with_no_stock(mcp: MCPClient) -> None:
-    agent = _agent(mcp)
+def test_preflight_rejects_a_placement_with_no_stock(mcp: Session) -> None:
+    agent = mcp.call("get_agent_status")["result"]
     result = mcp.call(
         "preflight_action",
         kind="place",
@@ -38,9 +34,9 @@ def test_preflight_rejects_a_placement_with_no_stock(mcp: MCPClient) -> None:
     assert result["reason"] == "missing_item"
 
 
-def test_preflight_approves_a_stocked_placement(mcp: MCPClient) -> None:
+def test_preflight_approves_a_stocked_placement(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = _agent(mcp)
+    agent = mcp.call("get_agent_status")["result"]
     # a distinct offset from the place tests, which leave furnaces behind
     result = mcp.call(
         "preflight_action",
@@ -54,9 +50,9 @@ def test_preflight_approves_a_stocked_placement(mcp: MCPClient) -> None:
     assert result["checks"]["placement"] is True
 
 
-def test_place_entity_places_a_furnace(mcp: MCPClient) -> None:
+def test_place_entity_places_a_furnace(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = _agent(mcp)
+    agent = mcp.call("get_agent_status")["result"]
     position = {"x": agent["position"]["x"] - 4, "y": agent["position"]["y"]}
     placed = mcp.call("place_entity", item="stone-furnace", position=position)["result"]
     assert placed["name"] == "stone-furnace"
@@ -65,9 +61,9 @@ def test_place_entity_places_a_furnace(mcp: MCPClient) -> None:
     assert abs(placed["position"]["y"] - position["y"]) < PLACEMENT_TOLERANCE
 
 
-def test_inspect_entity_returns_detailed_data(mcp: MCPClient) -> None:
+def test_inspect_entity_returns_detailed_data(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = _agent(mcp)
+    agent = mcp.call("get_agent_status")["result"]
     placed = mcp.call(
         "place_entity",
         item="stone-furnace",
@@ -80,9 +76,9 @@ def test_inspect_entity_returns_detailed_data(mcp: MCPClient) -> None:
     assert isinstance(detail["inventories"], list)
 
 
-def test_inspect_flow_reports_no_transport_for_a_furnace(mcp: MCPClient) -> None:
+def test_inspect_flow_reports_no_transport_for_a_furnace(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = _agent(mcp)
+    agent = mcp.call("get_agent_status")["result"]
     placed = mcp.call(
         "place_entity",
         item="stone-furnace",

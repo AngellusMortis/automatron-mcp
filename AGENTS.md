@@ -2,7 +2,7 @@
 
 Automatron MCP: an MCP server (`mcp/`) and a Factorio 2.1 mod (`mod/src/`)
 that let an MCP client play Factorio through an independent engineer
-character. The server speaks stdio, the mod answers JSON over RCON.
+character. The server speaks Streamable HTTP, the mod answers JSON over RCON.
 
 ## Names
 
@@ -24,6 +24,19 @@ The mod's command is `/mcp`.
 - `mcp/README.md` and `mod/README.md` are stubs pointing at `docs/`.
 - Root `LICENSE.md` is the only license file; do not recreate
   `mcp/LICENSE` or `mod/src/LICENSE`.
+
+## Agent scratch space
+
+- `.scratch/` at the repo root is the only place for throwaway agent
+  experiments (uv probes, ad-hoc scripts, temp files). It is gitignored.
+  Clean it before starting a new task or thread, and at the end of a
+  task: `rm -rf .scratch/*`.
+- Never put scratch files in `.cache/` or `site/`: zensical owns them
+  (`.cache/mkdocstrings.json` cache, `site/` build output).
+- The uv global cache is `~/.cache/uv` and the uv tool dir is
+  `~/.local/share/uv`; both are in `agent.sandbox_permissions.write_paths`
+  in the global and project Zed settings, so `uv run`/`uvx` may write
+  there without approval prompts. Do not redirect them into the repo.
 
 ## Commands
 
@@ -99,8 +112,11 @@ version of these commands.
   it before the function defines any other local. A signature default is
   always sent and replaces the mod's own default — use `None` to let the mod
   decide.
-- The container (`mcp/Dockerfile`) only runs the MCP server over stdio; it
-  is not an HTTP service. It has `dev` and `prod` stages: `prod` bakes the
+- The container (`mcp/Dockerfile`) runs the MCP server over Streamable
+  HTTP on port 8000 (`/mcp`, `stateless_http=True`); `compose.yml` publishes
+  it. `MCP_TRANSPORT` selects the SDK transport (`http` default,
+  `stdio` for the SDK's stdio transport); everything else defaults to
+  HTTP. It has `dev` and `prod` stages: `prod` bakes the
   the locked, non-editable package into `/opt/venv`; `dev` installs only the
   dependencies and bind-mounts the source at runtime (see `compose.yml` at the
   repo root). `just build container` and CI build `prod`; CI also builds
