@@ -55,6 +55,7 @@ services:
     environment:
       RCON: "true"
       SAVE_NAME: "default"
+      SERVER_NAME: "Automatron MCP"
     ports:
       - "27015:27015"
       - "34197:34197/udp"

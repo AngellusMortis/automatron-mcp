@@ -21,6 +21,7 @@ local write_production = require("tools.write.production")
 local write_trains = require("tools.write.trains")
 local agent_conversation = require("tools.agent.conversation")
 local conversation = require("lib.conversation")
+local conversation_gui = require("lib.conversation_gui")
 local camera = require("lib.camera")
 
 ---@class PingResult
@@ -219,7 +220,7 @@ if script.active_mods["factorio-test"] then
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
     "tools/agent/conversation.lua", agent_conversation, "lib/conversation.lua", conversation,
-    "lib/camera.lua", camera)
+    "lib/conversation_gui.lua", conversation_gui, "lib/camera.lua", camera)
 end
 local operation_groups = {
   player_state.operations, player_act.operations, player_lifecycle.operations,
@@ -276,7 +277,9 @@ local function dispatch(command)
       else
         player.print("mcp health: " .. report.passed .. "/" .. report.total .. " passed")
       end
-    else player.print("Usage: /mcp camera | /mcp name <name> | /mcp color <r> <g> <b> | /mcp health [json]") end
+    else
+      player.print("Usage: /mcp camera | /mcp name <name> | /mcp color <r> <g> <b> | /mcp health [json]")
+    end
     return -- Player chat never enters the RCON JSON dispatcher.
   end
   local request = helpers.json_to_table(command.parameter or "")
@@ -322,11 +325,17 @@ local command_help = "Use /mcp camera to toggle your engineer camera. " ..
 commands.add_command("mcp", command_help, dispatch)
 -- Anyone may ask an agent; the message records who asked and which agent it
 -- is destined for, so the MCP can route it to that agent's executor only.
-commands.add_command("ask", "Ask an agent: /ask <agent> <message>", function(command)
+-- /ask gui opens the conversation panel instead of queueing a message.
+local function ask(command)
   if not command.player_index then return end
   local agent_name, text = (command.parameter or ""):match("^%s*(%S+)%s*(.*)$")
+  if agent_name == "gui" and (text == nil or text == "") then
+    conversation_gui.open(state(), game.get_player(command.player_index))
+    return
+  end
   conversation.submit(state(), command.player_index, agent_name or "", text)
-end)
+end
+commands.add_command("ask", "Ask an agent: /ask <agent> <message> | /ask gui", ask)
 
 
 script.on_init(function() agent.initialize(state()) end)
@@ -334,16 +343,22 @@ script.on_configuration_changed(function()
   local s = state()
   agent.initialize(s)
   camera.configuration_changed(s)
+  conversation_gui.configuration_changed(s)
 end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_tick, function()
   local s = state()
   agent.tick(s)
   camera.tick(s)
+  conversation_gui.on_tick(s)
 end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_nth_tick(600, function()
   conversation.on_nth_tick(state())
+end)
+---@diagnostic disable-next-line: param-type-mismatch
+script.on_nth_tick(60, function()
+  conversation_gui.on_nth_tick(state())
 end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_entity_died, function(event)
@@ -364,16 +379,21 @@ local function listen(events, handler)
 end
 local ev = defines.events
 listen(ev.on_gui_click, camera.gui_click)
+listen(ev.on_gui_click, conversation_gui.gui_click)
+listen(ev.on_gui_confirmed, conversation_gui.handle_confirmed)
+listen(ev.on_gui_closed, conversation_gui.handle_closed)
 listen(ev.on_gui_selection_state_changed, camera.selection_changed)
 listen(ev.on_gui_text_changed, camera.text_changed)
 listen({ev.on_player_changed_force, ev.on_player_changed_surface, ev.on_player_controller_changed,
   ev.on_player_display_resolution_changed, ev.on_player_display_scale_changed}, camera.player_changed)
 listen({ev.on_player_joined_game, ev.on_player_left_game}, camera.player_left)
 listen(ev.on_player_removed, camera.player_removed)
+listen({ev.on_player_joined_game, ev.on_player_left_game, ev.on_player_removed}, conversation_gui.player_left)
 
 local interface = {
   get_agent = function() return state().agent end,
   dispatch = dispatch,
+  ask = ask,
   invoke = function(operation, params)
     ---@diagnostic disable-next-line: unnecessary-assert
     assert(operations[operation], "Unknown operation")

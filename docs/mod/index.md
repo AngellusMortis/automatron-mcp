@@ -22,6 +22,8 @@ console command and the operations it runs. Nothing in `docs/` documents Lua int
   blueprints, finds free sites and places plans as ghosts.
 - Gives players a camera panel that follows the engineer and saves screenshots. A shot
   requested by the server needs the explicit consent of a player.
+- Gives players a conversation panel: ask an agent a question in-game and see its
+  answers, with only the agents that player may use shown.
 - Stores everything in the save.
 
 [Mod API](api.md) documents the commands, the camera panel and the operations.
@@ -30,10 +32,10 @@ console command and the operations it runs. Nothing in `docs/` documents Lua int
 ## Engineer Lifecycle
 
 - The engineer is created when a save starts with the mod and when the mod is added to
-    an existing save.
+  an existing save.
 - The engineer appears at the first free spot within 32 tiles of the spawn position of
-    the `player` force, on `nauvis` or on the first surface when `nauvis` does not
-    exist.
+  the `player` force, on `nauvis` or on the first surface when `nauvis` does not
+  exist.
 - When the engineer dies, the mod fails the running action with the detail
   `Character died`, clears the reference and schedules a respawn 300 ticks later.
 - When no engineer can be created, the mod tries again every 60 ticks.

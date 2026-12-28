@@ -26,6 +26,7 @@ nav = [
         { "Entity Statuses" = "mod/statuses.md" },
         { "Changelog" = "mod/changelog.md" },
     ] },
+    { "Manual Testing" = "manual-testing.md" },
     { "Test Harness" = [
         { "Test Harness" = "test/index.md" },
         { "Changelog" = "test/changelog.md" },

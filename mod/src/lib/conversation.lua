@@ -16,7 +16,9 @@ local OFFLINE_AFTER = 600 -- 10 s without an executor poll
 ---@field last_sent table<integer, integer>
 ---@field last_seen table<string, integer>
 ---@field llm_ok table<string, boolean>
----@field agent_players table<string, string[]>? -- agent -> usernames allowed to use it (MCP registry, pushed by conversation_poll)
+---@field agent_players table<string, string[]>? -- agent -> allowed usernames (pushed by conversation_poll)
+---@field scroll_at integer?
+---@field shown string?
 
 ---@class ConversationMessageRecord
 ---@field id integer
@@ -40,6 +42,14 @@ end
 
 local function is_pending(message)
   return message.state == "received" or message.state == "thinking"
+end
+
+---@param conv ConversationStore
+---@param agent string
+---@return boolean
+M.is_offline = function(conv, agent)
+  return not conv.last_seen[agent] or game.tick - conv.last_seen[agent] > OFFLINE_AFTER
+    or conv.llm_ok[agent] == false
 end
 
 local function is_offline(conv, agent)
@@ -68,7 +78,7 @@ end
 M.submit = function(s, player_index, agent, text)
   local player = game.get_player(player_index)
   if not (player and player.valid) then return false end
-  text = (text or ""):match("^%s*(.-)%s*$")
+  text = (text or ""):match("^%s*(.-)%s*$") or ""
   local conv = store(s)
   expire(conv)
   local waiting = 0
@@ -86,17 +96,19 @@ M.submit = function(s, player_index, agent, text)
     refusal = "Queue full: wait for earlier answers."
   end
   if refusal then
-    player.print("[Automatron] " .. refusal)
+    player.print("[" .. agent .. "] " .. refusal)
     return false
   end
   conv.last_sent[player_index] = game.tick
-  conv.messages[#conv.messages + 1] = {
+  ---@type ConversationMessageRecord
+  local message = {
     id = conv.next_id, player_index = player_index, player = player.name,
     agent = agent, tick = game.tick, text = text, state = "received",
   }
+  conv.messages[#conv.messages + 1] = message
   conv.next_id = conv.next_id + 1
   while #conv.messages > MAX_HISTORY do table.remove(conv.messages, 1) end
-  player.print("[Automatron] " .. (is_offline(conv, agent)
+  player.print("[" .. agent .. "] " .. (is_offline(conv, agent)
     and "Executor offline: message kept in the queue for 10 min."
     or "Message received."))
   return true
@@ -117,16 +129,20 @@ end
 ---@param s AutomatronState
 ---@return ConversationSnapshot
 local function snapshot(s)
-  local out = {tick = game.tick, connected_players = #game.connected_players}
+  ---@type ConversationSnapshot
+  local out = {tick = game.tick, connected_players = #game.connected_players,
+    ghosts_near_players = {count = 0, sample = {}}}
   local agent_entity = s.agent
   if agent_entity and agent_entity.valid then
     local inventory = agent_entity.get_main_inventory()
-    out.engineer = {
+    ---@type ConversationEngineer
+    local engineer = {
       position = agent_entity.position, surface = agent_entity.surface.name,
-      health = agent_entity.health,
+      health = agent_entity.health or 0,
       inventory = inventory and inventory.get_contents() or nil,
       action = s.action and {type = s.action.type, status = s.action.status} or nil,
     }
+    out.engineer = engineer
   end
   local ok, scan = pcall(attention.scan, s, {limit = 10})
   if ok then out.base = scan end
@@ -143,7 +159,8 @@ local function snapshot(s)
           ghosts[#ghosts + 1] = {
             name = ghost.type == "entity-ghost" and ghost.ghost_name
               or ghost.ghost_prototype and ghost.ghost_prototype.name or ghost.name,
-            position = {x = math.floor(ghost.position.x), y = math.floor(ghost.position.y)},
+            position = {x = math.floor(tonumber(ghost.position.x) or 0),
+              y = math.floor(tonumber(ghost.position.y) or 0)},
             surface = player.surface.name,
           }
         end
@@ -270,7 +287,7 @@ M.reply = function(s, p)
   message.state, message.reply = "answered", p.text
   local player = game.get_player(message.player_index)
   if player and player.connected then
-    player.print("[Automatron] " .. message.player .. ": " .. p.text)
+    player.print("[" .. message.agent .. "] " .. message.player .. ": " .. p.text)
   end
   return {ok = true}
 end
@@ -309,5 +326,9 @@ end
 M.on_nth_tick = function(s)
   if s.conversation then expire(s.conversation) end
 end
+
+---@param s AutomatronState
+---@return ConversationStore
+M.store = function(s) return store(s) end
 
 return M

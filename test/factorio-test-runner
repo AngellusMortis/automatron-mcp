@@ -97,19 +97,29 @@ function run_server() {
             > /factorio/config/map-gen-settings.json.tmp
         mv /factorio/config/map-gen-settings.json.tmp /factorio/config/map-gen-settings.json
     fi
+    # every server gets a name: the entrypoint falls back to _autosave1
+    # and the example server-settings.json keeps its placeholder name
+    # otherwise
+    export SAVE_NAME="${SAVE_NAME:-factorio-test}"
+    export SERVER_NAME="${SERVER_NAME:-${SAVE_NAME}}"
+    mkdir -p /factorio/config
+    if [[ ! -f /factorio/config/server-settings.json ]]; then
+        cp /opt/factorio/data/server-settings.example.json \
+            /factorio/config/server-settings.json
+    fi
+    jq --arg name "${SERVER_NAME}" '.name = $name' \
+        /factorio/config/server-settings.json \
+        > /factorio/config/server-settings.json.tmp
+    mv /factorio/config/server-settings.json.tmp /factorio/config/server-settings.json
     # a fresh save keeps test runs deterministic; the named save persists
     # between human runs
     if [[ "${FRESH_SAVE:-false}" == "true" ]]; then
         export GENERATE_NEW_SAVE=true
-        export SAVE_NAME="${SAVE_NAME:-e2e}"
         rm -f "/factorio/saves/${SAVE_NAME}.zip"
-    elif [[ -n "${SAVE_NAME:-}" ]]; then
-        export SAVE_NAME
+    elif [[ ! -f "/factorio/saves/${SAVE_NAME}.zip" ]]; then
         # the entrypoint only auto-generates when no saves exist at all,
-        # so a leftover e2e.zip would block the human save forever
-        if [[ ! -f "/factorio/saves/${SAVE_NAME}.zip" ]]; then
-            export GENERATE_NEW_SAVE=true
-        fi
+        # so a leftover save would block the named save forever
+        export GENERATE_NEW_SAVE=true
     fi
     exec /docker-entrypoint.sh
 }

@@ -93,7 +93,7 @@ function run_rumdl() {
 }
 
 function run_shell() {
-    shellcheck .bin/lint .bin/build .bin/build-mod .bin/fmtk .bin/lua-bundle .bin/emmylua-check .bin/test .github/scripts/compute-version
+    shellcheck .bin/lint .bin/build .bin/build-mod .bin/fmtk .bin/lua-bundle .bin/emmylua-check .bin/test test/factorio-test-runner .github/scripts/compute-version
 }
 
 function run_yaml() {

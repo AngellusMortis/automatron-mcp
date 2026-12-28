@@ -98,6 +98,33 @@ The operation returns `status` and `tick`:
 `camera_shot` accepts only the parameters `preset`, `resolution` and `show_entity_info`.
 Any other key makes the request `invalid`.
 
+## Conversation Panel
+
+Any player opens the panel with this command, and closes it the same way:
+
+```text
+/ask gui
+```
+
+The panel is titled _Conversation_ and shows, for that player only:
+
+- The state of the executor for each agent the player may use: _Executor
+  online_ or _Executor offline for ...: messages stay queued for 10 min._
+  The executor polls the queue constantly; the panel is never a message
+  source itself.
+- The player's own messages and the answers, each message labelled with its
+  state: _received_, _thinking_, _answered_, _offline_ or _expired without
+  answer_. Messages addressed to agents the player may not use are hidden.
+- An agent picker, an input field, a _Send_ button and a _Copy log_ button
+  that opens a selectable copy of the conversation for Ctrl+C. Pressing
+  Enter in the input field sends too.
+
+A message only enters the queue from this panel or from `/ask <agent>
+<message>` typed by the player. The panel is not a window into other
+players' conversations.
+
+Adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied.
+
 ## Operations
 
 An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns

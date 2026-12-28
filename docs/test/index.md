@@ -60,7 +60,9 @@ docker run -d --name factorio-test-server \
 
 This generates a save and serves it with RCON on 27015 (password
 `test-password`, in `/factorio/config/rconpw`) and the game port on
-34197/udp. Stop it with `docker rm -f factorio-test-server`.
+34197/udp. The save defaults to `factorio-test` and the server name
+defaults to the save name; set `SAVE_NAME` and `SERVER_NAME` to change
+them. Stop it with `docker rm -f factorio-test-server`.
 
 ## Docker Compose
 
@@ -68,28 +70,30 @@ The same thing, as a compose file:
 
 ```yaml
 services:
-  test:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: factorio-test:local
-    volumes:
-      - ./my-mod:/mods/my-mod
-      - ./dependency.zip:/mods/dependency.zip
+    test:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: factorio-test:local
+        volumes:
+            - ./my-mod:/mods/my-mod
+            - ./dependency.zip:/mods/dependency.zip
 
-  server:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: factorio-test:local
-    volumes:
-      - ./my-mod:/mods/my-mod
-    command: ["server"]
-    environment:
-      RCON: "true"
-    ports:
-      - "27015:27015"
-      - "34197:34197/udp"
+    server:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: factorio-test:local
+        volumes:
+            - ./my-mod:/mods/my-mod
+        command: ["server"]
+        environment:
+            RCON: "true"
+            SAVE_NAME: "factorio-test"
+            SERVER_NAME: "factorio-test"
+        ports:
+            - "27015:27015"
+            - "34197:34197/udp"
 ```
 
 Then:

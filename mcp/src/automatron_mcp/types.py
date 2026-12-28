@@ -1017,12 +1017,10 @@ class ConversationClaimResult(LuaEmptyTableAsList):
 
 
 class ConversationOkResult(LuaEmptyTableAsList):
-    """Response to ``conversation_release``, ``conversation_reply`` and
-    ``conversation_deliver_blueprint``."""
+    """Response to the conversation operations."""
 
     ok: bool = False
     already: bool | None = None
-
 
 
 class EntityInventoryResult(LuaEmptyTableAsList):

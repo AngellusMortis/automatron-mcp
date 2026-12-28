@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import runpy
-from pathlib import Path
 from typing import Any
+lazy from pathlib import Path
 
 import pytest
 
@@ -173,29 +173,9 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     assert server_ran == [("http", cli.DEFAULT_MCP_HOST, cli.DEFAULT_MCP_PORT, True)]
 
 
-def test_main_module_delegates_to_cli_main(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_main_module_delegates_to_cli_app(monkeypatch: pytest.MonkeyPatch) -> None:
     called: list[bool] = []
-    # __main__ re-imports main from cli, so patch the source it binds from.
-    monkeypatch.setattr(cli, "main", lambda: called.append(True))
+    # __main__ re-imports app from cli, so patch the source it binds from.
+    monkeypatch.setattr(cli, "app", lambda: called.append(True))
     runpy.run_module("automatron_mcp.__main__", run_name="__main__")
-    assert called == [True]
-
-
-def test_cli_module_guard_runs_main() -> None:
-    # __package__ makes the relative imports resolve under exec; patching
-    # main between the definition and the guard proves the guard calls it.
-    source = Path(cli.__file__).read_text()
-    head, guard = source.rsplit('if __name__ == "__main__":', 1)
-    namespace: dict[str, Any] = {  # exec globals bag
-        "__name__": "__main__",
-        "__package__": "automatron_mcp",
-        "__file__": str(cli.__file__),
-    }
-    exec(compile(head, str(cli.__file__), "exec"), namespace)  # noqa: S102
-    called: list[bool] = []
-    namespace["main"] = lambda: called.append(True)
-    exec(  # noqa: S102
-        compile('if __name__ == "__main__":' + guard, str(cli.__file__), "exec"),
-        namespace,
-    )
     assert called == [True]

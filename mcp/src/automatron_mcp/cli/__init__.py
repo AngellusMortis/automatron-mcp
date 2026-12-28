@@ -9,11 +9,19 @@ import os
 from pathlib import Path
 
 import anyio
+from cyclopts import App
 
-from . import tools  # noqa: F401  # importing registers every tool module
-from .agents import agents_from_env
-from .bridge import Bridge
-from .server import configure, server
+from automatron_mcp import tools  # noqa: F401  # importing registers every tool module
+from automatron_mcp.agents import agents_from_env
+from automatron_mcp.bridge import Bridge
+from automatron_mcp.cli.executor import main as executor_main
+from automatron_mcp.cli.probe import main as probe_main
+from automatron_mcp.server import configure, server
+
+# PEP 690 lazy import: deferred until main() touches agent.conversation, so
+# the agent package (and its tool registrations) load only when the CLI runs.
+# `tools/__init__.py` does not import the agent package.
+lazy from automatron_mcp.tools import agent
 
 ERROR_BOTH_PASSWORDS = (
     "Set only one of FACTORIO_RCON_PASSWORD and FACTORIO_RCON_PASSWORD_FILE"
@@ -138,6 +146,12 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
             await task
 
 
+app = App(name="automatron")
+app.command(executor_main, name="executor")
+app.command(probe_main, name="probe")
+
+
+@app.command(name="mcp")
 def main() -> None:
     """Run the MCP server from environment configuration."""
     logging.basicConfig(level=logging.INFO)
@@ -153,9 +167,7 @@ def main() -> None:
     bridge = bridge_from_env()
     logging.getLogger(__name__).info("bridge %s:%s", bridge.host, bridge.port)
     configure(bridge)
-    from .tools.agent import conversation as _conversation
-
-    _conversation._REGISTRY.update(agents_from_env())
+    agent.conversation._REGISTRY.update(agents_from_env())  # noqa: SLF001
     anyio.run(
         _run,
         bridge,
@@ -163,7 +175,3 @@ def main() -> None:
         port,
         transport,
     )
-
-
-if __name__ == "__main__":  # pragma: no cover
-    main()  # pragma: no cover

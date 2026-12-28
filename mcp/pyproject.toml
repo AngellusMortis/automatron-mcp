@@ -18,7 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.15",
 ]
-dependencies = ["fastmcp>=4.2.11", "pydantic>=2.14.2"]
+dependencies = ["cyclopts", "fastmcp>=4.2.11", "pydantic>=2.14.2"]
 dynamic = ["version"]
 
 [[project.authors]]
@@ -30,7 +30,7 @@ email = "github@mort.is"
 Homepage = "https://github.com/AngellusMortis/automatron-mcp"
 
 [project.scripts]
-automatron-mcp = "automatron_mcp.__main__:main"
+automatron = "automatron_mcp.__main__:app"
 
 [tool.hatch.version]
 source = "vcs"
@@ -52,7 +52,6 @@ dev = [
     "pytest-rich>=0.3",
     "pytest-cov>=6",
     # deps of the `uv run --script` files in .bin/ (linted as Python)
-    "cyclopts",
     "rich",
     "Pillow",
 ]
@@ -154,6 +153,8 @@ style = "aligned"
 [tool.ruff.lint.per-file-ignores]
 # Command line entry points print their output.
 "**/__main__.py" = ["T201"]
+# CLI entry points print their output.
+"**/cli/**/*.py" = ["T201"]
 # docs/macros.py is loaded by module path (zensical.extensions.macros),
 # not as a package, so it is an implicit namespace package by design.
 "**/docs/macros.py" = ["INP001"]

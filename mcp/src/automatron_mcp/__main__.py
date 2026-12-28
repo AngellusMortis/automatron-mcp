@@ -1,8 +1,8 @@
-"""CLI entry point: delegate to :func:`automatron_mcp.cli.main`."""
+"""CLI entry point: delegate to :func:`automatron_mcp.cli.app` (`automatron`)."""
 
 from __future__ import annotations
 
-from .cli import main
+from .cli import app
 
 if __name__ == "__main__":
-    main()
+    app()

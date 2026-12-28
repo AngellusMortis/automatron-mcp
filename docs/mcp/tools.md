@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server declares 48 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 53 tools. Every tool except `execute_lua` forwards to one
 operation of the mod. The mod answers with an envelope:
 
 ```json
@@ -108,7 +108,7 @@ engineer is dead.
 | [`performance_metrics`](#performance_metrics) | `performance_metrics` | Read UPS, game speed and tick pause state                 | read   |
 | [`memory_metrics`](#memory_metrics)           | `memory_metrics`      | Read surface chunks, research queues and host RSS         | read   |
 | [`entity_metrics`](#entity_metrics)           | `entity_metrics`      | Read a per-surface entity census                          | read   |
-| [`health`](#health)                           | `health`              | Runs the mod.s built-in checks                             | read   |
+| [`health`](#health)                           | `health`              | Runs the mod.s built-in checks                            | read   |
 | [`execute_command`](#execute_command)         | `execute_command`     | Run a console command                                     | admin  |
 | [`set_game_speed`](#set_game_speed)           | `set_game_speed`      | Set the game speed, clamped to 0.01 to 1000               | admin  |
 | [`set_tick_paused`](#set_tick_paused)         | `set_tick_paused`     | Pause or resume the game tick                             | admin  |

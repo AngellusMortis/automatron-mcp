@@ -6,3 +6,4 @@ services:
       MAP_SEED: "12345"
       FRESH_SAVE: "true"
       SAVE_NAME: "e2e"
+      SERVER_NAME: "e2e"

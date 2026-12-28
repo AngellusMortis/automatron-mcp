@@ -16,6 +16,9 @@ end
 local function dispatch(command)
   return remote.call("automatron-mcp", "dispatch", command)
 end
+local function ask(command)
+  return remote.call("automatron-mcp", "ask", command)
+end
 
 local function agent()
   return assert(get_agent(), "agent not spawned")
@@ -48,4 +51,4 @@ local function until_true(predicate, ticks, check)
   end)
 end
 
-return {invoke = invoke, get_agent = get_agent, dispatch = dispatch, agent = agent, until_true = until_true}
+return {invoke = invoke, get_agent = get_agent, dispatch = dispatch, ask = ask, agent = agent, until_true = until_true}

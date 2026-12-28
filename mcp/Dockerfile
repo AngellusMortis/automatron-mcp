@@ -46,7 +46,7 @@ WORKDIR /workspaces/automatron-mcp
 USER 845:845
 ENV PYTHONPATH=/workspaces/automatron-mcp/mcp/src
 # The venv Python, not the system one: the dependencies live in /opt/venv
-CMD ["/opt/venv/bin/python", "-m", "automatron_mcp"]
+CMD ["/opt/venv/bin/python", "-m", "automatron_mcp", "mcp"]
 
 # Prod layer: the locked, non-editable package baked into /opt/venv.
 FROM base AS prod
@@ -61,4 +61,4 @@ RUN --mount=type=cache,id=uv,target=/root/.cache/uv \
 
 USER 845:845
 EXPOSE 8000
-CMD ["/opt/venv/bin/automatron-mcp"]
+CMD ["/opt/venv/bin/automatron", "mcp"]

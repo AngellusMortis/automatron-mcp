@@ -28,9 +28,17 @@ test *ARGS:
 coverage:
     .bin/test all --coverage
 
-# run the MCP server
+# run the MCP server (automatron mcp)
 mcp *ARGS:
-    uv run --project mcp --no-sync automatron-mcp {{ ARGS }}
+    uv run --project mcp --no-sync automatron mcp {{ ARGS }}
+
+# run the manual conversation executor (poll/claim/reply as an agent)
+executor *ARGS:
+    uv run --project mcp --no-sync automatron executor {{ ARGS }}
+
+# probe the running MCP server (initialize, tools/list, health, ping)
+probe *ARGS:
+    uv run --project mcp --no-sync automatron probe {{ ARGS }}
 
 # run a Factorio server with the mod active
 server *ARGS:

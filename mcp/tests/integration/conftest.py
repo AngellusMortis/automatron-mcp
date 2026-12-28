@@ -3,7 +3,7 @@ server over RCON.
 
 The server is started by `just test e2e` (`.bin/test`), which runs
 `docker compose --profile server up -d` first. The tests spawn
-`automatron-mcp` and talk MCP JSON-RPC to it, so the whole chain —
+`automatron mcp` and talk MCP JSON-RPC to it, so the whole chain —
 client → MCP server → Bridge → RCON → mod — is exercised, not just
 `Bridge` in isolation.
 
@@ -70,7 +70,8 @@ async def _run_session(
 ) -> None:
     """Own the whole session in one task: spawn, connect, serve, exit."""
     server = await asyncio.create_subprocess_exec(
-        "mcp/.venv/bin/automatron-mcp",
+        "mcp/.venv/bin/automatron",
+        "mcp",
         env=env,
     )
     try:
@@ -143,7 +144,7 @@ RESET = (
 def mcp() -> Iterator[Session]:
     """One MCP session for the whole run, on one task and one loop.
 
-    The server runs as a subprocess (`automatron-mcp`) and the client
+    The server runs as a subprocess (`automatron mcp`) and the client
     connects over Streamable HTTP, so the whole chain — client → MCP
     server → Bridge → RCON → mod — is exercised, not just `Bridge` in
     isolation.

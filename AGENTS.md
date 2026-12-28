@@ -81,17 +81,23 @@ version of these commands.
   error, the environment is `mcp/.venv`. Run `just install` before `just lint ty`.
 - Python 3.15 idioms only: `except OSError, RuntimeError:` (comma form),
   `str | None`, no `typing.Optional`.
+- No nested relative imports: `lazy from ..tools.agent import conversation`
+  is not allowed. Import the top-level package first (`from ..tools import agent`)
+  and reference `agent.conversation`, or use an absolute import.
 - Do not publish the package to PyPI: the `Private :: Do Not Upload`
   classifier is intentional.
 - `mcp/.python-version` pins 3.15; CI uses the same.
 
 ## MCP server conventions
 
-- `mcp/src/automatron_mcp/__main__.py` is the CLI entry point only (`main()`: env →
-  `Bridge`, `configure(bridge)` then `server.run()` with a heartbeat task on the
-  event loop). The console
-  script is `automatron-mcp = "automatron_mcp.__main__:main"` and
-  `python -m automatron_mcp` works.
+- `mcp/src/automatron_mcp/__main__.py` is the CLI entry point only: it delegates to the
+  Cyclopts app in the `cli/` package (`cli/__init__.py`, with the `executor` and `probe`
+  subcommands in `cli/executor.py` and `cli/probe.py`). The root command `automatron`
+  shows help; `automatron mcp` runs the server (env → `Bridge`, `configure(bridge)` then
+  `server.run()` with a heartbeat task on the event loop), `automatron executor` is the
+  manual conversation executor and `automatron probe` probes the server. The console
+  script is `automatron = "automatron_mcp.__main__:app"` and `python -m automatron_mcp`
+  works.
 - `server.py` owns the module-level `MCPServer` (`server`) and `configure(bridge)`;
   tools live in the `tools/` package, grouped by what each tool needs: `read`
   (read game information without the AI engineer and without mutating save
@@ -194,6 +200,18 @@ operations, `docs/mod/index.md` describes what the mod does, and
 `docs/mcp/tools.md` describes each tool. Every new feature updates these
 three in the same commit; if a feature has no docs-visible consequence,
 say so in the commit body.
+
+## Manual testing (`docs/manual-testing.md`)
+
+`docs/manual-testing.md` lists the test coverage gaps that need a human
+at a Factorio client (GUI panels, console commands, the executor loop)
+and a test plan for each feature. Keep it in the same commit as any
+change that touches one of those features: add the gap and a test plan
+when a feature lands, and update them when its behaviour changes.
+
+After any change that touches a feature listed there, alert the user
+in the final message and name the feature(s) they need to manually
+test. Do not assume the automated suites covered it.
 
 ## Test harness conventions
 

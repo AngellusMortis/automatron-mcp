@@ -1,4 +1,5 @@
-"""Conversation tools: poll, claim, release, reply and deliver blueprints.
+"""
+Conversation tools: poll, claim, release, reply and deliver blueprints.
 
 Agent scope: a chat agent answers in-game messages. The MCP routes by
 agent name — ``conversation_poll`` only returns that agent's pending
@@ -30,6 +31,7 @@ CONVERSATION_TOOLS = (
 @server.tool()
 async def conversation_poll(
     agent: str,
+    *,
     llm_ok: bool = True,
 ) -> ConversationPollResult:
     """

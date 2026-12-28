@@ -1,16 +1,21 @@
 local helpers = require("test.helpers")
-local invoke = helpers.invoke
+local invoke, ask_command, until_true = helpers.invoke, helpers.ask, helpers.until_true
+local conversation = require("lib.conversation")
+local gui = require("lib.conversation_gui")
 
 -- One player asks two agents; the queue must keep them apart.
 local function ask(agent_name, text)
-  local conversation = require("lib.conversation")
   return conversation.submit(storage.automatron_mcp, 1, agent_name, text)
 end
 
 describe("conversation (KillM 0.1.34)", function()
   test("poll returns only the asked agent's pending messages", function()
     assert.is_true(ask("zed", "what is the phase?"))
-    assert.is_true(ask("zed", "what is the phase?"))
+    -- Second ask would hit the 120-tick interval; wait it out, then ask again.
+    local first_tick = game.tick
+    until_true(function() return game.tick - first_tick >= 130 end, 140, function()
+      assert.is_true(ask("zed", "and the next phase?"))
+    end)
     local polled = invoke("conversation_poll", {agent = "zed"})
     assert.is_true(#polled.messages >= 1)
     for _, message in ipairs(polled.messages) do
@@ -19,6 +24,23 @@ describe("conversation (KillM 0.1.34)", function()
     end
     local other = invoke("conversation_poll", {agent = "other"})
     assert.are.equal(#other.messages, 0)
+  end)
+
+  test("conversation panel lists only the player's agents", function()
+    local player = game.get_player(1)
+    -- The registry the MCP pushes lists zed for this player and other for nobody.
+    invoke("conversation_poll", {agent = "zed", registry = {
+      zed = {player.name}, other = {"someone-else"}}})
+    ask_command({player_index = 1, parameter = "gui"})
+    local frame = player.gui.screen.automatron_conversation_frame
+    assert.is_true(frame ~= nil and frame.valid)
+    local picker = frame.automatron_conversation_row.automatron_conversation_agent
+    assert.are.equal(#picker.items, 1)
+    assert.are.equal(picker.items[1], "zed")
+    local history = frame.automatron_conversation_history
+    assert.is_true(history ~= nil and history.valid)
+    gui.close(storage.automatron_mcp, 1)
+    assert.is_nil(player.gui.screen.automatron_conversation_frame)
   end)
 
   test("claim, reply and release move a message through its states", function()

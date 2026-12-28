@@ -14,7 +14,7 @@ holds all game logic and all state.
 
 ## What It Does
 
-- Declares 48 tools. Each one forwards to a single mod operation and returns the mod's
+- Declares 53 tools. Each one forwards to a single mod operation and returns the mod's
   `result` validated into a Pydantic model from `types.py`, delivered as structured
   output. [MCP Tools](tools.md) documents every tool.
 - Talks to Factorio over RCON, one command at a time, reusing a single authenticated
@@ -51,15 +51,16 @@ Start the server, then point an MCP client at `http://<host>:8000/mcp`. Either c
 works from any directory:
 
 ```sh
-uv run --project /absolute/path/to/automatron-mcp/mcp automatron-mcp
+uv run --project /absolute/path/to/automatron-mcp/mcp automatron mcp
 ```
 
 ```sh
-/absolute/path/to/automatron-mcp/mcp/.venv/bin/python -m automatron_mcp
+/absolute/path/to/automatron-mcp/mcp/.venv/bin/python -m automatron_mcp mcp
 ```
 
 The second form needs the environment that `uv sync --frozen` creates in `mcp/.venv`.
-The console script and the `-m` form both run `automatron_mcp.__main__:main`; the HTTP
+The console script and the `-m` form both run `automatron_mcp.__main__:app`; `mcp` is
+one subcommand, alongside `executor` and `probe`; the HTTP
 server is stateless (`stateless_http=True`), so requests can hit any instance. The tool
 definitions live in `server.py` and the bridge in `bridge.py`. The full setup, with
 Factorio and the mod, is in [Home](../index.md).
@@ -115,18 +116,20 @@ further message.
 
 ### Layout
 
-| Path                                 | Contents                                                                                                                                           |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp/pyproject.toml`                 | Package metadata, the `fastmcp` and `pydantic` dependencies, the `automatron-mcp` console script, the `dev` dependency group and the ruff settings |
-| `mcp/uv.lock`                        | Locked dependency versions                                                                                                                         |
-| `mcp/README.md`                      | Stub pointing at this guide                                                                                                                        |
-| `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                                             |
-| `mcp/src/automatron_mcp/__main__.py` | CLI entry point: bridge from the environment, heartbeat, run the server                                                                            |
-| `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                                                 |
-| `mcp/src/automatron_mcp/cli.py`      | Environment parsing, heartbeat task and `main`                                                                                                     |
-| `mcp/src/automatron_mcp/server.py`   | The module-level `FastMCP` server, bridge binding and the `invoke` / `invoke_lua` helpers                                                          |
-| `mcp/src/automatron_mcp/types.py`    | Pydantic models for every tool's `result`, plus the `Envelope` wrapper used to validate them                                                       |
-| `mcp/src/automatron_mcp/tools/`      | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`)                                                                       |
+| Path                                     | Contents                                                                                                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp/pyproject.toml`                     | Package metadata, the `cyclopts`, `fastmcp` and `pydantic` dependencies, the `automatron` console script, the `dev` dependency group and the ruff settings |
+| `mcp/uv.lock`                            | Locked dependency versions                                                                                                                                 |
+| `mcp/README.md`                          | Stub pointing at this guide                                                                                                                                |
+| `mcp/src/automatron_mcp/__init__.py`     | Package docstring only                                                                                                                                     |
+| `mcp/src/automatron_mcp/__main__.py`     | CLI entry point: delegate to the Cyclopts app in `cli/__init__.py`                                                                                         |
+| `mcp/src/automatron_mcp/bridge.py`       | RCON transport and the request protocol of the mod                                                                                                         |
+| `mcp/src/automatron_mcp/cli/__init__.py` | Cyclopts app: the `mcp` subcommand (environment parsing, heartbeat task, run the server)                                                                   |
+| `mcp/src/automatron_mcp/cli/executor.py` | `executor` subcommand: poll, claim and reply as one agent over one persistent session                                                                      |
+| `mcp/src/automatron_mcp/cli/probe.py`    | `probe` subcommand: `initialize`, `tools/list`, `health` and `automatron_ping` against a running server                                                    |
+| `mcp/src/automatron_mcp/server.py`       | The module-level `FastMCP` server, bridge binding and the `invoke` / `invoke_lua` helpers                                                                  |
+| `mcp/src/automatron_mcp/types.py`        | Pydantic models for every tool's `result`, plus the `Envelope` wrapper used to validate them                                                               |
+| `mcp/src/automatron_mcp/tools/`          | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`)                                                                               |
 
 ### `bridge.py`
 
@@ -159,7 +162,7 @@ into `state.py`, `actions/` (`act`, `lifecycle`) and `interaction/`
 (`placement`, `transfer`, `configuration`, `mining`). `tools/admin/` holds
 things a normal player cannot do or that disable achievements (`control`,
 `lua`).
-`tools/__init__.py` imports every group. `cli.py` imports `tools` so
+`tools/__init__.py` imports every group. `cli/__init__.py` imports `tools` so
 the groups register before `server.run()`. The unit tests import it for the same reason.
 
 Most tools are one line:

@@ -1,7 +1,8 @@
-"""Agent registry: which players may use which conversation agent.
+"""
+Agent registry: which players may use which conversation agent.
 
 ``MCP_AGENTS`` is a JSON object mapping an agent name to the player
-usernames allowed to use it, e.g. ``{"zed": ["cbailey"]}``. An agent
+usernames allowed to use it, e.g. ``{"zed": ["angellusmortis"]}``. An agent
 absent from the map, or mapped to an empty list, allows every player.
 ``MCP_AGENT`` / ``MCP_AGENT_PLAYERS`` (comma-separated) declare a
 single agent in one pair of variables. The registry is pushed to the

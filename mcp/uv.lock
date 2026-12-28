@@ -48,6 +48,7 @@ wheels = [
 name = "automatron-mcp"
 source = { editable = "." }
 dependencies = [
+    { name = "cyclopts" },
     { name = "fastmcp" },
     { name = "pydantic" },
 ]
@@ -55,7 +56,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
-    { name = "cyclopts" },
     { name = "pillow" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -70,6 +70,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cyclopts" },
     { name = "fastmcp", specifier = ">=4.2.11" },
     { name = "pydantic", specifier = ">=2.14.2" },
 ]
@@ -77,7 +78,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7" },
-    { name = "cyclopts" },
     { name = "pillow" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-asyncio", specifier = ">=1.1" },
