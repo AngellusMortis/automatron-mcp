@@ -69,25 +69,25 @@ async def _run_session(
         "mcp/.venv/bin/automatron-mcp",
         env=env,
     )
-    # retry until the server binds, but not forever: the subprocess
-    # is still starting, and a dead one must fail fast
-    deadline = asyncio.get_running_loop().time() + 5
-    while True:
-        try:
-            async with Client(f"http://127.0.0.1:{mcp_port}/mcp") as client:
-                ready.set()
-                await _serve(jobs, client)
-        except Exception:  # retry until the server binds
-            if asyncio.get_running_loop().time() > deadline:
-                server.terminate()
-                await server.wait()
-                raise
-            await asyncio.sleep(0.25)
-        else:
-            break
-    if server.returncode is None:
-        server.terminate()
-    await server.wait()
+    try:
+        # retry until the server binds, but not forever: the subprocess
+        # is still starting, and a dead one must fail fast
+        deadline = asyncio.get_running_loop().time() + 5
+        while True:
+            try:
+                async with Client(f"http://127.0.0.1:{mcp_port}/mcp") as client:
+                    ready.set()
+                    await _serve(jobs, client)
+            except Exception:  # retry until the server binds
+                if asyncio.get_running_loop().time() > deadline:
+                    raise
+                await asyncio.sleep(0.25)
+            else:
+                break
+    finally:
+        if server.returncode is None:
+            server.terminate()
+        await server.wait()
 
 
 class Session:
