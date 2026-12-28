@@ -11,6 +11,7 @@ from pathlib import Path
 import anyio
 
 from . import tools  # noqa: F401  # importing registers every tool module
+from .agents import agents_from_env
 from .bridge import Bridge
 from .server import configure, server
 
@@ -152,6 +153,9 @@ def main() -> None:
     bridge = bridge_from_env()
     logging.getLogger(__name__).info("bridge %s:%s", bridge.host, bridge.port)
     configure(bridge)
+    from .tools.agent import conversation as _conversation
+
+    _conversation._REGISTRY.update(agents_from_env())
     anyio.run(
         _run,
         bridge,

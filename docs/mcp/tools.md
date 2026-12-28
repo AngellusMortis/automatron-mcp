@@ -108,7 +108,7 @@ engineer is dead.
 | [`performance_metrics`](#performance_metrics) | `performance_metrics` | Read UPS, game speed and tick pause state                 | read   |
 | [`memory_metrics`](#memory_metrics)           | `memory_metrics`      | Read surface chunks, research queues and host RSS         | read   |
 | [`entity_metrics`](#entity_metrics)           | `entity_metrics`      | Read a per-surface entity census                          | read   |
-| [`health`](#health)                           | `health`              | Run the mod's self-test suite                             | read   |
+| [`health`](#health)                           | `health`              | Runs the mod.s built-in checks                             | read   |
 | [`execute_command`](#execute_command)         | `execute_command`     | Run a console command                                     | admin  |
 | [`set_game_speed`](#set_game_speed)           | `set_game_speed`      | Set the game speed, clamped to 0.01 to 1000               | admin  |
 | [`set_tick_paused`](#set_tick_paused)         | `set_tick_paused`     | Pause or resume the game tick                             | admin  |
@@ -1089,7 +1089,7 @@ Returns `surfaces`, each with `name`, `total`, `top_types` and `top_forces`
 
 **scope**: **read**
 
-Runs the mod's self-test suite: JSON round-trip, operation registry, and the
+Runs the mod.s built-in checks: JSON round-trip, operation registry, and the
 metrics and control operations. Read-only: it only calls operations and reports.
 A player can run the same suite in chat with `/mcp health` (short verdict) or
 `/mcp health json` (full report).

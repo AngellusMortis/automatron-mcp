@@ -938,6 +938,93 @@ class SaveGameResult(LuaEmptyTableAsList):
     ok: bool = False
 
 
+class ConversationPollMessage(LuaEmptyTableAsList):
+    """One pending message in a ``conversation_poll`` result."""
+
+    id: int = 0
+    player: str = ""
+    agent: str = ""
+    state: str = ""
+    tick: int = 0
+
+
+class ConversationPollResult(LuaEmptyTableAsList):
+    """Response to the ``conversation_poll`` operation."""
+
+    messages: list[ConversationPollMessage] = Field(default_factory=list)
+
+
+class ConversationHistoryEntry(LuaEmptyTableAsList):
+    """One answered Q&A pair in a ``conversation_claim`` result."""
+
+    player: str = ""
+    agent: str = ""
+    question: str = ""
+    reply: str = ""
+
+
+class ConversationAction(LuaEmptyTableAsList):
+    """The engineer's current action in a ``conversation_claim`` snapshot."""
+
+    type: str = ""
+    status: str = ""
+
+
+class ConversationEngineer(LuaEmptyTableAsList):
+    """The engineer in a ``conversation_claim`` snapshot."""
+
+    position: Position = Position(x=0.0, y=0.0)
+    surface: str = ""
+    health: float = 0.0
+    inventory: list[InventoryStack] = Field(default_factory=list)
+    action: ConversationAction | None = None
+
+
+class ConversationGhost(LuaEmptyTableAsList):
+    """One ghost near a connected player in a ``conversation_claim`` snapshot."""
+
+    name: str = ""
+    position: Position = Position(x=0.0, y=0.0)
+    surface: str = ""
+
+
+class ConversationGhostSample(LuaEmptyTableAsList):
+    """Ghost counts and a sample in a ``conversation_claim`` snapshot."""
+
+    count: int = 0
+    sample: list[ConversationGhost] = Field(default_factory=list)
+
+
+class ConversationSnapshot(LuaEmptyTableAsList):
+    """The read-only game picture in a ``conversation_claim`` result."""
+
+    tick: int = 0
+    connected_players: int = 0
+    engineer: ConversationEngineer | None = None
+    base: AttentionResult | None = None
+    ghosts_near_players: ConversationGhostSample = ConversationGhostSample()
+
+
+class ConversationClaimResult(LuaEmptyTableAsList):
+    """Response to the ``conversation_claim`` operation."""
+
+    id: int = 0
+    player: str = ""
+    agent: str = ""
+    text: str = ""
+    history: list[ConversationHistoryEntry] = Field(default_factory=list)
+    context: ConversationSnapshot = ConversationSnapshot()
+
+
+class ConversationOkResult(LuaEmptyTableAsList):
+    """Response to ``conversation_release``, ``conversation_reply`` and
+    ``conversation_deliver_blueprint``."""
+
+    ok: bool = False
+    already: bool | None = None
+
+
+
 class EntityInventoryResult(LuaEmptyTableAsList):
     """Response to the ``entity_inventory`` operation."""
 

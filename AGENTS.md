@@ -175,8 +175,25 @@ tool-count bump when one changes, and a sentence under **How It Works** only
 when the mechanism itself changes. If a feature has no README-visible
 consequence, say so in the commit body rather than inventing one.
 
+The README must show how the tag line "watch your factory, or let AI run
+it" is true: **Watching** (read tools report the world; nothing mutates the
+save) and **Playing** (the AI engineer acts with real mechanics). Do not
+quote the tag line itself. Setup, configuration and install instructions
+belong in the MCP setup docs and the Factorio Mod Portal, never here.
+
 Then run: `just lint --check`, `just test mcp`, `just test mod`,
 `just test e2e --ci`, `just lint docs`.
+
+## Docs: no Lua public interface
+
+There is no Lua public interface for the mod. The only interfaces are the
+`/mcp` console command and the operations it runs. Never document Lua
+internals (`lib/`, `tools/`, `control.lua`, `storage` shape) in `docs/`.
+Document behaviour, commands and operations only: `docs/mod/api.md` lists
+operations, `docs/mod/index.md` describes what the mod does, and
+`docs/mcp/tools.md` describes each tool. Every new feature updates these
+three in the same commit; if a feature has no docs-visible consequence,
+say so in the commit body.
 
 ## Test harness conventions
 

@@ -19,6 +19,8 @@ local write_blueprints = require("tools.write.blueprints")
 local write_plans = require("tools.write.plans")
 local write_production = require("tools.write.production")
 local write_trains = require("tools.write.trains")
+local agent_conversation = require("tools.agent.conversation")
+local conversation = require("lib.conversation")
 local camera = require("lib.camera")
 
 ---@class PingResult
@@ -90,6 +92,11 @@ local camera = require("lib.camera")
 ---@field speed number?
 ---@field tick_paused boolean?
 ---@field parameter string?
+---@field id integer?
+---@field text string?
+---@field llm_ok boolean?
+---@field agent string?
+---@field registry table<string, string[]>? -- agent -> allowed player usernames, pushed by the MCP
 
 ---@class PlanComponentInput
 ---@field ref string
@@ -181,6 +188,7 @@ local camera = require("lib.camera")
 ---@field chart_tag? LuaCustomChartTag?
 ---@field nameplate? Nameplate
 ---@field perf_window? PerfWindowEntry[]
+---@field conversation? ConversationStore
 ---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}, heartbeat = 0}
@@ -210,6 +218,7 @@ if script.active_mods["factorio-test"] then
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
+    "tools/agent/conversation.lua", agent_conversation, "lib/conversation.lua", conversation,
     "lib/camera.lua", camera)
 end
 local operation_groups = {
@@ -219,7 +228,8 @@ local operation_groups = {
   read_blueprints.operations, read_plans.operations, read_production.operations,
   read_metrics.operations, read_health.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
-  write_trains.operations, admin_control.operations, write_control.operations}
+  write_trains.operations, admin_control.operations, write_control.operations,
+  agent_conversation.operations}
 for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end
 end
@@ -310,6 +320,13 @@ local command_help = "Use /mcp camera to toggle your engineer camera. " ..
   "Use /mcp color <r> <g> <b> to set the engineer color (0 to 255). " ..
   "Use /mcp health to run the self test."
 commands.add_command("mcp", command_help, dispatch)
+-- Anyone may ask an agent; the message records who asked and which agent it
+-- is destined for, so the MCP can route it to that agent's executor only.
+commands.add_command("ask", "Ask an agent: /ask <agent> <message>", function(command)
+  if not command.player_index then return end
+  local agent_name, text = (command.parameter or ""):match("^%s*(%S+)%s*(.*)$")
+  conversation.submit(state(), command.player_index, agent_name or "", text)
+end)
 
 
 script.on_init(function() agent.initialize(state()) end)
@@ -323,6 +340,10 @@ script.on_event(defines.events.on_tick, function()
   local s = state()
   agent.tick(s)
   camera.tick(s)
+end)
+---@diagnostic disable-next-line: param-type-mismatch
+script.on_nth_tick(600, function()
+  conversation.on_nth_tick(state())
 end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_entity_died, function(event)

@@ -45,7 +45,7 @@ and the mod is installed from the
 - Works with native blueprints: catalog, import, export, capture, find free
   sites and place plans as ghosts.
 - Reads server status, UPS and memory metrics, and runs an in-game health
-  self-test.
+  built-in checks.
 - Runs control operations: console commands, game speed, tick pause and saving.
 - Watches for you: the `attention` tool reports only what needs action right
   now, and a camera panel follows the engineer and saves screenshots, with

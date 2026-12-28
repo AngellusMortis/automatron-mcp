@@ -9,7 +9,7 @@ from automatron_mcp.types import HealthResult
 @server.tool()
 async def health() -> HealthResult:
     """
-    Run the mod's self-test suite: JSON round-trip, operation registry.
+    Run the mod's built-in checks: JSON round-trip, operation registry.
 
     and the metrics and control operations. Read-only: it only calls
     operations and reports.

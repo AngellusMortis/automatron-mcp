@@ -1,4 +1,4 @@
-"""Tests for the self-test tool: forward operation/params."""
+"""Tests for the health tool: forward operation/params."""
 
 from __future__ import annotations
 
