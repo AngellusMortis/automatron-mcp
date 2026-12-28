@@ -40,6 +40,10 @@ executor *ARGS:
 probe *ARGS:
     uv run --project mcp --no-sync automatron probe {{ ARGS }}
 
+# run the manual camera tester (request_camera_shot over MCP)
+camera *ARGS:
+    uv run --project mcp --no-sync automatron camera {{ ARGS }}
+
 # run a Factorio server with the mod active
 server *ARGS:
     docker compose --profile server {{ ARGS }}

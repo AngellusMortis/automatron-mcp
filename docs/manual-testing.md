@@ -24,6 +24,10 @@ What the automated suites already prove, so manual testing does not repeat it:
   message through its states (`mod/test/test_conversation.lua`).
 - `request_camera_shot` sends the right parameters
   (`mcp/tests/tools/read/test_camera.py`).
+- The camera panel opens and closes, Allow remote shots toggles and blocks
+  a second volunteer, the preset and size handlers persist, `camera_shot`
+  reports `no-viewer`, `invalid`, `queued` and `cooldown`, and leaving
+  keeps consent while removal revokes it (`mod/test/test_camera.lua`).
 - The tool count and `shoot_at` are exercised end-to-end
   (`mcp/tests/integration/test_ping.py`, `mcp/tests/integration/test_actions.py`).
 
@@ -52,6 +56,12 @@ executor, so the test plans below can run without Zed:
   _Executor offline_. The chat reply is printed as
   `[<agent>] <player>: <text>`, so use a distinct agent name per run to
   tell executors apart.
+- `just camera` (`automatron camera`) calls `request_camera_shot` every
+  `--interval` seconds (default 10) and prints each status and tick, so
+  you can click _Allow remote shots_ and watch `no-viewer` become
+  `queued`. The PNG itself is written to your client's
+  `script-output/automatron_camera/latest.png`; the script cannot fetch
+  it. Options: `--preset` (unset uses the volunteer's saved settings).
 
 ## Conversation panel (`/ask gui`)
 
@@ -190,18 +200,38 @@ executor, so the test plans below can run without Zed:
 - The `request_camera_shot` statuses: `queued`, `invalid`, `no-viewer`,
   `cooldown` (300 ticks since the last remote shot, 60 since the
   volunteer's last shot) and `not-visible`.
+- `on_gui_click` can never be raised through script, so the real event
+  path (not a direct `camera.gui_click` call) is the only way to catch a
+  duplicate `script.on_event` registration overwriting `camera.gui_click`:
+  every panel button — Close, Allow remote shots, Save local PNG, Refresh —
+  must work, and the Allow caption must flip to "Stop allowing remote
+  shots".
 - The screenshot itself: it is written to the volunteer's client and is
   not blank or fogged.
 - The panel survives the engineer dying and respawning.
+- The mod button bar camera button: present on join, toggles the panel,
+  shows its pressed state while the panel is open, and is removed on
+  leave. It sits in the top-center mod button bar, next to the
+  _Conversation_ button.
 
 ### Test plan
 
-1. Run `/mcp camera` and watch the engineer move. Expected: the panel
+1. Click the mod button bar camera button twice. Expected: the panel
+   opens then closes, and the button shows pressed only while it is
+   open.
+2. Run `/mcp camera` and click every button. Expected: Close closes the
+   panel; Allow remote shots flips its caption and sticks; Save local PNG
+   and Refresh act on the panel.
+3. Run `/mcp camera` and watch the engineer move. Expected: the panel
    follows and the inset stays on screen.
-2. Volunteer, then request a shot from an MCP client. Expected: a
-   screenshot appears on the volunteer's client.
-3. Request a second shot immediately. Expected: `cooldown`.
-4. Request with an unknown preset. Expected: `invalid`.
-5. Request with nobody volunteering. Expected: `no-viewer`.
-6. Kill the engineer, then watch the panel. Expected: the panel shows the
+4. Run `just camera` in another terminal, then volunteer in the panel.
+   Expected: the script prints `no-viewer` until you click _Allow remote
+   shots_, then `queued`, and a screenshot appears in your client's
+   `script-output/automatron_camera/latest.png`.
+5. Request a second shot immediately (or wait less than 300 ticks).
+   Expected: `cooldown`.
+6. Request with an unknown preset (`just camera --preset bogus`).
+   Expected: `invalid`.
+7. Stop volunteering, then request again. Expected: `no-viewer`.
+8. Kill the engineer, then watch the panel. Expected: the panel shows the
    engineer as dead until respawn, then follows again.

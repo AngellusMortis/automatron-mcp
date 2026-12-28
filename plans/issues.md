@@ -2,44 +2,35 @@
 
 ## Camera `no-viewer` and `storage.automatron_mcp` never persists
 
-**Status:** Open. Out of scope for the current working tree; fix in a follow-up.
+**Status:** Resolved (2026-12-28).
 
-**Observed (2026-12-28, manual test against `just server` / `just mcp`):**
+**Observed (manual test against `just server` / `just mcp`):**
 
-- `request_camera_shot` with `preset: "overview"` returns
-  `{"status": "no-viewer", "tick": …}` even after the human clicks
-  **"Allow remote shots"** in the Engineer camera panel. The panel stays
-  open and the button toggles, but `camera.shot` still sees no owner.
-- `execute_lua` probing `storage.automatron_mcp` returns `has_s: false`
+- `request_camera_shot` with `preset: "overview"` returned
+  `{"status": "no-viewer", "tick": …}` even after clicking **"Allow remote
+  shots"** in the Engineer camera panel.
+- `execute_lua` probing `storage.automatron_mcp` returned `has_s: false`
   (no `camera`, no `agent`), even immediately after a successful
-  `get_agent_status` call. The mod's `state()` creates
-  `storage.automatron_mcp` on every dispatch, and the heartbeat pings
-  `ping` every 2s, yet the table is absent on the next read.
-- **GUI buttons do not work.** The **Close** button does not close the
-  panel (the window stays open), and the **Allow remote shots** button
-  does not stick. Every handler (`gui_click`, `selection_changed`,
-  `text_changed`) gates on `panel_event` (`lib/camera.lua:68-78`), which
-  requires `s.camera` and `camera.open[player.index]`. With
-  `storage.automatron_mcp` missing, `s.camera` is nil on the next tick
-  and every click silently no-ops.
+  `get_agent_status` call.
+- **GUI buttons did not work.** The **Close** button did not close the
+  panel, and **Allow remote shots** did not stick.
 
-**Suspects:**
+**Root cause:**
 
-- The mod's `state()` (`mod/src/control.lua:194-197`) assigns
-  `storage.automatron_mcp`, but something resets or replaces `storage`
-  between dispatches — e.g. the save being reloaded, a second
-  `control.lua` loaded under a different mod name, or a `storage`
-  reset on `on_configuration_changed`. The mounted mod in the server
-  container (`/mods/automatron-mcp`, version 0.4.0) is the only copy.
-- `camera.shot` reads `s.camera` from `state()`, so if `s` is rebuilt
-  from scratch each dispatch, `owner_index` set by `gui_click` is lost.
+- `script.on_event` _replaces_ the previous handler for the same event ID,
+  it does not stack. `mod/src/control.lua` registered `on_gui_click`
+  twice — `camera.gui_click`, then `conversation_gui.gui_click` — so only
+  the chat handler survived and every camera button silently no-oped.
+  The drop-down and textfield used singly-registered events, which is
+  why they worked. `listen()` now takes a handler list and dispatches to
+  all of them.
+- The `execute_lua` probe was a red herring: `/silent-command` runs in a
+  fresh Lua state whose `storage` is a different global. The mod's
+  `storage.automatron_mcp` persisted all along (a duplicate `/mcp`
+  dispatch with the same `id` returned the same cached `tick`).
 
-**Next steps:**
+**Verification:**
 
-- Dump `storage` keys and `game.tick` from `execute_lua` immediately
-  before and after a `ping` dispatch to see when `automatron_mcp`
-  disappears.
-- Check whether `on_init` / `on_configuration_changed` or the
-  FactorioTest harness resets `storage` on tick.
-- Verify `gui_click` actually fires (watch for the button caption
-  change) and that `camera.open` is populated when the panel is open.
+- `just test mod` (72 tests, including `mod/test/test_camera.lua`).
+- Live: volunteer in the panel, then `just camera` prints `queued` and
+  the PNG lands in the client's `script-output/automatron_camera/`.

@@ -14,6 +14,7 @@ from cyclopts import App
 from automatron_mcp import tools  # noqa: F401  # importing registers every tool module
 from automatron_mcp.agents import agents_from_env
 from automatron_mcp.bridge import Bridge
+from automatron_mcp.cli.camera import main as camera_main
 from automatron_mcp.cli.executor import main as executor_main
 from automatron_mcp.cli.probe import main as probe_main
 from automatron_mcp.server import configure, server
@@ -147,6 +148,7 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
 
 
 app = App(name="automatron")
+app.command(camera_main, name="camera")
 app.command(executor_main, name="executor")
 app.command(probe_main, name="probe")
 

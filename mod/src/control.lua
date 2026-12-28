@@ -372,25 +372,25 @@ script.on_event(defines.events.on_script_path_request_finished, function(event)
 end)
 
 ---@param events defines.events|defines.events[]|string|number
----@param handler fun(state: AutomatronState, event: EventData)
-local function listen(events, handler)
+---@param handlers fun(state: AutomatronState, event: EventData)[]
+local function listen(events, handlers)
   ---@diagnostic disable-next-line: param-type-mismatch, redundant-parameter
-  script.on_event(events, function(event) handler(state(), event) end)
+  script.on_event(events, function(event)
+    for _, handler in ipairs(handlers) do handler(state(), event) end
+  end)
 end
 local ev = defines.events
-listen(ev.on_gui_click, camera.gui_click)
-listen(ev.on_gui_click, conversation_gui.gui_click)
-listen(ev.on_gui_confirmed, conversation_gui.handle_confirmed)
-listen(ev.on_gui_closed, conversation_gui.handle_closed)
-listen(ev.on_gui_selection_state_changed, camera.selection_changed)
-listen(ev.on_gui_text_changed, camera.text_changed)
+listen(ev.on_gui_click, {camera.gui_click, conversation_gui.gui_click})
+listen(ev.on_gui_confirmed, {conversation_gui.handle_confirmed})
+listen(ev.on_gui_closed, {conversation_gui.handle_closed})
+listen(ev.on_gui_selection_state_changed, {camera.selection_changed})
+listen(ev.on_gui_text_changed, {camera.text_changed})
 listen({ev.on_player_changed_force, ev.on_player_changed_surface, ev.on_player_controller_changed,
-  ev.on_player_display_resolution_changed, ev.on_player_display_scale_changed}, camera.player_changed)
-listen({ev.on_player_joined_game, ev.on_player_left_game}, camera.player_left)
-listen(ev.on_player_removed, camera.player_removed)
-listen({ev.on_player_joined_game, ev.on_player_left_game, ev.on_player_removed}, conversation_gui.player_left)
-listen(ev.on_player_joined_game, conversation_gui.toolbar)
-listen(ev.on_player_created, conversation_gui.player_created)
+  ev.on_player_display_resolution_changed, ev.on_player_display_scale_changed}, {camera.player_changed})
+listen({ev.on_player_joined_game, ev.on_player_left_game}, {camera.player_left, conversation_gui.player_left})
+listen(ev.on_player_removed, {camera.player_removed, conversation_gui.player_left})
+listen(ev.on_player_joined_game, {conversation_gui.toolbar, camera.toolbar})
+listen(ev.on_player_created, {conversation_gui.player_created, camera.player_created})
 
 local interface = {
   get_agent = function() return state().agent end,

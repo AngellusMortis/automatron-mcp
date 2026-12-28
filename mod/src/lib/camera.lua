@@ -1,5 +1,7 @@
 ---@class CameraModule
 ---@field toggle fun(s: AutomatronState, player: LuaPlayer)
+---@field toolbar fun(s: AutomatronState, event: EventData.on_player_joined_game|EventData.on_player_created)
+---@field player_created fun(s: AutomatronState, event: EventData.on_player_created)
 ---@field selection_changed fun(s: AutomatronState, event: EventData.on_gui_selection_state_changed)
 ---@field text_changed fun(s: AutomatronState, event: EventData.on_gui_text_changed)
 ---@field gui_click fun(s: AutomatronState, event: EventData.on_gui_click)
@@ -17,11 +19,13 @@
 ---@field configuration_changed fun(s: AutomatronState)
 ---@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
 local C = {}
+local mod_gui = require("__core__/lualib/mod-gui")
 
 local PANEL, VIEW, UNAVAILABLE = "automatron_camera_panel", "automatron_camera_view", "automatron_camera_unavailable"
 local PRESET, SIZE = "automatron_camera_preset", "automatron_camera_size"
 local SAVE, REFRESH = "automatron_camera_save", "automatron_camera_frames"
 local REMOTE, CLOSE = "automatron_camera_remote", "automatron_camera_close"
+local TOOLBAR = "automatron_camera"
 local SCREENSHOT_PATH = "automatron_camera/latest.png"
 local CHUNK_SIZE, PIXELS_PER_TILE, PNG_EDGE_PAD = 32, 32, 4
 local INSET_WIDTH, INSET_HEIGHT = 384, 256
@@ -235,6 +239,30 @@ local function refresh_png(session, player, frame, pref, entity)
   end
 end
 
+-- The toolbar button: a sprite-button in the mod-gui button flow (the
+-- top-center mod button bar), toggled when the panel is open. Idempotent:
+-- re-joining or a config change must not stack buttons.
+local function update_toolbar(player)
+  if not (player and player.valid and player.connected) then return end
+  local button_flow = mod_gui.get_button_flow(player)
+  if not button_flow then return end
+  if button_flow[TOOLBAR] and button_flow[TOOLBAR].valid then return end
+  local button = button_flow.add{
+    type = "sprite-button", name = TOOLBAR,
+    sprite = "automatron_icon_camera",
+    tooltip = "Engineer camera: open the panel (/mcp camera).",
+  }
+  button.toggled = panel(player) ~= nil
+end
+
+function C.toolbar(_s, event)
+  update_toolbar(game.get_player(event.player_index))
+end
+
+function C.player_created(_s, event)
+  update_toolbar(game.get_player(event.player_index))
+end
+
 function C.toggle(s, player)
   if not (player and player.valid and player.connected) then return end
   local camera = state(s)
@@ -276,6 +304,9 @@ function C.toggle(s, player)
   frame.add{type = "button", name = CLOSE, caption = "Close"}
   camera.open[player.index] = {}
   refresh_view(player, frame, pref, eligible_engineer(s, player))
+  local button_flow = mod_gui.get_button_flow(player)
+  local button = button_flow and button_flow[TOOLBAR]
+  if button and button.valid then button.toggled = true end
 end
 
 function C.selection_changed(s, event)
@@ -295,10 +326,22 @@ end
 
 function C.gui_click(s, event)
   if event.button ~= defines.mouse_button_type.left then return end
+  -- The toolbar button lives in the mod-gui flow, outside panel_event.
+  if event.element and event.element.valid and event.element.name == TOOLBAR then
+    local player = game.get_player(event.player_index)
+    if player and player.valid then
+      C.toggle(s, player)
+      event.element.toggled = panel(player) ~= nil
+    end
+    return
+  end
   local camera, player, frame, element, pref = panel_event(s, event)
   if not (camera and player and element) then return end
   if element.name == CLOSE then
     close(camera, player.index, player)
+    local button_flow = mod_gui.get_button_flow(player)
+    local button = button_flow and button_flow[TOOLBAR]
+    if button and button.valid then button.toggled = false end
   elseif element.name == REMOTE then
     if camera.owner == player then
       camera.owner, camera.owner_index = nil, nil
@@ -365,7 +408,13 @@ end
 function C.player_left(s, event)
   -- Shared by join and leave: discard the GUI/session, not consent or defaults.
   local index = event.player_index
-  close(s.camera, index, game.get_player(index))
+  local player = game.get_player(index)
+  close(s.camera, index, player)
+  local button_flow = player and player.valid and mod_gui.get_button_flow(player)
+  if button_flow then
+    local button = button_flow[TOOLBAR]
+    if button and button.valid then button.destroy() end
+  end
 end
 
 function C.player_removed(s, event)
