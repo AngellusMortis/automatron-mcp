@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import CameraShotResult
 
 
 @server.tool()
@@ -13,7 +14,7 @@ async def request_camera_shot(
     resolution: str | None = None,
     *,
     show_entity_info: bool | None = None,
-) -> str:
+) -> CameraShotResult:
     """
     Take a consented remote screenshot through a human.
 
@@ -21,8 +22,8 @@ async def request_camera_shot(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    CameraShotResult
+        The tool result as a model.
 
     """
-    return await invoke("camera_shot", locals_to_params(locals()))
+    return await invoke("camera_shot", locals_to_params(locals()), CameraShotResult)  # type: ignore[return-value]

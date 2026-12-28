@@ -1,6 +1,27 @@
 local agent = require("lib.agent")
 local M = {operations = {}}
 
+---@class AgentStatusResult
+---@field unit_number integer
+---@field surface string
+---@field position MapPosition
+---@field name_tag string
+---@field color Color
+---@field health number
+---@field inventory (ItemWithQualityCount)[]
+---@field crafting_queue (CraftingQueueItem)[]
+---@field action AgentAction?
+---@field last_action AgentAction?
+---@field detail string?
+
+---@class AgentAction
+---@field id string
+---@field type string
+---@field status string
+---@field detail string?
+
+---@param s AutomatronState
+---@return AgentStatusResult
 M.operations.agent_status = function(s)
   local a = agent.alive(s)
   return {unit_number = a.unit_number, surface = a.surface.name, position = a.position,
@@ -12,10 +33,21 @@ M.operations.agent_status = function(s)
                           status = s.last_action.status, detail = s.last_action.detail} or nil}
 end
 
+---@class RespawnAgentResult
+---@field respawned boolean
+---@field unit_number uint64?
+---@field surface string
+---@field position MapPosition
+
+---@param s AutomatronState
+---@return RespawnAgentResult
 M.operations.respawn_agent = function(s)
   if agent.is_alive(s) then
-    return {respawned = false, unit_number = s.agent.unit_number,
+    ---@diagnostic disable: need-check-nil, assign-type-mismatch
+    local result = {respawned = false, unit_number = s.agent.unit_number,
             surface = s.agent.surface.name, position = s.agent.position}
+    ---@diagnostic enable: need-check-nil, assign-type-mismatch
+    return result
   end
   agent.schedule_respawn(s)
   local character, err = agent.spawn(s)
@@ -23,10 +55,19 @@ M.operations.respawn_agent = function(s)
     s.respawn_error, s.respawn_tick = err, game.tick + 60
     error(err .. "; automatic retry in 60 game ticks")
   end
-  return {respawned = true, unit_number = character.unit_number,
+  ---@diagnostic disable: assign-type-mismatch
+  local result = {respawned = true, unit_number = character.unit_number,
           surface = character.surface.name, position = character.position}
+  ---@diagnostic enable: assign-type-mismatch
+  return result
 end
 
+---@class RenameAgentResult
+---@field name string
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return RenameAgentResult
 M.operations.rename_agent = function(s, p)
   local name = type(p.name) == "string" and p.name:match("^%s*(.-)%s*$") or nil
   assert(name and name ~= "" and #name <= agent.MAX_NAME_LENGTH,
@@ -37,6 +78,12 @@ M.operations.rename_agent = function(s, p)
   return {name = name}
 end
 
+---@class SetAgentColorResult
+---@field color Color
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return SetAgentColorResult
 M.operations.set_agent_color = function(s, p)
   local function channel(key)
     local value = p[key]

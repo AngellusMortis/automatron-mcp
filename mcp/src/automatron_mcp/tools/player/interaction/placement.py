@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Literal
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import PlaceEntityResult, Position, PreflightResult
 
 
 @server.tool()
 async def preflight_action(
     kind: Literal["place", "pickup"],
     item: str,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     direction: int = 0,
     underground_type: Literal["input", "output"] | None = None,
     quality: str = "normal",
@@ -20,8 +21,8 @@ async def preflight_action(
     unit_number: int | None = None,
     name: str | None = None,
     surface: str | None = None,
-    stand_position: dict[str, float] | None = None,
-) -> str:
+    stand_position: Position | None = None,
+) -> PreflightResult:
     """
     Preview a place or pickup without moving the character.
 
@@ -29,21 +30,21 @@ async def preflight_action(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PreflightResult
+        The tool result as a model.
 
     """
-    return await invoke("preflight_action", locals_to_params(locals()))
+    return await invoke("preflight_action", locals_to_params(locals()), PreflightResult)  # type: ignore[return-value]
 
 
 @server.tool()
 async def place_entity(
     item: str,
-    position: dict[str, float],
+    position: Position,
     direction: int = 0,
     quality: str = "normal",
     underground_type: Literal["input", "output"] | None = None,
-) -> str:
+) -> PlaceEntityResult:
     """
     Build any item.place_result prototype from the AI.
 
@@ -55,8 +56,8 @@ async def place_entity(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PlaceEntityResult
+        The tool result as a model.
 
     """
-    return await invoke("place_entity", locals_to_params(locals()))
+    return await invoke("place_entity", locals_to_params(locals()), PlaceEntityResult)  # type: ignore[return-value]

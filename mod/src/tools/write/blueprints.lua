@@ -2,6 +2,9 @@ local bp = require("lib.blueprints")
 local world = require("lib.world")
 local M = {operations = {}}
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return BlueprintRecord
 M.operations.blueprint_import = function(s, p)
   local stack, index = bp.allocate(s)
   stack.set_stack("blueprint")
@@ -11,6 +14,9 @@ M.operations.blueprint_import = function(s, p)
   return bp.metadata(stack, "stored/" .. index)
 end
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return BlueprintRecord
 M.operations.blueprint_capture = function(s, p)
   assert(p.area, "Capture area is required")
   local stack, index = bp.allocate(s)

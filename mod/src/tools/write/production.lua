@@ -1,5 +1,13 @@
 local M = {operations = {}}
 
+---@class ResearchResult
+---@field current string?
+---@field progress number
+---@field available string[]
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return ResearchResult
 M.operations.research = function(s, p)
   local force = game.forces[p.force or (s.agent and s.agent.force.name) or "player"]
   if p.start then assert(force.add_research(p.start), "Research could not be queued") end

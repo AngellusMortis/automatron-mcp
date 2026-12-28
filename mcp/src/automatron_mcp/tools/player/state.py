@@ -3,24 +3,30 @@
 from __future__ import annotations
 
 from automatron_mcp.server import invoke, server
+from automatron_mcp.types import (
+    AgentStatusResult,
+    RenameAgentResult,
+    RespawnAgentResult,
+    SetAgentColorResult,
+)
 
 
 @server.tool()
-async def get_agent_status() -> str:
+async def get_agent_status() -> AgentStatusResult:
     """
     Read the independent AI character's actual inventory, position and action.
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    AgentStatusResult
+        The tool result as a model.
 
     """
-    return await invoke("agent_status")
+    return await invoke("agent_status", model=AgentStatusResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def respawn_agent() -> str:
+async def respawn_agent() -> RespawnAgentResult:
     """
     Respawn the independent AI character if it is dead or.
 
@@ -28,36 +34,38 @@ async def respawn_agent() -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    RespawnAgentResult
+        The tool result as a model.
 
     """
-    return await invoke("respawn_agent", {})
+    return await invoke("respawn_agent", {}, RespawnAgentResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def rename_agent(name: str) -> str:
+async def rename_agent(name: str) -> RenameAgentResult:
     """
     Rename the AI engineer.
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    RenameAgentResult
+        The tool result as a model.
 
     """
-    return await invoke("rename_agent", {"name": name})
+    return await invoke("rename_agent", {"name": name}, RenameAgentResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def set_agent_color(r: float, g: float, b: float) -> str:
+async def set_agent_color(r: float, g: float, b: float) -> SetAgentColorResult:
     """
     Set the AI engineer's color (each channel 0 to 255).
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    SetAgentColorResult
+        The tool result as a model.
 
     """
-    return await invoke("set_agent_color", {"r": r, "g": g, "b": b})
+    return await invoke(
+        "set_agent_color", {"r": r, "g": g, "b": b}, SetAgentColorResult
+    )  # type: ignore[return-value]

@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import Area, BlueprintInspectResult, BlueprintRecord
 
 
 @server.tool()
 async def capture_blueprint(
     surface: str,
-    area: dict[str, Any],
+    area: Area,
     label: str = "Captured layout",
     *,
     include_tiles: bool = False,
     include_trains: bool = False,
-) -> str:
+) -> BlueprintRecord:
     """
     Capture a layout, including sandbox surfaces, with.
 
@@ -23,15 +22,17 @@ async def capture_blueprint(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    BlueprintRecord
+        The tool result as a model.
 
     """
-    return await invoke("blueprint_capture", locals_to_params(locals()))
+    return await invoke(
+        "blueprint_capture", locals_to_params(locals()), BlueprintRecord
+    )  # type: ignore[return-value]
 
 
 @server.tool()
-async def import_blueprint(data: str) -> str:
+async def import_blueprint(data: str) -> BlueprintInspectResult:
     """
     Import an exported blueprint or nested book into.
 
@@ -39,8 +40,8 @@ async def import_blueprint(data: str) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    BlueprintInspectResult
+        The tool result as a model.
 
     """
-    return await invoke("blueprint_import", {"data": data})
+    return await invoke("blueprint_import", {"data": data}, BlueprintInspectResult)  # type: ignore[return-value]

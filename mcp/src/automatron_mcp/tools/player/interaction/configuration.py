@@ -5,21 +5,23 @@ from __future__ import annotations
 from typing import Any
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import ConfigureEntityResult, Position
 
 
 @server.tool()
 async def configure_entity(
     unit_number: int | None = None,
     name: str | None = None,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     surface: str | None = None,
     recipe: str | None = None,
     *,
     rotate: bool = False,
     direction: int | None = None,
     station_name: str | None = None,
+    # dict[str, Any]: free-form control behavior; typed by the mod.
     control_parameters: dict[str, Any] | None = None,
-) -> str:
+) -> ConfigureEntityResult:
     """
     Configure a nearby machine, station or control behavior.
 
@@ -27,8 +29,10 @@ async def configure_entity(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    ConfigureEntityResult
+        The tool result as a model.
 
     """
-    return await invoke("configure_entity", locals_to_params(locals()))
+    return await invoke(
+        "configure_entity", locals_to_params(locals()), ConfigureEntityResult
+    )  # type: ignore[return-value]

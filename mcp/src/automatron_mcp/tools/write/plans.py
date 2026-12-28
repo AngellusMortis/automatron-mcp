@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import PlanApplyResult, PlanComponentInput, PlanResult
 
 
 @server.tool()
 async def create_plan(
-    surface: str, components: list[dict[str, Any]], label: str = "Construction plan"
-) -> str:
+    surface: str, components: list[PlanComponentInput], label: str = "Construction plan"
+) -> PlanResult:
     """
     Freeze an ordered plan of native blueprints without.
 
@@ -22,15 +23,15 @@ async def create_plan(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PlanResult
+        The tool result as a model.
 
     """
-    return await invoke("plan_create", locals_to_params(locals()))
+    return await invoke("plan_create", locals_to_params(locals()), PlanResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def apply_plan(plan_id: str, mode: Literal["ghosts"]) -> str:
+async def apply_plan(plan_id: str, mode: Literal["ghosts"]) -> PlanApplyResult:
     """
     Place a plan as native ghosts. Supplied construction.
 
@@ -42,8 +43,8 @@ async def apply_plan(plan_id: str, mode: Literal["ghosts"]) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PlanApplyResult
+        The tool result as a model.
 
     """
-    return await invoke("plan_apply", locals_to_params(locals()))
+    return await invoke("plan_apply", locals_to_params(locals()), PlanApplyResult)  # type: ignore[return-value]

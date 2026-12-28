@@ -11,6 +11,49 @@
 
 local M = {}
 
+---@class PlanBlocker
+---@field code string
+---@field what string
+---@field text string
+
+---@class PlanMachines
+---@field name string
+---@field per_minute number
+---@field count integer
+---@field alternatives string[]
+
+---@class PlanNode
+---@field item string
+---@field rate number
+---@field blockers PlanBlocker[]
+---@field warnings string[]
+---@field source string?
+---@field resource string?
+---@field recipe string?
+---@field category string?
+---@field per_craft number?
+---@field handcraftable boolean?
+---@field machines PlanMachines?
+---@field ingredients PlanNode[]
+---@field research_tech string?
+
+---@class RecipeProduct
+---@field name string?
+---@field type string?
+---@field amount number?
+---@field amount_min number?
+---@field amount_max number?
+---@field probability number?
+
+---@class PlanProductionResult
+---@field item string
+---@field rate number
+---@field tree PlanNode
+---@field research string[]
+---@field blockers PlanBlocker[]
+---@field warnings string[]
+---@field feasible boolean
+
 local MAX_DEPTH = 8
 local MAX_NODES = 200
 
@@ -47,7 +90,7 @@ local function usable(recipe)
   return true
 end
 
----@param product table
+---@param product RecipeProduct
 ---@return number
 local function product_amount(product)
   local base = product.amount or (((product.amount_min or 0) + (product.amount_max or 0)) / 2)
@@ -387,6 +430,10 @@ local function summarize(root)
   return blockers, warnings
 end
 
+---@param force LuaForce
+---@param item string
+---@param rate number
+---@return PlanProductionResult
 function M.plan(force, item, rate)
   local machines = build_machine_index()
   local ctx = {

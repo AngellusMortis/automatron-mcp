@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import DeconstructEntityResult, MineEntityResult, Position
 
 
 @server.tool()
 async def mine_entity(
     unit_number: int | None = None,
     name: str | None = None,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     surface: str | None = None,
     count: int = 1,
     timeout_seconds: float = 120,
-) -> str:
+) -> MineEntityResult:
     """
     Mine resources or recover structures using real mining.
 
@@ -21,23 +22,23 @@ async def mine_entity(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    MineEntityResult
+        The tool result as a model.
 
     """
     timeout = timeout_seconds
-    return await invoke("mine_entity", locals_to_params(locals()))
+    return await invoke("mine_entity", locals_to_params(locals()), MineEntityResult)  # type: ignore[return-value]
 
 
 @server.tool()
 async def deconstruct_entity(
     unit_number: int | None = None,
     name: str | None = None,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     surface: str | None = None,
     count: int = 1,
     timeout_seconds: float = 120,
-) -> str:
+) -> DeconstructEntityResult:
     """
     Mark an entity for deconstruction, then mine it for real.
 
@@ -46,9 +47,11 @@ async def deconstruct_entity(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    DeconstructEntityResult
+        The tool result as a model.
 
     """
     timeout = timeout_seconds
-    return await invoke("deconstruct_entity", locals_to_params(locals()))
+    return await invoke(
+        "deconstruct_entity", locals_to_params(locals()), DeconstructEntityResult
+    )  # type: ignore[return-value]

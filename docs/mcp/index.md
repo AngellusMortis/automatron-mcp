@@ -5,9 +5,9 @@
 The MCP server is the Python package `automatron_mcp` in `mcp/`, distributed as
 `automatron-mcp`. It is a [Model Context Protocol](https://modelcontextprotocol.io)
 server named `Automatron MCP` that runs over Streamable HTTP. It needs
-Python 3.15 or later and
-has one dependency, the `mcp` SDK (`>=2.2,<3`, locked at 2.3.0). The version is derived
-from git tags by hatch-vcs; releases are made by tagging `vX.Y.Z`.
+Python 3.15 or later and has two dependencies, `fastmcp` (`>=4.2.11`) and
+`pydantic` (`>=2.14.2`). The version is derived from git tags by hatch-vcs;
+releases are made by tagging `vX.Y.Z`.
 
 It does nothing without the companion mod. Every tool is a call into the mod, which
 holds all game logic and all state.
@@ -15,9 +15,10 @@ holds all game logic and all state.
 ## What It Does
 
 - Declares 39 tools. Each one forwards to a single mod operation and returns the mod's
-  JSON response as a string. [MCP Tools](tools.md) documents every tool.
-- Talks to Factorio over RCON, one command at a time, with a new connection for each
-  command.
+  `result` validated into a Pydantic model from `types.py`, delivered as structured
+  output. [MCP Tools](tools.md) documents every tool.
+- Talks to Factorio over RCON, one command at a time, reusing a single authenticated
+  connection for every command (a new socket is opened only after a drop).
 - Sends a `ping` every 2 seconds. The mod cancels the engineer's running action when the
   pings stop.
 - Retries a call once after a socket error and reuses the request ID, so the mod never
@@ -114,17 +115,18 @@ further message.
 
 ### Layout
 
-| Path                                 | Contents                                                                                                                      |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `mcp/pyproject.toml`                 | Package metadata, the `mcp` dependency, the `automatron-mcp` console script, the `dev` dependency group and the ruff settings |
-| `mcp/uv.lock`                        | Locked dependency versions                                                                                                    |
-| `mcp/README.md`                      | Stub pointing at this guide                                                                                                   |
-| `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                        |
-| `mcp/src/automatron_mcp/__main__.py` | CLI entry point: bridge from the environment, heartbeat, run the server                                                       |
-| `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                            |
-| `mcp/src/automatron_mcp/cli.py`      | Environment parsing, heartbeat task and `main`                                                                                |
-| `mcp/src/automatron_mcp/server.py`   | The module-level `MCPServer`, bridge binding and the `invoke` / `invoke_lua` helpers                                          |
-| `mcp/src/automatron_mcp/tools/`      | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`)                                                  |
+| Path                                 | Contents                                                                                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp/pyproject.toml`                 | Package metadata, the `fastmcp` and `pydantic` dependencies, the `automatron-mcp` console script, the `dev` dependency group and the ruff settings |
+| `mcp/uv.lock`                        | Locked dependency versions                                                                                                                         |
+| `mcp/README.md`                      | Stub pointing at this guide                                                                                                                        |
+| `mcp/src/automatron_mcp/__init__.py` | Package docstring only                                                                                                                             |
+| `mcp/src/automatron_mcp/__main__.py` | CLI entry point: bridge from the environment, heartbeat, run the server                                                                            |
+| `mcp/src/automatron_mcp/bridge.py`   | RCON transport and the request protocol of the mod                                                                                                 |
+| `mcp/src/automatron_mcp/cli.py`      | Environment parsing, heartbeat task and `main`                                                                                                     |
+| `mcp/src/automatron_mcp/server.py`   | The module-level `FastMCP` server, bridge binding and the `invoke` / `invoke_lua` helpers                                                          |
+| `mcp/src/automatron_mcp/types.py`    | Pydantic models for every tool's `result`, plus the `Envelope` wrapper used to validate them                                                       |
+| `mcp/src/automatron_mcp/tools/`      | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`)                                                                       |
 
 ### `bridge.py`
 
@@ -133,18 +135,18 @@ further message.
 | `BridgeError`                                    | Raised for a transport error and for an operation the mod rejects                                                                                |
 | `Bridge.__init__`                                | Checks the host, password and port and creates the lock. It does not connect.                                                                    |
 | `Bridge._read`, `Bridge._packet`, `Bridge._send` | Read and write RCON packets                                                                                                                      |
-| `Bridge.command`                                 | Runs one console command over a new connection and returns its text output                                                                       |
+| `Bridge.command`                                 | Runs one console command over the reused, authenticated connection (connecting only when the socket is absent) and returns its text output       |
 | `Bridge.call`                                    | Sends one request to the mod and returns the whole response envelope. Raises `BridgeError` when `ok` is `false`. Retries once on a socket error. |
 | `Bridge.lua`                                     | Runs Lua through `/silent-command` and returns the text output                                                                                   |
 
 ### `server.py` and `tools/`
 
-| Name               | Role                                                                                                                                                                                                                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server`           | The module-level `MCPServer`. Every tool is a module-level `async` function decorated with `@server.tool()`. The function name is the tool name, the docstring is the tool description and the signature is the input schema. |
-| `configure`        | Binds the `Bridge` that `invoke` and `invoke_lua` use. Called once by the CLI before `server.run()`.                                                                                                                          |
-| `invoke`           | Awaits `Bridge.call` directly, turns `BridgeError` and `OSError` into a tool error and returns the envelope as JSON text.                                                                                                     |
-| `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops framework locals such as `invoke` and `server`.                                                                                                    |
+| Name               | Role                                                                                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server`           | The module-level `FastMCP` server. Every tool is a module-level `async` function decorated with `@server.tool()`. The function name is the tool name, the docstring is the tool description and the signature is the input schema. |
+| `configure`        | Binds the `Bridge` that `invoke` and `invoke_lua` use. Called once by the CLI before `server.run_http_async()` / `run_stdio_async()`.                                                                                              |
+| `invoke`           | Awaits `Bridge.call`, turns `BridgeError` and `OSError` into a tool error, then validates the envelope into `Envelope[model]` and returns its `result` model. With no model it returns the raw envelope dict.                      |
+| `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops framework locals such as `invoke` and `server`.                                                                                                         |
 
 Tools are split by what each tool needs. `tools/read/` reads game information
 without the AI engineer and without mutating save state (`world`, `production`,
@@ -158,10 +160,11 @@ things a normal player cannot do or that disable achievements (`execute_lua`).
 the groups register before `server.run()`. The unit tests import it for the same reason.
 
 Most tools are one line:
-`return await invoke("<operation>", locals_to_params(locals()))`. The tools with a
+`return await invoke("<operation>", locals_to_params(locals()), <Model>)`. No-parameter
+tools pass the model as a keyword: `invoke("ping", model=PingResult)`. The tools with a
 single argument build `params` by hand: `get_action_status`, `import_blueprint`,
-`export_blueprint` and `inspect_plan`. `execute_lua` calls `Bridge.lua` instead of
-`invoke`.
+`export_blueprint` and `inspect_plan`. `execute_lua` calls `invoke_lua` instead of
+`invoke`, which returns a `LuaResult`.
 
 ## Adding a Tool
 
@@ -171,6 +174,9 @@ matching module in `tools/`. This example is a tool for `entity_inventory`, an o
 that has none:
 
 ```python
+from automatron_mcp.types import EntityInventoryResult
+
+
 @server.tool()
 async def entity_inventory(
     unit_number: int | None = None,
@@ -178,9 +184,11 @@ async def entity_inventory(
     position: dict[str, float] | None = None,
     surface: str | None = None,
     inventory: str | int | None = None,
-) -> str:
+) -> EntityInventoryResult:
     """Read one inventory of a nearby entity."""
-    return await invoke("entity_inventory", locals_to_params(locals()))
+    return await invoke(
+        "entity_inventory", locals_to_params(locals()), EntityInventoryResult
+    )
 ```
 
 - Parameter names go to the mod unchanged, so they must be the names the Lua handler
@@ -192,5 +200,6 @@ async def entity_inventory(
 
 ## Development
 
-Set up, recipes and CI live in [Contributing](../contributing.md). The repository
-currently has no tests.
+Set up, recipes and CI live in [Contributing](../contributing.md). The unit tests in
+`mcp/tests/` cover the tools against a fake bridge, and `mcp/tests/integration/`
+reuses the Pydantic models against a live server.

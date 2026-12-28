@@ -1,7 +1,7 @@
 # MCP Tools
 
 The MCP server declares 39 tools. Every tool except `execute_lua` forwards to one
-operation of the mod and returns the mod's response envelope as a JSON string:
+operation of the mod. The mod answers with an envelope:
 
 ```json
 {
@@ -12,8 +12,11 @@ operation of the mod and returns the mod's response envelope as a JSON string:
 }
 ```
 
-- The _Returns_ line of each tool describes the `result` object.
-- The same string is also delivered as `structuredContent.result`.
+`invoke` validates the envelope into an `Envelope[Model]` from `types.py` and returns
+only its `result`, as a Pydantic model. FastMCP delivers that model as the tool's
+structured output (`structuredContent`); each tool's return annotation names its model.
+
+- The _Returns_ line of each tool describes the `result` model.
 - When the mod rejects a call, the tool fails with
   `Error executing tool <tool>: <message>`. The _Errors_ line of each tool lists the
   messages of the mod.

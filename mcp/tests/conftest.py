@@ -7,7 +7,7 @@ import struct
 from typing import Any
 
 import pytest
-from mcp.types import CallToolResult, TextContent
+from pydantic import BaseModel
 
 from automatron_mcp import tools  # noqa: F401  # importing registers every tool module
 from automatron_mcp.server import configure, server
@@ -86,12 +86,24 @@ class FakeBridge:
 
     def __init__(
         self,
+        # dict[str, Any]: typing is handled by tools invoking the bridge.
         result: dict[str, Any] | None = None,
         error: Exception | None = None,
     ) -> None:
         self.calls: list[tuple[str, dict[str, Any] | None]] = []
         self.lua_calls: list[str] = []
-        self.result = result if result is not None else {"ok": True, "value": 1}
+        # FakeBridge returns a full envelope; tools validate its result.
+        self.result = (
+            result
+            if result is not None
+            else {
+                "id": "req-1",
+                "ok": True,
+                "tick": 1,
+                "result": {},
+                "error": None,
+            }
+        )
         self.error = error
 
     async def call(
@@ -107,12 +119,14 @@ class FakeBridge:
         return "lua-result"
 
 
-def run_tool(bridge: FakeBridge, name: str, **kwargs: Any) -> str:  # noqa: ANN401
-    """Call one registered tool through the public ``MCPServer.call_tool``."""
+def run_tool(bridge: FakeBridge, name: str, **kwargs: Any) -> BaseModel:  # noqa: ANN401
+    """Call one registered tool through the public ``FastMCP.call_tool``."""
     configure(bridge)  # type: ignore[ty:invalid-argument-type]
     result = asyncio.run(server.call_tool(name, kwargs))
-    assert isinstance(result, CallToolResult), result
     assert not result.is_error
-    first = result.content[0]
-    assert isinstance(first, TextContent), first
-    return first.text
+    assert result.structured_content is not None
+    registered = asyncio.run(server.list_tools())
+    model = next(t for t in registered if t.name == name).return_type
+    assert isinstance(model, type), model
+    assert issubclass(model, BaseModel), model
+    return model.model_validate(result.structured_content)

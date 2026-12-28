@@ -13,6 +13,46 @@
 
 local M = {operations = {}}
 
+---@class AttentionResult
+---@field surface string
+---@field force string
+---@field scanned integer
+---@field capped boolean
+---@field machines_total integer
+---@field summary AttentionSummary
+---@field attention AttentionEntry[]
+---@field attention_total integer
+---@field power AttentionPower
+---@field research AttentionResearch
+---@field phase integer
+---@field ghosts integer
+---@field deconstruction integer
+---@field tick integer
+
+---@class AttentionSummary
+---@field by_type table<string, integer>
+---@field by_status table<string, integer>
+
+---@class AttentionEntry
+---@field name string
+---@field type string
+---@field unit_number uint64?
+---@field position MapPosition
+---@field status string
+---@field need string
+---@field marked boolean?
+
+---@class AttentionPower
+---@field has_grid boolean
+---@field generators table<string, integer>
+---@field machines_no_power integer
+---@field machines_low_power integer
+
+---@class AttentionResearch
+---@field current string?
+---@field progress number
+---@field queued integer
+
 local STATUS_NAMES = {}
 for name, value in pairs(defines.entity_status) do
   STATUS_NAMES[value] = name
@@ -99,6 +139,9 @@ local function distance_sq(a, b)
   return dx * dx + dy * dy
 end
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return AttentionResult
 function M.scan(s, p)
   local surface = game.surfaces[p.surface or (s.agent and s.agent.valid and s.agent.surface.name) or "nauvis"]
   local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
@@ -157,11 +200,15 @@ function M.scan(s, p)
         end
         local hint = ATTENTION_STATUS[status]
         if hint and #attention < 500 then
+          ---@diagnostic disable: need-check-nil
+          local entry_position = {x = math.floor(e.position.x * 10 + 0.5) / 10,
+            y = math.floor(e.position.y * 10 + 0.5) / 10}
+          ---@diagnostic enable: need-check-nil
           attention[#attention + 1] = {
             name = e.name,
             type = e.type,
             unit_number = e.unit_number,
-            position = {x = math.floor(e.position.x * 10 + 0.5) / 10, y = math.floor(e.position.y * 10 + 0.5) / 10},
+            position = entry_position,
             status = status_name,
             need = hint,
             marked = marked or nil,
@@ -219,6 +266,9 @@ function M.scan(s, p)
   }
 end
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return AttentionResult
 M.operations.attention = function(s, p)
   return M.scan(s, p or {})
 end

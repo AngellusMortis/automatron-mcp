@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from automatron_mcp.server import invoke, server
+from automatron_mcp.types import ActionStatusResult, CancelActionResult
 
 
 @server.tool()
-async def get_action_status(action_id: str | None = None) -> str:
+async def get_action_status(action_id: str | None = None) -> ActionStatusResult:
     """
     Read completion, cancellation or failure of the current.
 
@@ -14,15 +15,15 @@ async def get_action_status(action_id: str | None = None) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    ActionStatusResult
+        The tool result as a model.
 
     """
-    return await invoke("action_status", {"action_id": action_id})
+    return await invoke("action_status", {"action_id": action_id}, ActionStatusResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def cancel_action() -> str:
+async def cancel_action() -> CancelActionResult:
     """
     Stop the AI character and cancel its current action,.
 
@@ -30,8 +31,8 @@ async def cancel_action() -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    CancelActionResult
+        The tool result as a model.
 
     """
-    return await invoke("cancel_action")
+    return await invoke("cancel_action", model=CancelActionResult)  # type: ignore[return-value]

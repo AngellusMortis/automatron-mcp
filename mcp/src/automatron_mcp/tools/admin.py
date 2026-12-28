@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from automatron_mcp.server import invoke_lua, server
+from automatron_mcp.types import LuaResult  # noqa: TC001
 
 
 @server.tool()
-async def execute_lua(code: str) -> str:
+async def execute_lua(code: str) -> LuaResult:
     """
     Run explicit administrative Lua for advanced game/mod.
 
@@ -20,8 +21,8 @@ async def execute_lua(code: str) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    LuaResult
+        The tool result as a model.
 
     """
     return await invoke_lua(code)

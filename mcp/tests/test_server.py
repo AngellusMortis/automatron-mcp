@@ -5,10 +5,11 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp.exceptions import ToolError
 
 from automatron_mcp.bridge import BridgeError
 from automatron_mcp.server import configure, server
+from automatron_mcp.types import PingResult
 from tests.conftest import FakeBridge, run_tool
 
 
@@ -26,6 +27,24 @@ def test_os_error_wrapped_in_tool_error() -> None:
         asyncio.run(server.call_tool("get_world", {}))
 
 
-def test_tool_result_is_json_of_canned_dict() -> None:
-    bridge = FakeBridge(result={"ok": True, "caf\u00e9": "x"})
-    assert run_tool(bridge, "automatron_ping") == '{"ok": true, "caf\u00e9": "x"}'
+def test_tool_result_is_model_of_canned_envelope() -> None:
+    bridge = FakeBridge(
+        result={
+            "id": "req-1",
+            "ok": True,
+            "tick": 7,
+            "result": {
+                "version": "0.1.0",
+                "factorio_version": "2.1.0",
+                "connected_players": 1,
+                "capabilities": ["ping"],
+            },
+            "error": None,
+        }
+    )
+    result = run_tool(bridge, "automatron_ping")
+    assert isinstance(result, PingResult)
+    assert result.version == "0.1.0"
+    assert result.factorio_version == "2.1.0"
+    assert result.connected_players == 1
+    assert result.capabilities == ["ping"]

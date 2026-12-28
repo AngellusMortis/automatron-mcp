@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import ResearchResult
 
 
 @server.tool()
-async def research(start: str | None = None, force: str = "player") -> str:
+async def research(start: str | None = None, force: str = "player") -> ResearchResult:
     """
     Read research and available technologies; optionally.
 
@@ -14,8 +15,8 @@ async def research(start: str | None = None, force: str = "player") -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    ResearchResult
+        The tool result as a model.
 
     """
-    return await invoke("research", locals_to_params(locals()))
+    return await invoke("research", locals_to_params(locals()), ResearchResult)  # type: ignore[return-value]

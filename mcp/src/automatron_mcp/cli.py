@@ -120,7 +120,7 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
     """
     Run the server with the heartbeat task on the same loop.
 
-    The transport is chosen by the SDK: Streamable HTTP by default,
+    The transport is chosen by FastMCP: Streamable HTTP by default,
     stdio when ``transport`` is ``"stdio"``.
     """
     task = asyncio.create_task(heartbeat(bridge))
@@ -130,9 +130,7 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
         else:
             # Stateless: the bridge lock serializes RCON calls, so no
             # session state is needed to keep tool calls safe.
-            await server.run_streamable_http_async(
-                host=host, port=port, stateless_http=True
-            )
+            await server.run_http_async(host=host, port=port, stateless_http=True)
     finally:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):

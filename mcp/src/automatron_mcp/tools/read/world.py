@@ -2,44 +2,51 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import (
+    Area,
+    Entity,
+    InspectFlowResult,
+    ObserveResult,
+    PingResult,
+    Position,
+    WorldResult,
+)
 
 
 @server.tool()
-async def automatron_ping() -> str:
+async def automatron_ping() -> PingResult:
     """
     Check the connection, game version and supported operations.
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PingResult
+        The tool result as a model.
 
     """
-    return await invoke("ping")
+    return await invoke("ping", model=PingResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def get_world() -> str:
+async def get_world() -> WorldResult:
     """
     List surfaces, sandbox surfaces, players, forces and simulation state.
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    WorldResult
+        The tool result as a model.
 
     """
-    return await invoke("world")
+    return await invoke("world", model=WorldResult)  # type: ignore[return-value]
 
 
 @server.tool()
 async def observe(
     surface: str = "nauvis",
-    area: dict[str, Any] | None = None,
-    position: dict[str, float] | None = None,
+    area: Area | None = None,
+    position: Position | None = None,
     radius: float = 32,
     names: list[str] | None = None,
     types: list[str] | None = None,
@@ -48,7 +55,7 @@ async def observe(
     detailed: bool = False,
     offset: int = 0,
     limit: int = 100,
-) -> str:
+) -> ObserveResult:
     """
     Read any entity prototypes in an area.
 
@@ -61,20 +68,20 @@ async def observe(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    ObserveResult
+        The tool result as a model.
 
     """
-    return await invoke("observe", locals_to_params(locals()))
+    return await invoke("observe", locals_to_params(locals()), ObserveResult)  # type: ignore[return-value]
 
 
 @server.tool()
 async def inspect_entity(
     unit_number: int | None = None,
     name: str | None = None,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     surface: str = "nauvis",
-) -> str:
+) -> Entity:
     """
     Inspect an entity, including inventory indices and.
 
@@ -84,20 +91,20 @@ async def inspect_entity(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    Entity
+        The tool result as a model.
 
     """
-    return await invoke("inspect_entity", locals_to_params(locals()))
+    return await invoke("inspect_entity", locals_to_params(locals()), Entity)  # type: ignore[return-value]
 
 
 @server.tool()
 async def inspect_flow(
     unit_number: int | None = None,
     name: str | None = None,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     surface: str = "nauvis",
-) -> str:
+) -> InspectFlowResult:
     """
     Inspect one entity's belt lanes, fluid-port connections.
 
@@ -105,8 +112,8 @@ async def inspect_flow(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    InspectFlowResult
+        The tool result as a model.
 
     """
-    return await invoke("inspect_flow", locals_to_params(locals()))
+    return await invoke("inspect_flow", locals_to_params(locals()), InspectFlowResult)  # type: ignore[return-value]

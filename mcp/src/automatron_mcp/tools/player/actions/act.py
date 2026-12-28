@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import CraftResult, MoveToResult, Position, ShootAtResult
 
 
 @server.tool()
@@ -12,7 +13,7 @@ async def move_to(
     surface: str | None = None,
     within: float = 0.5,
     timeout_seconds: float = 120,
-) -> str:
+) -> MoveToResult:
     """
     Walk with the engine pathfinder. Returns an action ID.
 
@@ -20,16 +21,16 @@ async def move_to(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    MoveToResult
+        The tool result as a model.
 
     """
     timeout = timeout_seconds
-    return await invoke("move_to", locals_to_params(locals()))
+    return await invoke("move_to", locals_to_params(locals()), MoveToResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def craft(recipe: str, count: int = 1, quality: str | None = None) -> str:
+async def craft(recipe: str, count: int = 1, quality: str | None = None) -> CraftResult:
     """
     Queue hand crafting using real ingredients and game time.
 
@@ -37,15 +38,15 @@ async def craft(recipe: str, count: int = 1, quality: str | None = None) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    CraftResult
+        The tool result as a model.
 
     """
-    return await invoke("craft", locals_to_params(locals()))
+    return await invoke("craft", locals_to_params(locals()), CraftResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def shoot_at(position: dict[str, float], seconds: float = 2) -> str:
+async def shoot_at(position: Position, seconds: float = 2) -> ShootAtResult:
     """
     Aim/shoot for a bounded duration with real weapons/ammo.
 
@@ -56,8 +57,8 @@ async def shoot_at(position: dict[str, float], seconds: float = 2) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    ShootAtResult
+        The tool result as a model.
 
     """
-    return await invoke("shoot_at", locals_to_params(locals()))
+    return await invoke("shoot_at", locals_to_params(locals()), ShootAtResult)  # type: ignore[return-value]

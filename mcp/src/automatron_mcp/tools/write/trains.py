@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import TrainSchedule, TrainsResult
 
 
 @server.tool()
@@ -13,9 +12,9 @@ async def trains(
     surface: str | None = None,
     *,
     manual_mode: bool | None = None,
-    schedule: dict[str, Any] | None = None,
+    schedule: TrainSchedule | None = None,
     go_to_station: int | None = None,
-) -> str:
+) -> TrainsResult:
     """
     Inspect trains, schedules and carriages; modify one.
 
@@ -27,8 +26,8 @@ async def trains(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    TrainsResult
+        The tool result as a model.
 
     """
-    return await invoke("trains", locals_to_params(locals()))
+    return await invoke("trains", locals_to_params(locals()), TrainsResult)  # type: ignore[return-value]

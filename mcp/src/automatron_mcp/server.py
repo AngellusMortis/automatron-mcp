@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-import json
-from typing import Any
+from typing import Any, overload
 
-from mcp.server import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
+from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
+from pydantic import BaseModel, ValidationError
 
 from .bridge import Bridge, BridgeError
+from .types import Envelope, LuaResult
 
-server = MCPServer("Automatron MCP")
+server = FastMCP("Automatron MCP")
 
 
 class _State:
@@ -54,9 +55,32 @@ def _transport() -> Bridge:
     return _state.bridge
 
 
-async def invoke(operation: str, params: dict[str, Any] | None = None) -> str:
+@overload
+async def invoke[ResultT: BaseModel](
+    operation: str,
+    # dict[str, Any] stays: typing is handled by tools invoking the bridge.
+    params: dict[str, Any] | None = None,
+    model: None = None,
+) -> dict[str, Any]: ...
+
+
+@overload
+async def invoke[ResultT: BaseModel](
+    operation: str,
+    # dict[str, Any]: typing is handled by tools invoking the bridge.
+    params: dict[str, Any] | None = None,
+    model: type[ResultT] = ...,
+) -> ResultT: ...
+
+
+async def invoke[ResultT: BaseModel](
+    operation: str,
+    # dict[str, Any]: typing is handled by tools invoking the bridge.
+    params: dict[str, Any] | None = None,
+    model: type[ResultT] | None = None,
+) -> ResultT | dict[str, Any]:
     """
-    Invoke one mod operation and return its response as JSON.
+    Invoke one mod operation and return its ``result``.
 
     Parameters
     ----------
@@ -64,27 +88,43 @@ async def invoke(operation: str, params: dict[str, Any] | None = None) -> str:
         The mod operation to invoke.
     params : dict[str, Any] | None, optional
         Parameters forwarded to the mod.
+    model : type[ResultT] | None, optional
+        Pydantic model for the envelope's ``result``. When given, the
+        whole envelope is validated and only the result is returned;
+        when omitted, the raw envelope dict is returned.
 
     Returns
     -------
-    str
-        The response envelope as JSON.
+    ResultT | dict[str, Any]
+        The validated ``result`` model, or the raw envelope dict
+        when no model is given.
 
     Raises
     ------
     ToolError
-        If the bridge is unconfigured or the mod call fails.
+        If the bridge is unconfigured, the mod call fails, or the
+        response does not match the model.
 
     """
     bridge = _transport()
     try:
-        result = await bridge.call(operation, params)
+        envelope = await bridge.call(operation, params)
     except (BridgeError, OSError) as exc:
         raise ToolError(str(exc)) from exc
-    return json.dumps(result, ensure_ascii=False)
+    if model is None:
+        return envelope
+    try:
+        parsed: Envelope[ResultT] = Envelope[model].model_validate(envelope)  # type: ignore[ty:invalid-type-form]
+    except ValidationError as exc:
+        msg = f"Mod response for {operation} did not match {model.__name__}: {exc}"
+        raise ToolError(msg) from exc
+    if parsed.result is None:
+        msg = "Mod returned no result"
+        raise ToolError(msg)
+    return parsed.result
 
 
-async def invoke_lua(code: str) -> str:
+async def invoke_lua(code: str) -> LuaResult:
     """
     Run Lua through the bridge.
 
@@ -95,17 +135,21 @@ async def invoke_lua(code: str) -> str:
 
     Returns
     -------
-    str
+    LuaResult
         The command's response text.
 
     """
     bridge = _transport()
-    return await bridge.lua(code)
+    return LuaResult(text=await bridge.lua(code))
 
 
 def locals_to_params(values: dict[str, Any]) -> dict[str, Any]:
     """
     Drop framework locals from a tool's ``locals()``.
+
+    Pydantic models are dumped recursively so ``Bridge.call`` can
+    ``json.dumps`` the result. ``dict[str, Any]`` stays here: typing is
+    handled by tools invoking the bridge.
 
     Parameters
     ----------
@@ -119,7 +163,17 @@ def locals_to_params(values: dict[str, Any]) -> dict[str, Any]:
 
     """
     return {
-        name: value
+        name: _dump(value)
         for name, value in values.items()
         if name not in {"invoke", "server", "bridge"}
     }
+
+
+def _dump(value: Any) -> Any:  # noqa: ANN401
+    if isinstance(value, BaseModel):
+        return value.model_dump()
+    if isinstance(value, list):
+        return [_dump(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _dump(item) for key, item in value.items()}
+    return value

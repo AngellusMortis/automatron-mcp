@@ -1,6 +1,13 @@
 local agent = require("lib.agent")
 local M = {operations = {}}
 
+---@class MineEntityResult
+---@field action_id string
+---@field status string
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return MineEntityResult
 M.operations.mine_entity = function(s, p)
   local e, a = agent.target(s, p)
   assert(e.force == a.force or e.force.name == "neutral", "Cannot mine another force's entity")
@@ -10,6 +17,14 @@ M.operations.mine_entity = function(s, p)
   return {action_id = action.id, status = "running"}
 end
 
+---@class DeconstructEntityResult
+---@field action_id string
+---@field status string
+---@field marked_for_deconstruction boolean
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return DeconstructEntityResult
 M.operations.deconstruct_entity = function(s, p)
   local e, a = agent.target(s, p)
   assert(e.force == a.force or e.force.name == "neutral", "Cannot deconstruct another force's entity")

@@ -16,36 +16,40 @@ The fixture hands coroutines to that task through a queue.
 from __future__ import annotations
 
 import asyncio
-import json
 import os
 from collections.abc import Awaitable, Callable, Iterator
 from typing import Any
 
 import pytest
-from mcp.client import Client
-from mcp.types import CallToolResult, TextContent
+from fastmcp import Client
+from pydantic import BaseModel
+
+from automatron_mcp.server import server as _server
 
 
 async def _call_tool(
-    client: Client,
+    client: Client[Any],
     name: str,
     **arguments: Any,  # noqa: ANN401
-) -> dict[str, Any]:
-    """Call one tool and return its parsed JSON result."""
+) -> BaseModel:
+    """Call one tool and validate its structured output into its model."""
     response = await client.call_tool(name, arguments)
-    assert isinstance(response, CallToolResult), response
     assert not response.is_error, response.content[0]
-    first = response.content[0]
-    assert isinstance(first, TextContent), first
-    # execute_lua returns raw RCON text, not JSON.
-    return {"raw": first.text} if name == "execute_lua" else json.loads(first.text)
+    assert response.structured_content is not None
+    # Validate against the registered model class so tests assert on
+    # typed fields, not dict lookups.
+    registered = await _server.list_tools()
+    return_type = next(t for t in registered if t.name == name).return_type
+    assert isinstance(return_type, type)
+    assert issubclass(return_type, BaseModel)
+    return return_type.model_validate(response.structured_content)
 
 
 # a job is (coroutine factory, future to resolve), or None to shut down
 Job = tuple[Callable[..., Awaitable[Any]], asyncio.Future[Any]] | None
 
 
-async def _serve(jobs: asyncio.Queue[Job], client: Client) -> None:
+async def _serve(jobs: asyncio.Queue[Job], client: Client[Any]) -> None:
     """Run each job on the session task until a shutdown job arrives."""
     while True:
         job = await jobs.get()
@@ -99,8 +103,8 @@ class Session:
         self._loop = loop
         self._jobs = jobs
 
-    def _run(self, factory: Callable[[Client], Awaitable[Any]]) -> Any:  # noqa: ANN401
-        future: asyncio.Future[Any] = self._loop.create_future()
+    def _run[T](self, factory: Callable[[Client[Any]], Awaitable[T]]) -> T:
+        future = self._loop.create_future()
         self._loop.call_soon(self._jobs.put_nowait, (factory, future))
         return self._loop.run_until_complete(future)
 
@@ -108,13 +112,13 @@ class Session:
         self,
         name: str,
         **arguments: Any,  # noqa: ANN401
-    ) -> dict[str, Any]:
+    ) -> BaseModel:
         """Call one tool, driving the coroutine on the session task."""
         return self._run(lambda client: _call_tool(client, name, **arguments))
 
     def list_tools(self) -> list[Any]:
         """List the server's tools, driving the coroutine on the task."""
-        return self._run(lambda client: client.list_tools()).tools
+        return self._run(lambda client: client.list_tools())
 
     def pause(self, seconds: float) -> None:
         """Sleep on the session task, not the test thread."""

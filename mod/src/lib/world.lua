@@ -1,14 +1,56 @@
 local M = {}
 
+---@class WorldEntity
+---@field name string
+---@field type string
+---@field unit_number uint64?
+---@field position MapPosition
+---@field surface string
+---@field force string?
+---@field direction defines.direction?
+---@field quality string
+---@field status integer?
+---@field ghost_name string?
+---@field amount number?
+---@field station_name string?
+---@field health number?
+---@field recipe string?
+---@field fluids table<string, FluidAmount>?
+---@field electric_network_id integer?
+---@field energy number?
+---@field inventories WorldInventorySlot[]?
+---@field rail_connections WorldRailConnection[]?
+
+---@class WorldInventorySlot
+---@field name string
+---@field index integer
+---@field aliases string[]
+---@field slots integer
+---@field contents (ItemWithQualityCount)[]
+
+---@class WorldRailConnection
+---@field unit_number integer?
+---@field name string
+---@field position MapPosition
+---@field rail_direction integer
+---@field rail_connection_direction integer
+
+---@param fn fun(): any
+---@return any
 local function safe(fn)
   local ok, value = pcall(fn)
   if ok then return value end
 end
 
+---@param fn fun(): any
+---@return any
 function M.safe(fn)
   return safe(fn)
 end
 
+---@param s AutomatronState
+---@param e LuaEntity
+---@return LuaEntity
 function M.remember(s, e)
   if e.unit_number then
     s.entity_refs = s.entity_refs or {}
@@ -20,8 +62,13 @@ end
 -- Inventory IDs are shared across prototype types. Describe the engine's enum
 -- instead of pretending whichever name pairs() yielded first is the unique role.
 -- Build this immutable lookup lazily; a detailed area scan reuses it for every entity.
----@type table<integer, {index: integer, name: string, aliases: string[]}>|nil
+---@type table<integer, InventorySlotInfo>|nil
 local inventory_slots
+---@class InventorySlotInfo
+---@field index integer
+---@field name string
+---@field aliases string[]
+
 local function slots()
   if inventory_slots then return inventory_slots end
   local grouped = {}
@@ -39,6 +86,10 @@ local function slots()
   return inventory_slots
 end
 
+---@param e LuaEntity
+---@param detailed boolean?
+---@param s AutomatronState?
+---@return WorldEntity
 function M.entity(e, detailed, s)
   if s then M.remember(s, e) end
   local data = {name = e.name, type = e.type, unit_number = e.unit_number,
@@ -57,6 +108,7 @@ function M.entity(e, detailed, s)
     data.inventories = {}
     ---@diagnostic disable-next-line: param-type-mismatch
     for _, slot in ipairs(slots()) do
+      ---@diagnostic disable-next-line: param-type-mismatch
       local inv = safe(function() return e.get_inventory(slot.index) end)
       if inv then data.inventories[#data.inventories + 1] = {
         name = slot.name, index = slot.index, aliases = slot.aliases,
@@ -83,12 +135,18 @@ function M.entity(e, detailed, s)
   return data
 end
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return LuaSurface
 function M.surface(s, p)
   local surface = game.surfaces[p.surface or (s.agent and s.agent.surface.name) or "nauvis"]
-  ---@diagnostic disable-next-line: unnecessary-assert
+  ---@diagnostic disable-next-line: unnecessary-assert, redundant-return-value
   return assert(surface, "Unknown surface")
 end
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return LuaEntity
 function M.target(s, p)
   if p.unit_number then
     local known = s.entity_refs and s.entity_refs[p.unit_number]
@@ -98,6 +156,7 @@ function M.target(s, p)
   end
   ---@diagnostic disable-next-line: unnecessary-assert
   assert(p.name and p.position, "unit_number or name/position is required")
+  ---@diagnostic disable-next-line: param-type-mismatch
   return M.remember(s, assert(M.surface(s, p).find_entity(p.name, p.position), "Entity no longer exists"))
 end
 

@@ -2,6 +2,14 @@ local bp = require("lib.blueprints")
 local world = require("lib.world")
 local M = {operations = {}}
 
+---@class BlueprintCatalogResult
+---@field blueprints BlueprintRecord[]
+---@field total integer
+---@field next_offset integer?
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return BlueprintCatalogResult
 M.operations.blueprint_catalog = function(s, p)
   local output = {}
   local recursive = p.recursive or p.query ~= nil
@@ -29,13 +37,23 @@ M.operations.blueprint_catalog = function(s, p)
           next_offset = offset + limit < #output and offset + limit or nil}
 end
 
+---@class BlueprintExportResult
+---@field data string
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return BlueprintExportResult
 M.operations.blueprint_export = function(s, p)
   return {data = bp.export(bp.resolve(s, p.ref))}
 end
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return BlueprintRecord
 M.operations.blueprint_inspect = function(s, p)
-  local record = bp.resolve(s, p.ref)
-  local result = bp.metadata(record, p.ref)
+  local ref = assert(p.ref, "A blueprint reference is required")
+  local record = bp.resolve(s, ref)
+  local result = bp.metadata(record, ref)
   if result.kind == "book" then return result end
   local entities = record.get_blueprint_entities() or {}
   local counts, stations = {}, {}
@@ -59,12 +77,38 @@ M.operations.blueprint_inspect = function(s, p)
   return result
 end
 
+---@class AreaInput
+---@field left_top MapPosition?
+---@field right_bottom MapPosition?
+---@field [1] number[]?
+---@field [2] number[]?
+
+---@class FindSitesResult
+---@field sites FindSite[]
+---@field scanned integer
+---@field total_grid_points integer
+---@field next_offset integer?
+---@field note string
+
+---@class FindSite
+---@field position MapPosition
+---@field bounds SimpleBoundingBox
+---@field trees integer
+---@field resources integer
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return FindSitesResult
 M.operations.find_sites = function(s, p)
   local record = bp.resolve(s, p.ref)
   local surface = world.surface(s, p)
   local area = assert(p.area, "Search area is required")
-  local lt, rb = area.left_top or {x = area[1][1], y = area[1][2]},
-    area.right_bottom or {x = area[2][1], y = area[2][2]}
+  ---@type AreaInput
+  ---@diagnostic disable-next-line: assign-type-mismatch -- p.area may be struct or array form
+  local area_input = area
+  local first, second = area_input[1], area_input[2]
+  local lt, rb = area_input.left_top or {x = assert(assert(first)[1]), y = assert(assert(first)[2])},
+    area_input.right_bottom or {x = assert(assert(second)[1]), y = assert(assert(second)[2])}
   local step, offset = p.step or 32, p.offset or 0
   assert(step >= 1 and offset >= 0, "Invalid search grid")
   local result, scanned, index = {}, 0, 0

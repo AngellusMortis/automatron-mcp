@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import (
+    Area,
+    BlueprintCatalogResult,
+    BlueprintExportResult,
+    BlueprintInspectResult,
+    FindSitesResult,
+)
 
 
 @server.tool()
@@ -15,7 +20,7 @@ async def blueprint_catalog(
     recursive: bool = False,
     offset: int = 0,
     limit: int = 100,
-) -> str:
+) -> BlueprintCatalogResult:
     """
     Browse player/game libraries, nested books, inventory.
 
@@ -27,15 +32,17 @@ async def blueprint_catalog(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    BlueprintCatalogResult
+        The tool result as a model.
 
     """
-    return await invoke("blueprint_catalog", locals_to_params(locals()))
+    return await invoke(
+        "blueprint_catalog", locals_to_params(locals()), BlueprintCatalogResult
+    )  # type: ignore[return-value]
 
 
 @server.tool()
-async def export_blueprint(ref: str) -> str:
+async def export_blueprint(ref: str) -> BlueprintExportResult:
     """
     Export an exact blueprint or book record as a standard.
 
@@ -43,11 +50,11 @@ async def export_blueprint(ref: str) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    BlueprintExportResult
+        The tool result as a model.
 
     """
-    return await invoke("blueprint_export", {"ref": ref})
+    return await invoke("blueprint_export", {"ref": ref}, BlueprintExportResult)  # type: ignore[return-value]
 
 
 @server.tool()
@@ -55,7 +62,7 @@ async def inspect_blueprint(
     ref: str,
     *,
     include_entities: bool = False,
-) -> str:
+) -> BlueprintInspectResult:
     """
     Read footprint, quantities, stations, grid snapping.
 
@@ -63,25 +70,27 @@ async def inspect_blueprint(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    BlueprintInspectResult
+        The tool result as a model.
 
     """
-    return await invoke("blueprint_inspect", locals_to_params(locals()))
+    return await invoke(
+        "blueprint_inspect", locals_to_params(locals()), BlueprintInspectResult
+    )  # type: ignore[return-value]
 
 
 @server.tool()
 async def find_sites(
     ref: str,
     surface: str,
-    area: dict[str, Any],
+    area: Area,
     direction: int = 0,
     step: int = 32,
     *,
     allow_resources: bool = False,
     offset: int = 0,
     limit: int = 200,
-) -> str:
+) -> FindSitesResult:
     """
     Find candidate footprints without existing structures,.
 
@@ -94,8 +103,8 @@ async def find_sites(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    FindSitesResult
+        The tool result as a model.
 
     """
-    return await invoke("find_sites", locals_to_params(locals()))
+    return await invoke("find_sites", locals_to_params(locals()), FindSitesResult)  # type: ignore[return-value]

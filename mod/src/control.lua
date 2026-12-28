@@ -14,18 +14,162 @@ local read_production = require("tools.read.production")
 local write_blueprints = require("tools.write.blueprints")
 local write_plans = require("tools.write.plans")
 local write_production = require("tools.write.production")
+local write_trains = require("tools.write.trains")
 local camera = require("lib.camera")
+
+---@class PingResult
+---@field version string
+---@field factorio_version string
+---@field connected_players integer
+---@field capabilities string[]
+
+---@class OperationParams
+---@field surface string?
+---@field force string?
+---@field unit_number integer?
+---@field name string?
+---@field position MapPosition?
+---@field area SimpleBoundingBox?
+---@field x number?
+---@field y number?
+---@field within number?
+---@field timeout number?
+---@field seconds number?
+---@field radius number?
+---@field names string[]?
+---@field types string[]?
+---@field statuses string[]?
+---@field detailed boolean?
+---@field offset integer?
+---@field limit integer?
+---@field scan_cap integer?
+---@field item string?
+---@field count integer?
+---@field quality string?
+---@field recipe string?
+---@field direction integer?
+---@field rotate boolean?
+---@field reverse boolean?
+---@field underground_type string?
+---@field inventory string|integer?
+---@field kind string?
+---@field stand_position MapPosition?
+---@field label string?
+---@field ref string?
+---@field query string?
+---@field recursive boolean?
+---@field include_entities boolean?
+---@field include_tiles boolean?
+---@field include_trains boolean?
+---@field data string?
+---@field mode string?
+---@field plan_id string?
+---@field components PlanComponentInput[]?
+---@field allow_resources boolean?
+---@field step integer?
+---@field train_id integer?
+---@field manual_mode boolean?
+---@field schedule TrainScheduleInput?
+---@field go_to_station integer?
+---@field station_name string?
+---@field control_parameters table<string, any>? -- free-form control behavior; typed by the engine
+---@field action_id string?
+---@field rate number?
+---@field preset string?
+---@field resolution string?
+---@field show_entity_info boolean?
+---@field r number?
+---@field g number?
+---@field b number?
+---@field start string?
+---@field include_locked boolean?
+
+---@class PlanComponentInput
+---@field ref string
+---@field position MapPosition
+---@field direction integer?
+---@field label string?
+
+---@class TrainScheduleInput
+---@field current integer?
+---@field records ScheduleRecordInput[]?
+
+---@class ScheduleRecordInput
+---@field station string?
+---@field rail integer?
+---@field rail_direction integer?
+---@field wait_conditions WaitConditionInput[]?
+---@field temporary boolean?
+---@field created_by_interrupt boolean?
+---@field allows_unloading boolean?
+
+---@class WaitConditionInput
+---@field type string
+---@field compare_type string?
+---@field ticks integer?
+
+---@class AgentActionRecord
+---@field id string
+---@field type string
+---@field status string
+---@field started_tick integer
+---@field deadline integer
+---@field detail string?
+---@field finished_tick integer?
+---@field goal MapPosition?
+---@field within number?
+---@field path (MapPosition)[]?
+---@field path_index integer?
+---@field path_request integer?
+---@field progress MoveProgress?
+---@field progress_best number?
+---@field recipe string?
+---@field count integer?
+---@field target LuaEntity?
+---@field start_count integer?
+---@field require_marked boolean?
+
+---@class CameraPreference
+---@field player LuaPlayer
+---@field preset integer
+---@field size string
+
+---@class CameraState
+---@field open table<integer, CameraSession>
+---@field players table<integer, CameraPreference>
+---@field owner LuaPlayer?
+---@field owner_index integer?
+---@field dead_unit integer?
+---@field last_remote integer?
+
+---@class CameraSession
+---@field refresh_until integer?
+---@field next_shot integer?
+---@field unit integer?
+---@field warned boolean?
+
+---@class Nameplate
+---@field name string
+---@field color Color
 
 ---@class AutomatronState
 ---@field cache table<string, string>
 ---@field cache_order string[]
 ---@field heartbeat integer
 ---@field entity_refs? table<integer, LuaEntity>
----@field agent? table
----@field paths? table
----@field camera? table
----@field camera_shots? table
----@field camera_next_id? integer
+---@field agent? LuaEntity
+---@field camera? CameraState
+---@field action? AgentActionRecord
+---@field last_action? AgentActionRecord
+---@field respawn_error? string
+---@field respawn_tick? integer
+---@field plans? table<string, PlanResult>
+---@field next_plan? integer
+---@field next_action? integer
+---@field blueprints? LuaInventory
+---@field spawned? boolean
+---@field chart_tag? LuaCustomChartTag?
+---@field nameplate? Nameplate
 ---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}, heartbeat = 0}
@@ -52,17 +196,21 @@ if script.active_mods["factorio-test"] then
     "tools/read/attention.lua", read_attention, "tools/read/blueprints.lua", read_blueprints,
     "tools/read/plans.lua", read_plans, "tools/read/production.lua", read_production,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
-    "tools/write/production.lua", write_production, "lib/camera.lua", camera)
+    "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
+    "lib/camera.lua", camera)
 end
 local operation_groups = {
   player_state.operations, player_act.operations, player_lifecycle.operations,
   player_mining.operations, player_placement.operations, player_transfer.operations,
   player_configuration.operations, read_world.operations, read_attention.operations,
   read_blueprints.operations, read_plans.operations, read_production.operations,
-  write_blueprints.operations, write_plans.operations, write_production.operations}
+  write_blueprints.operations, write_plans.operations, write_production.operations,
+  write_trains.operations}
 for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end
 end
+---@param s AutomatronState
+---@return PingResult
 operations.ping = function(s)
   s.heartbeat = game.tick
   return {version = script.active_mods[script.mod_name], factorio_version = script.active_mods.base,
@@ -164,7 +312,7 @@ script.on_event(defines.events.on_script_path_request_finished, function(event)
 end)
 
 ---@param events defines.events|defines.events[]|string|number
----@param handler fun(state: AutomatronState, event: table)
+---@param handler fun(state: AutomatronState, event: EventData)
 local function listen(events, handler)
   ---@diagnostic disable-next-line: param-type-mismatch, redundant-parameter
   script.on_event(events, function(event) handler(state(), event) end)

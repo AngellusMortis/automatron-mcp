@@ -1,14 +1,29 @@
 local M = {operations = {}}
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return PlanResult
 local function lookup(s, p)
-  ---@diagnostic disable-next-line: unnecessary-assert
-  return assert(s.plans and s.plans[p.plan_id], "Unknown plan")
+    if not (s.plans and s.plans[p.plan_id]) then error("Unknown plan") end
+  return s.plans[p.plan_id]
 end
 
+---@param s AutomatronState
+---@param p OperationParams
+---@return PlanResult
 M.operations.plan_inspect = function(s, p)
   return lookup(s, p)
 end
 
+---@class PlanPreviewResult
+---@field plan_id string
+---@field status string
+---@field created_ghosts integer
+---@field note string
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return PlanPreviewResult
 M.operations.plan_preview = function(s, p)
   local plan = lookup(s, p)
   local ttl = math.floor(60 * (p.seconds or 60))

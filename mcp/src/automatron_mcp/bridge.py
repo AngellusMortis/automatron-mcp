@@ -145,6 +145,7 @@ class Bridge:
     async def call(
         self,
         operation: str,
+        # dict[str, Any]: typing is handled by tools invoking the bridge.
         params: dict[str, Any] | None = None,
         *,
         request_id: str | None = None,

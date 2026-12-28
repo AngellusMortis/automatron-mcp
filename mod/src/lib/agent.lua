@@ -88,6 +88,16 @@ local function move_waypoint(action)
   return waypoint and waypoint.position or action.goal
 end
 
+---@class MoveProgress
+---@field phase string
+---@field waypoint_index integer
+---@field waypoint_count integer
+---@field waypoint MapPosition?
+---@field last_progress_tick integer
+---@field reason_code string?
+
+---@param action AgentActionRecord
+---@return MoveProgress
 local function move_progress(action)
   local progress = action.progress or {}
   return {phase = progress.phase or (action.path and "walking" or "path_pending"),
@@ -242,6 +252,19 @@ function M.path_finished(s, e)
   else stop(s, "failed", e.try_again_later and "Pathfinder is busy" or "No path") end
 end
 
+---@class StandCandidate
+---@field position MapPosition
+---@field standable boolean
+---@field in_reach boolean
+---@field reach_is_estimate boolean
+---@field path_checked boolean
+
+---@param a LuaEntity
+---@param pos MapPosition?
+---@param same_surface boolean
+---@param in_reach boolean
+---@param estimate boolean
+---@return StandCandidate?
 local function stand_candidate(a, pos, same_surface, in_reach, estimate)
   if not pos then return nil end
   -- can_place_entity sees the engineer too; only the exact current position
@@ -261,9 +284,11 @@ local function requested_surface_matches(a, surface)
   return surface == nil or surface == a.surface.name
 end
 
+---@param p OperationParams
 local function check_placement(s, a, p)
   ---@diagnostic disable-next-line: unnecessary-assert
   local item = assert(prototypes.item[p.item], "Unknown item prototype")
+  ---@diagnostic disable-next-line: undefined-field -- place_result is on the item prototype
   local prototype = assert(item.place_result, "Item does not place an entity; use native blueprints for tiles")
   local pos = map_position(p.position, "position")
   local dir = p.direction
@@ -275,6 +300,7 @@ local function check_placement(s, a, p)
   if quality == nil then quality = "normal" end
   assert(type(quality) == "string", "quality must be a name")
   local stack = {name = p.item, count = 1, quality = quality}
+  ---@diagnostic disable-next-line: undefined-field -- EntityPrototype.name
   local args = {name = prototype.name, position = pos, force = a.force, direction = dir,
                 quality = quality, type = underground}
   local same_surface = requested_surface_matches(a, p.surface)
@@ -308,9 +334,11 @@ local function inventory(entity, index)
   return assert(entity.get_inventory(id), "This entity has no such inventory")
 end
 
+---@param p OperationParams
+---@param allow_position_only boolean?
 local function transfer_target(s, a, p, allow_position_only)
   local id, name = p.unit_number, p.name
-  ---@type table|nil
+  ---@type MapPosition|nil
   local pos = nil
   if id ~= nil then assert(positive_integer(id, MAX_EXACT_INTEGER), "Invalid unit_number") end
   assert(name == nil or type(name) == "string", "name must be a prototype name")

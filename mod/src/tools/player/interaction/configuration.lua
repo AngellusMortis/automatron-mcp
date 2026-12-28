@@ -1,6 +1,14 @@
 local agent = require("lib.agent")
 local M = {operations = {}}
 
+---@class ConfigureEntityResult
+---@field name string
+---@field position MapPosition
+---@field direction integer
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return ConfigureEntityResult
 M.operations.configure_entity = function(s, p)
   local e, a = agent.target(s, p)
   assert(e.force == a.force, "Cannot configure another force's entity")
@@ -15,6 +23,16 @@ M.operations.configure_entity = function(s, p)
   return {name = e.name, position = e.position, direction = e.direction}
 end
 
+---@class EntityInventoryResult
+---@field contents (ItemWithQualityCount)[]
+---@field slots integer
+---@field empty_slots integer
+---@field bar integer
+---@field free_slots integer
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return EntityInventoryResult
 M.operations.entity_inventory = function(s, p)
   local e = agent.target(s, p)
   local inv = agent.inventory(e, p.inventory)

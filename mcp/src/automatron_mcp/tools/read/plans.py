@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import PlanPreviewResult, PlanResult
 
 
 @server.tool()
-async def inspect_plan(plan_id: str) -> str:
+async def inspect_plan(plan_id: str) -> PlanResult:
     """
     Read a persistent construction plan and its application.
 
@@ -14,15 +15,15 @@ async def inspect_plan(plan_id: str) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PlanResult
+        The tool result as a model.
 
     """
-    return await invoke("plan_inspect", {"plan_id": plan_id})
+    return await invoke("plan_inspect", {"plan_id": plan_id}, PlanResult)  # type: ignore[return-value]
 
 
 @server.tool()
-async def preview_plan(plan_id: str, seconds: int = 60) -> str:
+async def preview_plan(plan_id: str, seconds: int = 60) -> PlanPreviewResult:
     """
     Draw temporary footprint overlays. Does not create ghosts.
 
@@ -30,8 +31,8 @@ async def preview_plan(plan_id: str, seconds: int = 60) -> str:
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PlanPreviewResult
+        The tool result as a model.
 
     """
-    return await invoke("plan_preview", locals_to_params(locals()))
+    return await invoke("plan_preview", locals_to_params(locals()), PlanPreviewResult)  # type: ignore[return-value]

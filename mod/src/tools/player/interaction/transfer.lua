@@ -1,6 +1,14 @@
 local agent = require("lib.agent")
 local M = {operations = {}}
 
+---@class TransferItemsResult
+---@field transferred integer
+---@field source_count integer
+---@field destination_count integer
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return TransferItemsResult
 M.operations.transfer_items = function(s, p)
   assert(not s.action, "Another action is running")
   local a = agent.alive(s)
@@ -15,7 +23,10 @@ M.operations.transfer_items = function(s, p)
   local removed = source.remove(stack)
   stack.count = removed
   local inserted = removed > 0 and destination.insert(stack) or 0
-  if inserted < removed then stack.count = removed - inserted source.insert(stack) end
+  if inserted < removed then
+    stack.count = math.floor(removed - inserted)
+    source.insert(stack)
+  end
   return {transferred = inserted, source_count = source.get_item_count(stack),
           destination_count = destination.get_item_count(stack)}
 end

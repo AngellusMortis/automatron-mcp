@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-import json
-
+from automatron_mcp.types import PingResult
 from tests.conftest import FakeBridge, run_tool
 
 
 def test_automatron_ping_forwards_no_params() -> None:
     bridge = FakeBridge()
-    assert run_tool(bridge, "automatron_ping") == json.dumps(
-        bridge.result, ensure_ascii=False
-    )
+    assert run_tool(bridge, "automatron_ping") == PingResult()
     assert bridge.calls == [("ping", None)]
 
 

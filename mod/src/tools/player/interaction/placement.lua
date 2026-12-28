@@ -2,6 +2,29 @@ local agent = require("lib.agent")
 local world = require("lib.world")
 local M = {operations = {}}
 
+---@class PreflightChecks
+---@field idle boolean
+---@field same_surface boolean
+---@field reach boolean
+---@field stock boolean|integer?
+---@field placement boolean?
+---@field capacity integer?
+---@field insertable boolean?
+
+---@class PreflightResult
+---@field can_now boolean
+---@field reason any
+---@field tick integer
+---@field surface string
+---@field checks PreflightChecks
+---@field transferable number?
+---@field partial boolean?
+---@field capacity_is_estimate boolean?
+---@field candidate StandCandidate?
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return PreflightResult
 M.operations.preflight_action = function(s, p)
   local a = agent.alive(s)
   local stand
@@ -13,10 +36,12 @@ M.operations.preflight_action = function(s, p)
     local entity, target_reason = agent.transfer_target(s, a, p)
     if not entity or target_reason == "wrong_surface" then
       local same_surface = target_reason ~= "wrong_surface"
-      return {can_now=false, reason=target_reason, tick=game.tick, surface=(entity or a).surface.name,
+      ---@diagnostic disable-next-line: assign-type-mismatch
+      local result = {can_now=false, reason=target_reason, tick=game.tick, surface=(entity or a).surface.name,
         checks={idle=not s.action, same_surface=same_surface, reach=false},
         transferable=0, partial=true, capacity_is_estimate=true,
         candidate=agent.stand_candidate(a, stand, same_surface, false, true)}
+      return result
     end
     local reachable = target_reason == "ok"
     local source = agent.inventory(entity, p.inventory)
@@ -34,18 +59,33 @@ M.operations.preflight_action = function(s, p)
     -- Centre-to-centre omits the target's extent; do not use it in place of
     -- native can_reach_entity once the character is actually there.
     local estimate = stand ~= nil and agent.distance(stand, entity.position) <= a.reach_distance
-    return {can_now=reason == "ok", reason=reason, tick=game.tick, surface=entity.surface.name,
+    ---@diagnostic disable: assign-type-mismatch
+    local result = {can_now=reason == "ok", reason=reason, tick=game.tick, surface=entity.surface.name,
       checks=checks, transferable=transferable, partial=transferable < count,
       capacity_is_estimate=true, candidate=agent.stand_candidate(a, stand, true, estimate, true)}
+    ---@diagnostic enable: assign-type-mismatch
+    return result
   end
   assert(p.kind == "place", "Unsupported preflight kind")
   local checks, reason, args = agent.check_placement(s, a, p)
-  return {can_now = reason == "ok", reason = reason, tick = game.tick,
+  ---@diagnostic disable: param-type-mismatch, assign-type-mismatch
+  local result = {can_now = reason == "ok", reason = reason, tick = game.tick,
           surface = a.surface.name, checks = checks,
           candidate = agent.stand_candidate(a, stand, checks.same_surface,
             stand and agent.in_build_reach(a, stand, args.position), false)}
+  ---@diagnostic enable: param-type-mismatch, assign-type-mismatch
+  return result
 end
 
+---@class PlaceEntityResult
+---@field unit_number integer
+---@field name string
+---@field position MapPosition
+---@field quality string
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return PlaceEntityResult
 M.operations.place_entity = function(s, p)
   local a = agent.alive(s)
   local _, reason, args, stack = agent.check_placement(s, a, p)

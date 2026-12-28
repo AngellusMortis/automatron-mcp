@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import Position, TransferItemsResult
 
 
 @server.tool()
@@ -14,11 +15,11 @@ async def transfer_items(
     direction: Literal["to_entity", "from_entity"],
     unit_number: int | None = None,
     name: str | None = None,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     surface: str | None = None,
     inventory: str | int | None = None,
     quality: str = "normal",
-) -> str:
+) -> TransferItemsResult:
     """
     Transfer real items to/from a nearby entity.
 
@@ -28,8 +29,10 @@ async def transfer_items(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    TransferItemsResult
+        The tool result as a model.
 
     """
-    return await invoke("transfer_items", locals_to_params(locals()))
+    return await invoke(
+        "transfer_items", locals_to_params(locals()), TransferItemsResult
+    )  # type: ignore[return-value]

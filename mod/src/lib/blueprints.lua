@@ -1,5 +1,26 @@
 local M = {}
 
+---@class BlueprintRecord
+---@field ref string
+---@field label string?
+---@field kind string
+---@field entity_count integer?
+---@field cost (ItemWithQualityCount)[]?
+---@field snap_to_grid integer?
+---@field counts table<string, integer>?
+---@field stations BlueprintStation[]?
+---@field bounds SimpleBoundingBox?
+---@field entities (BlueprintEntity)[]?
+---@field tiles (Tile)[]?
+---@field captured_entities integer?
+
+---@class BlueprintStation
+---@field name string
+---@field position MapPosition
+---@field direction integer
+
+---@param fn fun(): any
+---@return any
 local function attempt(fn)
   local ok, value = pcall(fn)
   if ok then return value end
@@ -61,9 +82,12 @@ local function resolve(s, ref)
   return record
 end
 
+---@param record LuaRecord
+---@param ref string
+---@return BlueprintRecord
 local function metadata(record, ref)
   local book = children(record)
-  ---@type table<string, any>
+  ---@type BlueprintRecord
   local result = {ref = ref, label = attempt(function() return record.label end), kind = book and "book" or "blueprint"}
   if not book then
     result.entity_count = attempt(function() return record.get_blueprint_entity_count() end)

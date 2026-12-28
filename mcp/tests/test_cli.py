@@ -88,7 +88,7 @@ def test_main_stdio_transport(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MCP_TRANSPORT", "stdio")
 
     class FakeServer:
-        async def run_streamable_http_async(
+        async def run_http_async(
             self, *, host: str, port: int, stateless_http: bool
         ) -> None:
             server_ran.append(("http", host, str(port), str(stateless_http)))
@@ -137,7 +137,7 @@ def test_heartbeat_pings_on_interval(
 def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    built: dict[str, Any] = {}
+    built: dict[str, Any] = {}  # test capture bag, not a tool boundary
     server_ran: list[tuple[Any, ...]] = []
 
     monkeypatch.setenv("FACTORIO_RCON_PASSWORD", "pw")
@@ -149,7 +149,7 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
         return built["bridge"]
 
     class FakeServer:
-        async def run_streamable_http_async(
+        async def run_http_async(
             self, *, host: str, port: int, stateless_http: bool
         ) -> None:
             server_ran.append(("http", host, port, stateless_http))
@@ -186,7 +186,7 @@ def test_cli_module_guard_runs_main() -> None:
     # main between the definition and the guard proves the guard calls it.
     source = Path(cli.__file__).read_text()
     head, guard = source.rsplit('if __name__ == "__main__":', 1)
-    namespace: dict[str, Any] = {
+    namespace: dict[str, Any] = {  # exec globals bag
         "__name__": "__main__",
         "__package__": "automatron_mcp",
         "__file__": str(cli.__file__),

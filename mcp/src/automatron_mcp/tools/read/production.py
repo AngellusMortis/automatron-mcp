@@ -5,6 +5,14 @@ from __future__ import annotations
 from typing import Literal
 
 from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.types import (
+    AttentionResult,
+    PlanProductionResult,
+    Position,
+    ProductionStatsResult,
+    PrototypesResult,
+    RecipesResult,
+)
 
 
 @server.tool()
@@ -13,7 +21,7 @@ async def list_prototypes(
     query: str | None = None,
     offset: int = 0,
     limit: int = 100,
-) -> str:
+) -> PrototypesResult:
     """
     Discover installed base, expansion and mod prototypes.
 
@@ -21,11 +29,11 @@ async def list_prototypes(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PrototypesResult
+        The tool result as a model.
 
     """
-    return await invoke("prototypes", locals_to_params(locals()))
+    return await invoke("prototypes", locals_to_params(locals()), PrototypesResult)  # type: ignore[return-value]
 
 
 @server.tool()
@@ -35,7 +43,7 @@ async def list_recipes(
     include_locked: bool = False,
     offset: int = 0,
     limit: int = 50,
-) -> str:
+) -> RecipesResult:
     """
     Read real recipe ingredients, products, category, energy.
 
@@ -43,11 +51,11 @@ async def list_recipes(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    RecipesResult
+        The tool result as a model.
 
     """
-    return await invoke("recipes", locals_to_params(locals()))
+    return await invoke("recipes", locals_to_params(locals()), RecipesResult)  # type: ignore[return-value]
 
 
 @server.tool()
@@ -55,28 +63,30 @@ async def production_stats(
     item: str,
     force: str | None = None,
     surface: str | None = None,
-) -> str:
+) -> ProductionStatsResult:
     """
     Read per-surface production and consumption flow counts for an item.
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    ProductionStatsResult
+        The tool result as a model.
 
     """
-    return await invoke("production_stats", locals_to_params(locals()))
+    return await invoke(
+        "production_stats", locals_to_params(locals()), ProductionStatsResult
+    )  # type: ignore[return-value]
 
 
 @server.tool()
 async def attention(
     surface: str | None = None,
     force: str | None = None,
-    position: dict[str, float] | None = None,
+    position: Position | None = None,
     radius: float | None = None,
     limit: int = 20,
     scan_cap: int = 2500,
-) -> str:
+) -> AttentionResult:
     """
     Compact, attention-focused perception.
 
@@ -86,11 +96,11 @@ async def attention(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    AttentionResult
+        The tool result as a model.
 
     """
-    return await invoke("attention", locals_to_params(locals()))
+    return await invoke("attention", locals_to_params(locals()), AttentionResult)  # type: ignore[return-value]
 
 
 @server.tool()
@@ -98,7 +108,7 @@ async def plan_production(
     item: str,
     rate: float = 10,
     force: str | None = None,
-) -> str:
+) -> PlanProductionResult:
     """
     Plan production of an item at a rate, read-only.
 
@@ -107,8 +117,10 @@ async def plan_production(
 
     Returns
     -------
-    str
-        The tool result as JSON.
+    PlanProductionResult
+        The tool result as a model.
 
     """
-    return await invoke("plan_production", locals_to_params(locals()))
+    return await invoke(
+        "plan_production", locals_to_params(locals()), PlanProductionResult
+    )  # type: ignore[return-value]

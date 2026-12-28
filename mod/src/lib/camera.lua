@@ -1,15 +1,21 @@
 ---@class CameraModule
----@field toggle fun(s: table, player: LuaPlayer)
----@field selection_changed fun(s: table, event: table)
----@field text_changed fun(s: table, event: table)
----@field gui_click fun(s: table, event: table)
----@field tick fun(s: table)
----@field player_changed fun(s: table, event: table)
----@field player_left fun(s: table, event: table)
----@field player_removed fun(s: table, event: table)
----@field entity_died fun(s: table, event: table)
----@field configuration_changed fun(s: table)
----@field shot fun(s: table, params: table): table
+---@field toggle fun(s: AutomatronState, player: LuaPlayer)
+---@field selection_changed fun(s: AutomatronState, event: EventData.on_gui_selection_state_changed)
+---@field text_changed fun(s: AutomatronState, event: EventData.on_gui_text_changed)
+---@field gui_click fun(s: AutomatronState, event: EventData.on_gui_click)
+---@field tick fun(s: AutomatronState)
+---@alias PlayerChangedEvent EventData.on_player_changed_force
+---| EventData.on_player_changed_surface
+---| EventData.on_player_controller_changed
+---| EventData.on_player_display_resolution_changed
+---| EventData.on_player_display_scale_changed
+---@field player_changed fun(s: AutomatronState, event: PlayerChangedEvent)
+---@alias PlayerLeftEvent EventData.on_player_joined_game|EventData.on_player_left_game|EventData.on_player_removed
+---@field player_left fun(s: AutomatronState, event: PlayerLeftEvent)
+---@field player_removed fun(s: AutomatronState, event: EventData.on_player_removed)
+---@field entity_died fun(s: AutomatronState, event: EventData.on_entity_died)
+---@field configuration_changed fun(s: AutomatronState)
+---@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
 local C = {}
 
 local PANEL, VIEW, UNAVAILABLE = "automatron_camera_panel", "automatron_camera_view", "automatron_camera_unavailable"
@@ -58,7 +64,7 @@ local function panel(player)
   return frame and frame.valid and frame or nil
 end
 
----@return table?, LuaPlayer?, LuaGuiElement?, LuaGuiElement?, table?
+---@return CameraState?, LuaPlayer?, LuaGuiElement?, LuaGuiElement?, CameraPreference?
 local function panel_event(s, event, expected)
   local camera, element = s.camera, event.element
   if not (camera and camera.open[event.player_index] and element and element.valid
@@ -344,7 +350,9 @@ function C.tick(s)
 end
 
 function C.player_changed(s, event)
-  local camera, index = s.camera, event.player_index
+  local camera = s.camera
+  ---@type integer
+  local index = event.player_index
   if not (camera and camera.open[index]) then return end
   local player, frame, pref = open_view(camera, index)
   if player then
@@ -408,12 +416,20 @@ local function parse_request(params)
   return true, preset, width, height, show_entity_info
 end
 
+---@class CameraShotResult
+---@field status string
+---@field tick integer
+
+---@param s AutomatronState
+---@param params OperationParams
+---@return CameraShotResult
 function C.shot(s, params)
   local tick = game.tick
   local valid, preset, width, height, show_entity_info = parse_request(params)
   if not valid then return {status = "invalid", tick = tick} end
   local camera = s.camera
   local player = camera and camera.owner_index and game.get_player(camera.owner_index)
+  if not camera then return {status = "no-viewer", tick = tick} end
   local entity = player and player == camera.owner and eligible_engineer(s, player)
   if not entity then return {status = "no-viewer", tick = tick} end
   if camera.last_remote and tick - camera.last_remote < REMOTE_INTERVAL then

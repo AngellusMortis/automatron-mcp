@@ -1,6 +1,18 @@
 local agent = require("lib.agent")
 local M = {operations = {}}
 
+---@class ActionStatusResult
+---@field action_id string?
+---@field type string?
+---@field status string
+---@field detail string?
+---@field started_tick integer?
+---@field finished_tick integer?
+---@field progress MoveProgress?
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return ActionStatusResult
 M.operations.action_status = function(s, p)
   for _, action in ipairs({s.action or false, s.last_action or false}) do
     if action and (not p.action_id or action.id == p.action_id) then
@@ -13,6 +25,11 @@ M.operations.action_status = function(s, p)
   return {status = "unknown"}
 end
 
+---@class CancelActionResult
+---@field status string
+
+---@param s AutomatronState
+---@return CancelActionResult
 M.operations.cancel_action = function(s)
   local a = agent.alive(s)
   if s.action and s.action.type == "craft" then
