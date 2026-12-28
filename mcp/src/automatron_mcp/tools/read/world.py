@@ -2,33 +2,19 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import (
     Area,
     Entity,
     InspectFlowResult,
     ObserveResult,
-    PingResult,
     Position,
     WorldResult,
 )
 
 
-@server.tool()
-async def automatron_ping() -> PingResult:
-    """
-    Check the connection, game version and supported operations.
-
-    Returns
-    -------
-    PingResult
-        The tool result as a model.
-
-    """
-    return await invoke("ping", model=PingResult)  # type: ignore[return-value]
-
-
-@server.tool()
+@register(scope=Scope.READ)
 async def get_world() -> WorldResult:
     """
     List surfaces, sandbox surfaces, players, forces and simulation state.
@@ -42,7 +28,7 @@ async def get_world() -> WorldResult:
     return await invoke("world", model=WorldResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def observe(
     surface: str = "nauvis",
     area: Area | None = None,
@@ -75,7 +61,7 @@ async def observe(
     return await invoke("observe", locals_to_params(locals()), ObserveResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def inspect_entity(
     unit_number: int | None = None,
     name: str | None = None,
@@ -98,7 +84,7 @@ async def inspect_entity(
     return await invoke("inspect_entity", locals_to_params(locals()), Entity)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def inspect_flow(
     unit_number: int | None = None,
     name: str | None = None,

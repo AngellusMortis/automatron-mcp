@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke_lua, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke_lua
 from automatron_mcp.types import LuaResult  # noqa: TC001
 
 
-@server.tool()
+@register(scope=Scope.ADMIN)
 async def execute_lua(code: str) -> LuaResult:
     """
     Run explicit administrative Lua for advanced game/mod.

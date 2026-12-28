@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from . import blueprints, camera, health, metrics, plans, production, world
+from . import (
+    blueprints,
+    camera,
+    connection,
+    metrics,
+    plans,
+    production,
+    world,
+)
 
 __all__ = [
     "blueprints",
     "camera",
-    "health",
+    "connection",
     "metrics",
     "plans",
     "production",

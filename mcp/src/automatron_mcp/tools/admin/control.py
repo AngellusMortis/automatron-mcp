@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import (
     ExecuteCommandResult,
     SetGameSpeedResult,
@@ -10,7 +11,7 @@ from automatron_mcp.types import (
 )
 
 
-@server.tool()
+@register(scope=Scope.ADMIN)
 async def execute_command(
     name: str,  # param name is the mod's
     parameter: str | None = None,
@@ -31,7 +32,7 @@ async def execute_command(
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.ADMIN)
 async def set_game_speed(speed: float) -> SetGameSpeedResult:  # param name is the mod's
     """
     Set the game speed, clamped to 0.01 to 1000.
@@ -49,7 +50,7 @@ async def set_game_speed(speed: float) -> SetGameSpeedResult:  # param name is t
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.ADMIN)
 async def set_tick_paused(*, tick_paused: bool) -> SetTickPausedResult:
     """
     Pause or resume the game tick.

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke
 from automatron_mcp.types import SaveGameResult
 
 
-@server.tool()
+@register(scope=Scope.WRITE)
 async def save_game() -> SaveGameResult:
     """
     Save the game to the server save.

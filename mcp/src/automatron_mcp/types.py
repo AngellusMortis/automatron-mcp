@@ -1023,6 +1023,12 @@ class ConversationOkResult(LuaEmptyTableAsList):
     already: bool | None = None
 
 
+class ScopeEnabledResult(LuaEmptyTableAsList):
+    """Response to a scope probe (``admin_enabled``, ``player_enabled``...)."""
+
+    enabled: bool = True
+
+
 class EntityInventoryResult(LuaEmptyTableAsList):
     """Response to the ``entity_inventory`` operation."""
 

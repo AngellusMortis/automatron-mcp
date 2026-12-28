@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import PlanPreviewResult, PlanResult
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def inspect_plan(plan_id: str) -> PlanResult:
     """
     Read a persistent construction plan and its application.
@@ -22,7 +23,7 @@ async def inspect_plan(plan_id: str) -> PlanResult:
     return await invoke("plan_inspect", {"plan_id": plan_id}, PlanResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def preview_plan(plan_id: str, seconds: int = 60) -> PlanPreviewResult:
     """
     Draw temporary footprint overlays. Does not create ghosts.

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import ResearchResult
 
 
-@server.tool()
+@register(scope=Scope.WRITE)
 async def research(start: str | None = None, force: str = "player") -> ResearchResult:
     """
     Read research and available technologies; optionally.

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import CameraShotResult
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def request_camera_shot(
     preset: Literal["detail", "work", "overview", "survey"] | None = None,
     resolution: str | None = None,

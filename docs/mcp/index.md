@@ -23,6 +23,12 @@ holds all game logic and all state.
   pings stop.
 - Retries a call once after a socket error and reuses the request ID, so the mod never
   runs it twice.
+- Hides tools and prompts for disabled scopes. The server starts with only
+  the connection tools (`automatron_ping`, `server_status`, `health`), then
+  probes the mod's `*_enabled` operations and adds the tools and prompts of
+  the scopes it finds enabled. The heartbeat re-probes every 2 seconds, so
+  toggling a scope in-game takes effect without a restart; a dropped RCON
+  connection removes everything except the connection tools.
 - Offers `execute_lua`, which bypasses the operations and runs arbitrary Lua through
   `/silent-command`.
 
@@ -118,20 +124,22 @@ further message.
 
 ### Layout
 
-| Path                                     | Contents                                                                                                                                                   |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp/pyproject.toml`                     | Package metadata, the `cyclopts`, `fastmcp` and `pydantic` dependencies, the `automatron` console script, the `dev` dependency group and the ruff settings |
-| `mcp/uv.lock`                            | Locked dependency versions                                                                                                                                 |
-| `mcp/README.md`                          | Stub pointing at this guide                                                                                                                                |
-| `mcp/src/automatron_mcp/__init__.py`     | Package docstring only                                                                                                                                     |
-| `mcp/src/automatron_mcp/__main__.py`     | CLI entry point: delegate to the Cyclopts app in `cli/__init__.py`                                                                                         |
-| `mcp/src/automatron_mcp/bridge.py`       | RCON transport and the request protocol of the mod                                                                                                         |
-| `mcp/src/automatron_mcp/cli/__init__.py` | Cyclopts app: the `mcp` subcommand (environment parsing, heartbeat task, run the server)                                                                   |
-| `mcp/src/automatron_mcp/cli/executor.py` | `executor` subcommand: poll, claim and reply as one agent over one persistent session                                                                      |
-| `mcp/src/automatron_mcp/cli/probe.py`    | `probe` subcommand: `initialize`, `tools/list`, `health` and `automatron_ping` against a running server                                                    |
-| `mcp/src/automatron_mcp/server.py`       | The module-level `FastMCP` server, bridge binding and the `invoke` / `invoke_lua` helpers                                                                  |
-| `mcp/src/automatron_mcp/types.py`        | Pydantic models for every tool's `result`, plus the `Envelope` wrapper used to validate them                                                               |
-| `mcp/src/automatron_mcp/tools/`          | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`)                                                                               |
+| Path                                     | Contents                                                                                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp/pyproject.toml`                     | Package metadata, the `cyclopts`, `fastmcp` and `pydantic` dependencies, the `automatron` console script, the `dev` dependency group and the ruff settings     |
+| `mcp/uv.lock`                            | Locked dependency versions                                                                                                                                     |
+| `mcp/README.md`                          | Stub pointing at this guide                                                                                                                                    |
+| `mcp/src/automatron_mcp/__init__.py`     | Package docstring only                                                                                                                                         |
+| `mcp/src/automatron_mcp/__main__.py`     | CLI entry point: delegate to the Cyclopts app in `cli/__init__.py`                                                                                             |
+| `mcp/src/automatron_mcp/bridge.py`       | RCON transport and the request protocol of the mod                                                                                                             |
+| `mcp/src/automatron_mcp/cli/__init__.py` | Cyclopts app: the `mcp` subcommand (environment parsing, heartbeat task, run the server)                                                                       |
+| `mcp/src/automatron_mcp/cli/executor.py` | `executor` subcommand: poll, claim and reply as one agent over one persistent session                                                                          |
+| `mcp/src/automatron_mcp/cli/probe.py`    | `probe` subcommand: `initialize`, `tools/list`, `health` and `automatron_ping` against a running server                                                        |
+| `mcp/src/automatron_mcp/server.py`       | The module-level `FastMCP` server, bridge binding and the `invoke` / `invoke_lua` helpers                                                                      |
+| `mcp/src/automatron_mcp/types.py`        | Pydantic models for every tool's `result`, plus the `Envelope` wrapper used to validate them                                                                   |
+| `mcp/src/automatron_mcp/registry.py`     | `Scope` enum, the global `REGISTRY` and the `@register` decorator that records each tool and prompt with its scope and `always_enabled` flag                   |
+| `mcp/src/automatron_mcp/scopes.py`       | `set_tools(scopes, connected)`: the single entry point that `add_tool`/`remove_tool` (and `add_prompt`/`remove_prompt`) the registry to match the mod's scopes |
+| `mcp/src/automatron_mcp/tools/`          | Tool definitions grouped by what each tool needs (`read`, `player`, `admin`, `write`, `agent`)                                                                 |
 
 ### `bridge.py`
 
@@ -146,12 +154,12 @@ further message.
 
 ### `server.py` and `tools/`
 
-| Name               | Role                                                                                                                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server`           | The module-level `FastMCP` server. Every tool is a module-level `async` function decorated with `@server.tool()`. The function name is the tool name, the docstring is the tool description and the signature is the input schema. |
-| `configure`        | Binds the `Bridge` that `invoke` and `invoke_lua` use. Called once by the CLI before `server.run_http_async()` / `run_stdio_async()`.                                                                                              |
-| `invoke`           | Awaits `Bridge.call`, turns `BridgeError` and `OSError` into a tool error, then validates the envelope into `Envelope[model]` and returns its `result` model. With no model it returns the raw envelope dict.                      |
-| `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops framework locals such as `invoke` and `server`.                                                                                                         |
+| Name               | Role                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server`           | The module-level `FastMCP` server. Tools and prompts are module-level functions decorated with `@register(scope=...)`; nothing is added to the server until `scopes.set_tools` runs. The function name is the tool name, the docstring is the tool description and the signature is the input schema. |
+| `configure`        | Binds the `Bridge` that `invoke` and `invoke_lua` use. Called once by the CLI before `server.run_http_async()` / `run_stdio_async()`.                                                                                                                                                                 |
+| `invoke`           | Awaits `Bridge.call`, turns `BridgeError` and `OSError` into a tool error, then validates the envelope into `Envelope[model]` and returns its `result` model. With no model it returns the raw envelope dict.                                                                                         |
+| `locals_to_params` | Turns the `locals()` of a tool function into the `params` object. It drops framework locals such as `invoke` and `server`.                                                                                                                                                                            |
 
 Tools are split by what each tool needs. `tools/read/` reads game information
 without the AI engineer and without mutating save state (`world`, `production`,
@@ -167,6 +175,19 @@ things a normal player cannot do or that disable achievements (`control`,
 `tools/__init__.py` imports every group. `cli/__init__.py` imports `tools` so
 the groups register before `server.run()`. The unit tests import it for the same reason.
 
+### Scopes
+
+Every tool and prompt belongs to a scope: `read`, `player`, `write`, `admin`
+or `agent`. `read` cannot be disabled. The mod has one runtime-global setting
+per other scope; the MCP server polls the matching `*_enabled` probe
+operation (read-scope, so it stays visible) and calls `set_tools` with the
+scopes it finds enabled. `set_tools` adds `read` to the scope set itself, so
+callers cannot disable it, and only flips a tool or prompt's state when it
+actually changes. The three connection tools (`automatron_ping`,
+`server_status`, `health`) are `always_enabled`: they stay on the server
+even while RCON is down. When RCON connects, `set_tools` adds every tool and
+prompt of the enabled scopes; when it drops, it removes them again.
+
 Most tools are one line:
 `return await invoke("<operation>", locals_to_params(locals()), <Model>)`. No-parameter
 tools pass the model as a keyword: `invoke("ping", model=PingResult)`. The tools with a
@@ -181,10 +202,11 @@ matching module in `tools/`. This example is a tool for `entity_inventory`, an o
 that has none:
 
 ```python
+from automatron_mcp.registry import Scope, register
 from automatron_mcp.types import EntityInventoryResult
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def entity_inventory(
     unit_number: int | None = None,
     name: str | None = None,

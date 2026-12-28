@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import DeconstructEntityResult, MineEntityResult, Position
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def mine_entity(
     unit_number: int | None = None,
     name: str | None = None,
@@ -30,7 +31,7 @@ async def mine_entity(
     return await invoke("mine_entity", locals_to_params(locals()), MineEntityResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def deconstruct_entity(
     unit_number: int | None = None,
     name: str | None = None,

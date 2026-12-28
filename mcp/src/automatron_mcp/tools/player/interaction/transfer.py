@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import Position, TransferItemsResult
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def transfer_items(
     item: str,
     count: int,

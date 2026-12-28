@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import (
     Area,
     BlueprintCatalogResult,
@@ -12,7 +13,7 @@ from automatron_mcp.types import (
 )
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def blueprint_catalog(
     ref: str | None = None,
     query: str | None = None,
@@ -41,7 +42,7 @@ async def blueprint_catalog(
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def export_blueprint(ref: str) -> BlueprintExportResult:
     """
     Export an exact blueprint or book record as a standard.
@@ -57,7 +58,7 @@ async def export_blueprint(ref: str) -> BlueprintExportResult:
     return await invoke("blueprint_export", {"ref": ref}, BlueprintExportResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def inspect_blueprint(
     ref: str,
     *,
@@ -79,7 +80,7 @@ async def inspect_blueprint(
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def find_sites(
     ref: str,
     surface: str,

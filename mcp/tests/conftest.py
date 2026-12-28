@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from automatron_mcp import tools  # noqa: F401  # importing registers every tool module
 from automatron_mcp.server import configure, server
 
 
@@ -117,6 +116,17 @@ class FakeBridge:
     async def lua(self, code: str) -> str:
         self.lua_calls.append(code)
         return "lua-result"
+
+
+# Register every scope (all enabled) so tool tests can call them.
+# Nothing registers on import; this runs once, at collection, with a
+# bridge configured so the scope probes answer.
+import automatron_mcp.prompts  # noqa: E402, F401  # noqa: F401
+import automatron_mcp.tools  # noqa: E402, F401
+from automatron_mcp.registry import Scope  # noqa: E402
+from automatron_mcp.scopes import set_tools  # noqa: E402
+
+set_tools(scopes=set(Scope), connected=True)
 
 
 def run_tool(bridge: FakeBridge, tool_name: str, **kwargs: Any) -> BaseModel:  # noqa: ANN401

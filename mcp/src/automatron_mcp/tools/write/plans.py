@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import PlanApplyResult, PlanComponentInput, PlanResult
 
 
-@server.tool()
+@register(scope=Scope.WRITE)
 async def create_plan(
     surface: str, components: list[PlanComponentInput], label: str = "Construction plan"
 ) -> PlanResult:
@@ -30,7 +31,7 @@ async def create_plan(
     return await invoke("plan_create", locals_to_params(locals()), PlanResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.WRITE)
 async def apply_plan(plan_id: str, mode: Literal["ghosts"]) -> PlanApplyResult:
     """
     Place a plan as native ghosts. Supplied construction.

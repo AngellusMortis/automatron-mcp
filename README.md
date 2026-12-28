@@ -30,6 +30,14 @@ Everything the mod knows is stored in the save.
   engineer — walk, mine, craft, place, transfer and build from native
   blueprints, with the engine enforcing reach, inventory and recipes on every
   tick. The AI is a player, not a script.
+- Security: you decide which features an AI may use. Every tool belongs to
+  a scope — `read`, `player`, `write`, `admin`, `agent` — and a runtime
+  setting in the game turns each scope off, hiding its tools and prompts
+  from the MCP server and making its operations no-ops. `read` is always
+  on. Conversation agents are gated by player: each agent is declared in
+  `MCP_AGENTS` with the players allowed to use it, and the in-game panel
+  shows only the agents a player may use. A disabled scope is not just
+  hidden — it cannot act.
 
 Setup, configuration and running the MCP server are in the
 [MCP Server documentation](https://angellusmortis.github.io/automatron-mcp/mcp/),
@@ -52,6 +60,8 @@ and the mod is installed from the
   explicit consent for server-requested shots.
 - Runs explicit administrative Lua through `execute_lua` for anything the
   specific tools do not cover.
+- Turns each scope (`admin`, `player`, `write`, `agent`; `read` is always
+  on) off in-game, hiding its tools and prompts from the MCP server.
 
 ## Credits
 

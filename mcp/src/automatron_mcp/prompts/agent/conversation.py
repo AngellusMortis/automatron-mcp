@@ -7,7 +7,7 @@ No live data: the prompt tells the LLM which tools to call. Imported from
 
 from __future__ import annotations
 
-from automatron_mcp.server import server
+from automatron_mcp.registry import Scope, register
 
 CONVERSATION_EXECUTOR = """\
 Act as an executor for the Automatron MCP conversation queue, unattended.
@@ -88,7 +88,7 @@ Rules:
 """
 
 
-@server.prompt()
+@register(scope=Scope.AGENT, kind="prompt")
 def conversation_executor() -> str:
     """
     Act as an executor for the conversation queue, unattended.

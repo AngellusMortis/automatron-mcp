@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import CraftResult, MoveToResult, Position, ShootAtResult
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def move_to(
     x: float,
     y: float,
@@ -29,7 +30,7 @@ async def move_to(
     return await invoke("move_to", locals_to_params(locals()), MoveToResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def craft(recipe: str, count: int = 1, quality: str | None = None) -> CraftResult:
     """
     Queue hand crafting using real ingredients and game time.
@@ -45,7 +46,7 @@ async def craft(recipe: str, count: int = 1, quality: str | None = None) -> Craf
     return await invoke("craft", locals_to_params(locals()), CraftResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def shoot_at(position: Position, seconds: float = 2) -> ShootAtResult:
     """
     Aim/shoot for a bounded duration with real weapons/ammo.

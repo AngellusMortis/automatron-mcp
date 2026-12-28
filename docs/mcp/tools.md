@@ -36,12 +36,15 @@ structured output (`structuredContent`); each tool's return annotation names its
 | Blueprint reference | A `ref` string such as `stored/3`. See [Blueprint References](../mod/api.md#blueprint-references).        |
 | Unset argument      | Sent as `null`. The mod then applies its own default.                                                     |
 
-Four kinds of tools exist, labelled on the first line of each description below.
-A future configuration will enable or disable each kind selectively:
+Five kinds of tools exist, labelled on the first line of each description below.
+Each kind is a scope, and the mod has a runtime-global setting that turns each
+scope off in-game (all default on; `read` cannot be disabled). When a scope is
+off, the MCP server hides its tools and prompts and its operations become
+no-ops. See [Scope Toggles](../mod/api.md#scope-toggles).
 
 - **read** — reads game information, without the AI engineer and without mutating
   save state: the inspection tools, `research` when it only reads, and the read-only
-  blueprint and plan tools.
+  blueprint and plan tools. Always enabled.
 - **write** — modifies save state directly, not through the AI engineer:
   `capture_blueprint`, `import_blueprint`, `research` when it queues a technology,
   `trains`, `create_plan` and `apply_plan`.
@@ -51,6 +54,9 @@ A future configuration will enable or disable each kind selectively:
   the position within build reach, and `craft` uses the engineer's own inventory.
 - **admin** — things a normal player cannot do or that disable achievements:
   `execute_lua`, `execute_command`, `set_game_speed` and `set_tick_paused`.
+- **agent** — polls and answers in-game conversation messages, neither reading
+  nor mutating the world through the engineer: the `conversation_*` tools and
+  the `conversation_executor` prompt.
 
 `move_to`, `mine_entity`, `craft` and `shoot_at` start an _action_ and return at once
 with an `action_id`. The engineer runs one action at a time. Poll `get_action_status`

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import ConfigureEntityResult, Position
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def configure_entity(
     unit_number: int | None = None,
     name: str | None = None,

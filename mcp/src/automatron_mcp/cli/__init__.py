@@ -11,20 +11,22 @@ from pathlib import Path
 import anyio
 from cyclopts import App
 
-from automatron_mcp import prompts, tools  # noqa: F401  # importing registers every prompt and tool module
 from automatron_mcp.agents import agents_from_env
 from automatron_mcp.bridge import Bridge
 from automatron_mcp.cli.camera import main as camera_main
 from automatron_mcp.cli.executor import main as executor_main
 from automatron_mcp.cli.probe import main as probe_main
-from automatron_mcp.server import configure, server
+from automatron_mcp.registry import Scope
+from automatron_mcp.server import configure, invoke, server
+from automatron_mcp.types import ScopeEnabledResult
 
-# PEP 690 lazy import: deferred until main() touches agent.conversation, so
-# the agent package (and its tool registrations) load only when the CLI runs.
-# `tools/__init__.py` and `prompts/__init__.py` do not import the agent
-# packages, so the agent prompts register only when main() runs too.
-lazy from automatron_mcp.prompts import agent as prompt_agent
-lazy from automatron_mcp.tools import agent
+# PEP 690 lazy imports: deferred until main() touches them, so the
+# scope leaf modules (and the agent registry) load only when the CLI
+# runs, not at import. `scopes` registers everything from them once
+# RCON connects; nothing registers on import.
+lazy from automatron_mcp import prompts, tools  # noqa: F401  # register leaf modules
+lazy from automatron_mcp.scopes import set_tools, sync
+lazy from automatron_mcp.tools.agent import conversation as agent_conversation
 
 ERROR_BOTH_PASSWORDS = (
     "Set only one of FACTORIO_RCON_PASSWORD and FACTORIO_RCON_PASSWORD_FILE"
@@ -112,9 +114,42 @@ def bridge_from_env(
     )
 
 
+async def enabled_scopes() -> set[Scope]:
+    """
+    Probe every scope's ``*_enabled`` operation and return the enabled ones.
+
+    Probe failures are swallowed: a scope whose probe fails is left
+    out, and the next heartbeat re-probes it. ``read`` is not probed:
+    ``set_tools`` always adds it.
+
+    Returns
+    -------
+    set[Scope]
+        The scopes whose probe reported ``enabled``.
+
+    """
+    enabled: set[Scope] = set()
+    for scope in Scope:
+        if scope is Scope.READ:
+            continue
+        try:
+            result = await invoke(f"{scope.value}_enabled", model=ScopeEnabledResult)
+        except Exception:  # noqa: BLE001, S112  # probe failure: leave scope out
+            continue
+        if result.enabled:
+            enabled.add(scope)
+    return enabled
+
+
 async def heartbeat(bridge: Bridge) -> None:
     """
     Ping the game every few seconds on the event loop.
+
+    A successful ping probes the scope settings and calls
+    ``set_tools`` with the enabled scopes and ``connected=True``; a
+    failed ping calls it with ``connected=False``, leaving only the
+    always-on connection tools. ``set_tools`` is idempotent, so a
+    steady connection changes nothing.
 
     Parameters
     ----------
@@ -123,8 +158,13 @@ async def heartbeat(bridge: Bridge) -> None:
 
     """
     while True:
-        with contextlib.suppress(OSError, RuntimeError):
+        try:
             await bridge.call("ping")
+        except OSError, RuntimeError:
+            set_tools(scopes=set(), connected=False)
+        else:
+            set_tools(scopes=await enabled_scopes(), connected=True)
+        await sync()
         await asyncio.sleep(HEARTBEAT_INTERVAL)
 
 
@@ -171,8 +211,9 @@ def main() -> None:
     bridge = bridge_from_env()
     logging.getLogger(__name__).info("bridge %s:%s", bridge.host, bridge.port)
     configure(bridge)
-    agent.conversation._REGISTRY.update(agents_from_env())  # noqa: SLF001
-    prompt_agent.conversation  # noqa: B018  # register the agent prompts
+    # Seed the agent registry the conversation tools read; the
+    # heartbeat registers every scope once RCON answers a ping.
+    agent_conversation._REGISTRY.update(agents_from_env())  # noqa: SLF001
     anyio.run(
         _run,
         bridge,

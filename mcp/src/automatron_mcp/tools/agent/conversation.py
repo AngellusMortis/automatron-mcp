@@ -11,7 +11,8 @@ only, no code copied.
 from __future__ import annotations
 
 from automatron_mcp.agents import registry_for_poll
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import (
     ConversationClaimResult,
     ConversationOkResult,
@@ -28,7 +29,7 @@ CONVERSATION_TOOLS = (
 )
 
 
-@server.tool()
+@register(scope=Scope.AGENT)
 async def conversation_poll(
     agent: str,
     *,
@@ -53,7 +54,7 @@ async def conversation_poll(
     return await invoke("conversation_poll", params, ConversationPollResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.AGENT)
 async def conversation_claim(id: int) -> ConversationClaimResult:  # noqa: A002
     """
     Claim one pending message: mark it thinking and read its context.
@@ -72,7 +73,7 @@ async def conversation_claim(id: int) -> ConversationClaimResult:  # noqa: A002
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.AGENT)
 async def conversation_release(id: int) -> ConversationOkResult:  # noqa: A002
     """
     Put a thinking message back in the queue, marking the agent offline.
@@ -88,7 +89,7 @@ async def conversation_release(id: int) -> ConversationOkResult:  # noqa: A002
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.AGENT)
 async def conversation_reply(id: int, text: str) -> ConversationOkResult:  # noqa: A002
     """
     Answer a thinking message and print the reply to its player.
@@ -104,7 +105,7 @@ async def conversation_reply(id: int, text: str) -> ConversationOkResult:  # noq
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.AGENT)
 async def conversation_deliver_blueprint(
     id: int,  # noqa: A002
     data: str,

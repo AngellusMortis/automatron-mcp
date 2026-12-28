@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import Area, BlueprintInspectResult, BlueprintRecord
 
 
-@server.tool()
+@register(scope=Scope.WRITE)
 async def capture_blueprint(
     surface: str,
     area: Area,
@@ -31,7 +32,7 @@ async def capture_blueprint(
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.WRITE)
 async def import_blueprint(data: str) -> BlueprintInspectResult:
     """
     Import an exported blueprint or nested book into.

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke
 from automatron_mcp.types import (
     AgentStatusResult,
     RenameAgentResult,
@@ -11,7 +12,7 @@ from automatron_mcp.types import (
 )
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def get_agent_status() -> AgentStatusResult:
     """
     Read the independent AI character's actual inventory, position and action.
@@ -25,7 +26,7 @@ async def get_agent_status() -> AgentStatusResult:
     return await invoke("agent_status", model=AgentStatusResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def respawn_agent() -> RespawnAgentResult:
     """
     Respawn the independent AI character if it is dead or.
@@ -41,7 +42,7 @@ async def respawn_agent() -> RespawnAgentResult:
     return await invoke("respawn_agent", {}, RespawnAgentResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def rename_agent(name: str) -> RenameAgentResult:
     """
     Rename the AI engineer.
@@ -55,7 +56,7 @@ async def rename_agent(name: str) -> RenameAgentResult:
     return await invoke("rename_agent", {"name": name}, RenameAgentResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def set_agent_color(r: float, g: float, b: float) -> SetAgentColorResult:
     """
     Set the AI engineer's color (each channel 0 to 255).

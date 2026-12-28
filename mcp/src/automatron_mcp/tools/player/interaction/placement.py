@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import PlaceEntityResult, Position, PreflightResult
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def preflight_action(
     kind: Literal["place", "pickup"],
     item: str,
@@ -37,7 +38,7 @@ async def preflight_action(
     return await invoke("preflight_action", locals_to_params(locals()), PreflightResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.PLAYER)
 async def place_entity(
     item: str,
     position: Position,

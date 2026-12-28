@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Literal
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import (
     AttentionResult,
     PlanProductionResult,
@@ -15,7 +16,7 @@ from automatron_mcp.types import (
 )
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def list_prototypes(
     kind: Literal["entity", "item", "recipe", "technology", "tile"] = "entity",
     query: str | None = None,
@@ -36,7 +37,7 @@ async def list_prototypes(
     return await invoke("prototypes", locals_to_params(locals()), PrototypesResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def list_recipes(
     query: str | None = None,
     *,
@@ -58,7 +59,7 @@ async def list_recipes(
     return await invoke("recipes", locals_to_params(locals()), RecipesResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def production_stats(
     item: str,
     force: str | None = None,
@@ -78,7 +79,7 @@ async def production_stats(
     )  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def attention(
     surface: str | None = None,
     force: str | None = None,
@@ -103,7 +104,7 @@ async def attention(
     return await invoke("attention", locals_to_params(locals()), AttentionResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def plan_production(
     item: str,
     rate: float = 10,

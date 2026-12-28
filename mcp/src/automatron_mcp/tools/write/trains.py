@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from automatron_mcp.server import invoke, locals_to_params, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import TrainSchedule, TrainsResult
 
 
-@server.tool()
+@register(scope=Scope.WRITE)
 async def trains(
     train_id: int | None = None,
     surface: str | None = None,

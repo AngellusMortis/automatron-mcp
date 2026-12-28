@@ -4,33 +4,16 @@ from __future__ import annotations
 
 import resource
 
-from automatron_mcp.server import invoke, server
+from automatron_mcp.registry import Scope, register
+from automatron_mcp.server import invoke
 from automatron_mcp.types import (
     EntityMetricsResult,
     MemoryMetricsResult,
     PerformanceMetricsResult,
-    ServerStatusResult,
 )
 
 
-@server.tool()
-async def server_status() -> ServerStatusResult:
-    """
-    Read server status: tick, pause, speed, players, mods, difficulty.
-
-    and evolution. Adapted from Factorio MCP Server 1.0.3 (chengjiang,
-    GPLv3) — idea only, no code copied.
-
-    Returns
-    -------
-    ServerStatusResult
-        The tool result as a model.
-
-    """
-    return await invoke("server_status", model=ServerStatusResult)  # type: ignore[return-value]
-
-
-@server.tool()
+@register(scope=Scope.READ)
 async def performance_metrics() -> PerformanceMetricsResult:
     """
     Read UPS, game speed and tick pause state.
@@ -47,7 +30,7 @@ async def performance_metrics() -> PerformanceMetricsResult:
     return await invoke("performance_metrics", model=PerformanceMetricsResult)  # type: ignore[return-value]
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def memory_metrics() -> MemoryMetricsResult:
     """
     Read connected players, surface chunk counts and research queues.
@@ -66,7 +49,7 @@ async def memory_metrics() -> MemoryMetricsResult:
     return result
 
 
-@server.tool()
+@register(scope=Scope.READ)
 async def entity_metrics() -> EntityMetricsResult:
     """
     Read a per-surface entity census: total, top types and top forces.
