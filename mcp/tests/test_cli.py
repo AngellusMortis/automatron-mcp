@@ -86,6 +86,7 @@ def test_main_stdio_transport(monkeypatch: pytest.MonkeyPatch) -> None:
     server_ran: list[tuple[Any, ...]] = []
 
     monkeypatch.setenv("FACTORIO_RCON_PASSWORD", "pw")
+    monkeypatch.setenv("MCP_AUTH_DISABLED", "true")
     monkeypatch.setenv("MCP_TRANSPORT", "stdio")
 
     class FakeServer:
@@ -300,6 +301,7 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     server_ran: list[tuple[Any, ...]] = []
 
     monkeypatch.setenv("FACTORIO_RCON_PASSWORD", "pw")
+    monkeypatch.setenv("MCP_AUTH_DISABLED", "true")
 
     original_bridge_from_env = cli.bridge_from_env
 

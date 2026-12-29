@@ -12,6 +12,12 @@ import anyio
 from cyclopts import App
 
 from automatron_mcp.agents import agents_from_env
+from automatron_mcp.auth import (
+    AUTH_DISABLED_WARNING,
+    auth_disabled,
+    auth_from_env,
+    set_auth,
+)
 from automatron_mcp.bridge import Bridge
 from automatron_mcp.cli.camera import main as camera_main
 from automatron_mcp.cli.executor import main as executor_main
@@ -224,6 +230,22 @@ app.command(executor_main, name="executor")
 app.command(probe_main, name="probe")
 
 
+def _configure_auth() -> None:
+    """Wire static Bearer token auth, or fail when no token is set."""
+    if auth_disabled():
+        logging.getLogger(__name__).warning(AUTH_DISABLED_WARNING)
+        set_auth(None)
+        return
+    tokens = auth_from_env()
+    if not tokens:
+        msg = (
+            "No auth tokens configured: set MCP_AUTH_TOKEN, "
+            "MCP_READ_AUTH_TOKEN or MCP_AUTH_TOKENS"
+        )
+        raise ValueError(msg)
+    set_auth(tokens)
+
+
 @app.command(name="mcp")
 def main() -> None:
     """Run the MCP server from environment configuration."""
@@ -243,6 +265,7 @@ def main() -> None:
     # register in REGISTRY before the heartbeat calls set_tools.
     prompts.agent  # noqa: B018  # noqa: F401
     tools  # noqa: B018
+    _configure_auth()
     configure(bridge)
     # Seed the agent registry the conversation tools read; the
     # heartbeat registers every scope once RCON answers a poll.

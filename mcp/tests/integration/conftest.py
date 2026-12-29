@@ -161,6 +161,7 @@ def mcp() -> Iterator[Session]:
             "FACTORIO_RCON_PASSWORD", "test-password"
         ),
         "MCP_PORT": str(mcp_port),
+        "MCP_AUTH_DISABLED": "true",
         "PATH": os.environ["PATH"],
     }
     loop = asyncio.new_event_loop()

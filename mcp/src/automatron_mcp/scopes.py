@@ -23,8 +23,6 @@ import logging
 from typing import Any
 lazy from collections.abc import Callable
 
-from fastmcp.prompts.base import Prompt
-
 from automatron_mcp.registry import REGISTRY, RegistryEntry, Scope
 from automatron_mcp.server import server
 
@@ -53,7 +51,7 @@ def _apply(entry: RegistryEntry[Callable[..., Any]], *, enabled: bool) -> None:
         with contextlib.suppress(KeyError):
             server.local_provider.remove_prompt(entry.operation)
         if enabled:
-            server.add_prompt(Prompt.from_function(entry.fn))
+            server.add_prompt(entry.fn)
         return
     with contextlib.suppress(KeyError):
         server.local_provider.remove_tool(entry.operation)

@@ -54,6 +54,8 @@ and the mod is installed from the
   sites and place plans as ghosts.
 - Reads server status, UPS and memory metrics, and runs an in-game health
   built-in checks.
+- Gates tools behind static Bearer tokens: each token carries its own set of
+  scopes, so a read-only client sees only read tools.
 - Runs control operations: console commands, game speed, tick pause and saving.
 - Watches for you: the `attention` tool reports only what needs action right
   now, and a camera panel follows the engineer and saves screenshots, with

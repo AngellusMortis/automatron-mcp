@@ -16,6 +16,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Literal, TypeVar
 
+from fastmcp.prompts.function_prompt import PromptMeta
+from fastmcp.tools.function_tool import ToolMeta
+
 F = TypeVar("F", bound=Callable[..., Any])
 
 
@@ -82,6 +85,11 @@ def register(
             enabled=False,
             kind=kind,
             fn=fn,
+        )
+        # Default FastMCP metadata, so ``scopes.set_tools`` can add the
+        # function even before ``auth.set_auth`` stamps a scope check.
+        fn.__fastmcp__ = (  # type: ignore[ty:missing-attribute]
+            PromptMeta() if kind == "prompt" else ToolMeta()
         )
         return fn
 

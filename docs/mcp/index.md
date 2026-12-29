@@ -41,7 +41,7 @@ mod.
 
 ## Configuration
 
-The server reads seven environment variables and takes no command-line arguments.
+The server reads eleven environment variables and takes no command-line arguments.
 The password can come from either `FACTORIO_RCON_PASSWORD` or
 `FACTORIO_RCON_PASSWORD_FILE`, but not both: setting both exits at startup.
 
@@ -54,6 +54,24 @@ The password can come from either `FACTORIO_RCON_PASSWORD` or
 | `MCP_HOST`                    | `0.0.0.0`   | Address the Streamable HTTP server binds to                                                                                                                                                    |
 | `MCP_PORT`                    | `8000`      | Streamable HTTP port, an integer from 1 to 65535                                                                                                                                               |
 | `MCP_TRANSPORT`               | `http`      | SDK transport: `http` (Streamable HTTP) or `stdio`                                                                                                                                             |
+| `MCP_AUTH_TOKEN`              | none        | Bearer token with all scopes. At least one token is required unless `MCP_AUTH_DISABLED` is `true`.                                                                                             |
+| `MCP_READ_AUTH_TOKEN`         | none        | Bearer token with the `read` scope only.                                                                                                                                                       |
+| `MCP_AUTH_TOKENS`             | none        | JSON array of `{"name", "scopes", "token"}` entries, each token carrying its own scope set.                                                                                                    |
+| `MCP_AUTH_DISABLED`           | `false`     | `true` disables auth: every tool is visible and no `Authorization` header is required. Logs a startup warning.                                                                                 |
+
+## Authentication
+
+Every request sends an `Authorization: Bearer <token>` header. A token's
+scopes decide which tools it can see and call, on top of the mod-controlled
+scope settings: a tool is visible only when its scope is both enabled by the
+mod and in the token's scope set. Requests with no or invalid header get
+401; calling a tool outside the token's scopes gets 403.
+
+At least one token is required at startup; the server exits with a
+`ValueError` otherwise. `MCP_AUTH_DISABLED=true` overrides that, with a
+startup warning: **AUTH DISABLED: Do not expose the MCP over the public
+Internet with no authentication.** The `stdio` transport ignores tokens
+(auth off), since it is local-only.
 
 ## Running
 
