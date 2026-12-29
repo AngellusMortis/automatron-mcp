@@ -45,6 +45,7 @@ dev = [
     "coverage>=7",
     "pytest>=8",
     "pytest-asyncio>=1.1",
+    "pytest-timeout",
     "ruff>=0.17,<0.18",
     "ty>=1.0",
     "rumdl>=0.4",
@@ -60,6 +61,13 @@ dev = [
 norecursedirs = ["integration"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
+# No unbounded tests: every MCP unit test gets a strict 10s cap. The
+# thread method interrupts the main thread via PyThreadState_SetAsyncExc,
+# which still fires while an event loop is running (signal only fires
+# between callbacks). E2E tests override this per file in
+# tests/integration/conftest.py.
+timeout = 10
+timeout_method = "thread"
 
 # Devmode (PYTHONDEVMODE in .bin/test) makes ResourceWarnings fire for
 # unclosed files and sockets. Every warning fails the test, not just

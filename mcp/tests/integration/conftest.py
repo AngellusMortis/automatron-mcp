@@ -26,6 +26,32 @@ from pydantic import BaseModel
 
 from automatron_mcp.server import server as _server
 
+# Per-file timeouts, set in the hook below: no unbounded tests, ever.
+# `mcp` is session-scoped and the server binds with a 5s deadline,
+# so a fixture (not a test) failure is still bounded by the hook.
+# Defaults from pyproject.toml do not reach here: norecursedirs
+# excludes integration from the root collection, so set timeouts
+# explicitly per file instead of relying on a global 10s.
+TIMEOUTS = {
+    # action tests poll get_action_status while the engineer walks
+    # (timeout_seconds=120 in the tool call) and shoot_at takes 2s
+    "test_actions.py": 120,
+    # heartbeat waits (2 x HEARTBEAT_WAIT) plus tool calls
+    "test_scopes.py": 30,
+    # single tool calls plus the reset_world fixture
+    "test_ping.py": 30,
+    "test_world.py": 30,
+    "test_place.py": 30,
+}
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Apply a per-file timeout to every e2e test."""
+    for item in items:
+        seconds = TIMEOUTS.get(item.path.name)
+        if seconds is not None:
+            item.add_marker(pytest.mark.timeout(seconds, method="thread"))
+
 
 async def _call_tool(
     client: Client[Any],
