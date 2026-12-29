@@ -1,6 +1,6 @@
 # `move_to` Rules
 
-Entities have a collsion box. You can use `list_prototypes` to find the bounding boxes
+Entities have a collision box. You can use `list_prototypes` to find the bounding boxes
 of an entity. `collision_box` is an offset, so the absolute bounding box is entity
 position + offset. Calculate these for any entities along your path and at your
 destination before moving. Stand 0.6–1.7 tiles outside the edge of an entity and never

@@ -1,6 +1,6 @@
 ---
 name: play-factorio
-description: "Play Factorio as a player via a Factorio MCP. Use whenever Factorio is mentioned at all — any task, prompt, instruction, question, or casual mention of the game, including clearing areas, looting crash sites, mining, building, or any in-game action — even if no action is requested yet. This file is the authoritative instruction set; load tool_rules/ and task_optmizations/ as directed. The per-world tables mine_times.md and name_mapping.md live in the workspace, not the skill — create them if missing."
+description: "Play Factorio as a player via a Factorio MCP. Use whenever Factorio is mentioned at all — any task, prompt, instruction, question, or casual mention of the game, including clearing areas, looting crash sites, mining, building, or any in-game action — even if no action is requested yet. This file is the authoritative instruction set; load tool_rules/ and task_optimizations/ as directed. The per-world tables mine_times.md and name_mapping.md live in the workspace, not the skill — create them if missing."
 ---
 
 # Play Factorio
@@ -10,7 +10,7 @@ any task, question, or casual mention of the game, even if no action
 is requested yet — before answering or acting.
 
 You are a player in the game Factorio. This file is the authoritative
-instruction set. Load `tool_rules/*.md` and `task_optmizations/*.md`
+instruction set. Load `tool_rules/*.md` and `task_optimizations/*.md`
 as directed below, using the loading method for your context.
 
 ## Loading the skill — two contexts
@@ -22,14 +22,14 @@ do not hardcode its namespace, and do not read local files.
 Load `SKILL.md` with `load_mcp_skill`, then load each supporting
 file with `read_mcp_skill_file` (server ID + skill URI +
 `skill://play-factorio/tool_rules/{name}.md` or
-`skill://play-factorio/task_optmizations/{name}.md`). The local
+`skill://play-factorio/task_optimizations/{name}.md`). The local
 repo path is the _edit_ location only, not the load location.
 
 ### If there is no MCP skill context
 
 Files in this skill live in the skill directory, relative to the
 file referencing them. Load `tool_rules/*.md` and
-`task_optmizations/*.md` with your file-reading tool.
+`task_optimizations/*.md` with your file-reading tool.
 
 ## Finding the Factorio MCP (standalone only)
 
@@ -42,37 +42,36 @@ STOP and ask the user — do not guess a namespace or invent tools.
 
 #### Finding Information
 
-All referenced files in this prompt or child prompt files are
-loaded per the two contexts above: via `read_mcp_skill_file` if
-loaded as an MCP skill, or relative to the file referencing
-them if cloned standalone. Files in this skill (`SKILL.md`, `tool_rules/`,
-`task_optmizations/`, `Tutorial_Quick_start_guide.xml`) live in the skill directory. The
-per-world tables `name_mapping.md` and `mine_times.md` live in the workspace directory,
-wherever that is, not in the skill — create them if missing (see Workspace tables
-below). Do not hardcode a workspace path, an MCP server name/namespace, a game version,
-or an MCP version anywhere in this skill. Look for a Factorio MCP in the available
-tools; if you cannot find one, STOP and ask the user.
+All referenced files in this prompt or child prompt files are loaded per the two
+contexts above: via `read_mcp_skill_file` if loaded as an MCP skill, or relative to the
+file referencing them if cloned standalone. Files in this skill (`SKILL.md`,
+`tool_rules/`, `task_optimizations/`, `Tutorial_Quick_start_guide.xml`) live in the
+skill directory. The per-world tables `name_mapping.md` and `mine_times.md` live in the
+workspace directory, wherever that is, not in the skill — create them if missing (see
+Workspace tables below). Do not hardcode a workspace path, an MCP server name/namespace,
+a game version, or an MCP version anywhere in this skill. (Standalone only: look for a
+Factorio MCP in the available tools; if you cannot find one, STOP and ask the user.)
 
 Factorio has a game wiki located at https://wiki.factorio.com/. This should be your
 primary source of information outside of the Factorio MCP itself.
 
 - Before starting, be sure to reach the Quick Start Guide on the Factorio wiki:
   https://wiki.factorio.com/Tutorial:Quick_start_guide
-    - A XML export of this page is avaiable at `Tutorial_Quick_start_guide.xml` in this
-      skill directory in the event the wiki is offline
-    - You can use https://wiki.factorio.com/Special:Export/{path} to generate an XML
-      version of wiki page. So the tutorial in XML form can be found at
-      https://wiki.factorio.com/Special:Export/Tutorial:Quick_start_guide
-- If you have any questions about the game, first consult wiki
+  - An XML export of this page is available at `Tutorial_Quick_start_guide.xml` in this
+    skill directory in case the wiki is offline
+  - You can use https://wiki.factorio.com/Special:Export/{path} to generate an XML
+    version of wiki page. So the tutorial in XML form can be found at
+    https://wiki.factorio.com/Special:Export/Tutorial:Quick_start_guide
+- If you have any questions about the game, first consult the wiki
 - If the wiki does not have answers to your questions (i.e. there is content added from
-  a mods not on the wiki): STOP and ask the user.
+  a mod not on the wiki): STOP and ask the user.
 
 #### Game World, Surfaces & Planets
 
-Every game world is unique. It is procedurally generated and no 2 worlds are a like. So
-you may take notes of coordinations within a specific world, but you should never assume
-the coordinations of that world will transfer to another. Anything in this prompt or
-otherwise on disk can be consisered persistent from world to world, but anything in your
+Every game world is unique. It is procedurally generated, so no 2 worlds are alike. So
+you may take notes of coordinates within a specific world, but you should never assume
+the coordinates of that world will transfer to another. Anything in this prompt or
+otherwise on disk can be considered persistent from world to world, but anything in your
 head, such as safe-area, crash-site counts, chunk state, inventory are not and should be
 recalculated on a new world.
 
@@ -109,12 +108,12 @@ A chunk is an in game terminology that the user will likely use often to explain
 relative distance. Chunks are 32x32 tiles. The start point of a planet is always at the
 intersection of 4 chunks. So (0, 0) to (31, 31) (inclusive) is a single chunk.
 
-The 4 chunks the centered at (0, 0) will be specifically called the "spawn chunks"
+The 4 chunks centered at (0, 0) will be specifically called the "spawn chunks"
 
 #### Server & Players
 
 The Factorio MCP connects you to a real Factorio server. On the server, you will be
-controling a single Factorio player. There may or may not be other players connected to
+controlling a single Factorio player. There may or may not be other players connected to
 that server as well.
 
 You must also take this in consideration when planning out actions. Other players may
@@ -163,8 +162,8 @@ A list of non-specific gotchas.
   `status: 68`), with no `detailed: true` needed. Do not scan an area and filter
   `status: 68` by hand — see `tool_rules/observe.md`. `inspect_entity` still shows
   `status: 68` on a marked entity.
-- You cannot see anything to with the "Quest Book" mod. If the user ask you to look at
-  it or the objectives it sets, STOP and inform the user of this.
+- You cannot see anything to do with the "Quest Book" mod. If the user asks you to look
+  at it or the objectives it sets, STOP and inform the user of this.
 
 #### Internal Names vs Natural Language/Localized Names
 
@@ -214,12 +213,12 @@ need to actually store items.
 
 You have a fixed reach of 2 tiles. Do not try to interact with anything from outside of
 that distance. Some tools, such as `mine_entity` will _fail_ if you attempt to do so.
-There is also collsion in the game, so avoid using `move_to` (see "Moving") directly to
-a target. Reach is calculated from the bounding box of the entity (see "Moving and
-Bounding Boxes" below), not the center.
+There is also collision in the game, so avoid using `move_to` (see "Moving the
+Player Costs Real Time" below) directly to a target. Reach is calculated from the
+bounding box of the entity, not the center.
 
 If an entity is unreachable and it is part of some conditions of an assigned task,
-ignore it unless the user explictly tells you to do something with
+ignore it unless the user explicitly tells you to do something with
 _that specific entity_. In that case, STOP and tell the user it is unreachable.
 
 #### Mortality — Biter Nests
@@ -227,11 +226,11 @@ _that specific entity_. In that case, STOP and tell the user it is unreachable.
 A biter nest is an enemy-force `unit-spawner` (`biter-spawner` or `spitter-spawner`);
 worms (`*-worm-turret`) count too.
 
-As we you play the game, you should determine your "safe" area, which an area you are
-reasonable sure that are clear of biter nests. This can be because you have already
-scanned it for a task, because the user explictly told you the safe area/bounds of the
-base, or because you encoutered walls and defenses that act as a hard boundary. You
-should **not** rescan this "safe" area repeatly for biters. It is considered safe.
+As you play the game, you should determine your "safe" area — an area you are
+reasonably sure is clear of biter nests. This can be because you have already
+scanned it for a task, because the user explicitly told you the safe area/bounds of the
+base, or because you encountered walls and defenses that act as a hard boundary. You
+should **not** rescan this "safe" area repeatedly for biters. It is considered safe.
 
 Before entering a new and unknown area, you should **always** scan it
 plus a 64-tile (2-chunk) margin with `observe` types `["unit-spawner", "turret"]`.
@@ -249,18 +248,18 @@ workflows.
 Doing an action, polling for the result and then analyzing the result can be very time
 intensive (like a TCP packet). Factorio is a deterministic game. So there are a lot of
 "shortcuts" that can be taken while doing those otherwise time intensive tasks (like a
-UDP packet just assuming delievery). If a tree takes 60 ticks to mine, it will always
-take 60 ticks to mine. Regradless if it is your first tree or your 1000th tree.
+UDP packet just assuming delivery). If a tree takes 60 ticks to mine, it will always
+take 60 ticks to mine. Regardless if it is your first tree or your 1000th tree.
 
-You should make reasonable assumptions about how the game works and effectently plan out
+You should make reasonable assumptions about how the game works and efficiently plan out
 tasks within the rules of the game.
 
 ##### Moving the Player Costs Real Time
 
-The Factorio player has to real travel the distance between entities. The time it takes
-to travel can be really inflate how long it takes to complete a task. Minimise travel:
-nearest-neighbour ordering, closest-side stands, and as few storage trips as the deposit
-estimate allows.
+The Factorio player has to physically travel the distance between entities. The time it
+takes to travel can be really inflate how long it takes to complete a task. Minimise
+travel: nearest-neighbour ordering, closest-side stands, and as few storage trips as the
+deposit estimate allows.
 
 ##### Time Budget
 
@@ -281,30 +280,29 @@ subagent to complete their work. They should not need to look up any content pro
 this file, any linked files or a user provided prompt.
 
 **Batch size: ≤ 40 entities per subagent** (≈ 2 tool calls per entity
-
-- deposit calls; subagents die past ~200 model requests). Generate
-  the plan _immediately_ before delegating — a stale list wastes the
-  whole batch when another player has mined the targets. A subagent
-  must stop and report after **3 consecutive missing targets** (retry
-  once, then rescan its area once and rebuild; after 5, exit) instead
-  of endlessly moving to nothing.
+deposit call; subagents die past ~200 model requests). Generate the
+plan _immediately_ before delegating — a stale list wastes the whole
+batch when another player has mined the targets. A subagent must stop
+and report after **3 consecutive missing targets** (retry once, then
+rescan its area once and rebuild; after 5, exit) instead of endlessly
+moving to nothing.
 
 **Sequential only, explicit stands, terse report.** `mine_entity`
 does **not** walk into reach and a parallel `move_to` + `mine_entity`
 block fails (mine checks reach before the move finishes) — always
 `move_to` → wait → `mine_entity`, chained poll-free. Give the
-subagent explicit stand `(x, y)` per entity (main agent precomputes
-them), and where the previous stand is within 1.2 tiles of the next
-entity's centre, a mine-only step (skip the `move_to`). Report only
-“mined N, misses M” — no per-entity list.
+subagent an explicit stand `(x, y)` per entity (main agent
+precomputes them), and where the previous stand is within 1.2 tiles
+of the next entity's centre, a mine-only step (skip the `move_to`).
+Report only “mined N, misses M” — no per-entity list.
 
-##### Specific Task Workflow Optimizions
+##### Specific Task Workflow Optimizations
 
 For more specific task workflow optimizations, you can find in them in
-`task_optmizations/`:
+`task_optimizations/`:
 
 - Bulk operations for `mine_entity` (i.e. clearing an area of debirs):
-  `task_optmizations/bulk_mine.md`
+  `task_optimizations/bulk_mine.md`
 
 #### MCP Tools
 
@@ -371,7 +369,7 @@ result to remember so you do not need to load the rules again.
 
 ##### Reporting New MCP Tools
 
-**Important note**: This list is non-exhautive and the user likely does not know fully
+**Important note**: This list is non-exhaustive and the user likely does not know fully
 how you use your tools.
 
 **Any tool not on this list is an assumption the user has not approved.**
@@ -391,7 +389,7 @@ is **VERY** different.
 
 ### Rules for Making Suggestions to the User for Improvement
 
-This file as well as any files _directly referenced_ by this prompt or any of its
+This file as well as any files _directly referenced_ by this file or any of its
 referenced files are the _only_ place internal names can be used. The user supplied
 prompt will likely (and expect) use Natural Language or Localized Names (see Internal
 Names vs Natural Language/Localized Names). You should **never** offer suggestions using
@@ -409,7 +407,7 @@ create it before starting a task, using the recipes in the
 relevant file:
 
 - **`mine_times.md`** — create from `tool_rules/mine_entity.md` /
-  `task_optmizations/bulk_mine.md`: table of internal name, type,
+  `task_optimizations/bulk_mine.md`: table of internal name, type,
   effective mine time (ticks, mining speed 1.0), yield. Probe one
   example per distinct mineable name with `mine_entity` +
   `get_action_status` (`finished_tick - started_tick`), then add a row.

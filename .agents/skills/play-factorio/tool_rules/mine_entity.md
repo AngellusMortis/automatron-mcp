@@ -1,7 +1,7 @@
 # `mine_entity` Rules
 
 Both "Inventory" and "Fixed Reach" limitations apply to this tool. You can only mine
-entites with your reach and mining entities will likely cause them to go into your
+entities within your reach and mining entities will likely cause them to go into your
 inventory.
 
 When calling `mine_entity`, the call itself is async. Your player will be locked mining
@@ -34,7 +34,7 @@ they will delete them:
 - `crash-site-spaceship-wreck-medium-{1,2,3}`
 - `crash-site-spaceship-wreck-small-{1,2,3,4,5,6}`
 - any entity that are `simple-entity-with-owner`
-- any entity with a `resource` type <- you may `mine_entity` these if explictly told to
+- any entity with a `resource` type <- you may `mine_entity` these if explicitly told to
 - any entity with a `corpse` type (e.g. `tree-ash-stump`) — not mineable by
   `mine_entity`: mining runs until the action timeout and never finishes. Leave corpses;
   they decay on their own.
