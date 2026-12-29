@@ -64,8 +64,8 @@ to stop it.
 
 ## 4. The loop
 
-Loop forever, in the foreground. You do steps 1–2 only; a subagent does
-steps 3–4:
+Loop forever, in the foreground. You do steps 1-2 only; a subagent does
+steps 3-4:
 
 1. Poll `conversation_poll` with the agent name. It returns only that
    agent's pending messages and marks the agent online, so poll again as
