@@ -41,23 +41,24 @@ mod.
 
 ## Configuration
 
-The server reads eleven environment variables and takes no command-line arguments.
+The server reads twelve environment variables and takes no command-line arguments.
 The password can come from either `FACTORIO_RCON_PASSWORD` or
 `FACTORIO_RCON_PASSWORD_FILE`, but not both: setting both exits at startup.
 
-| Variable                      | Default     | Purpose                                                                                                                                                                                        |
-| ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FACTORIO_RCON_PASSWORD`      | none        | RCON password                                                                                                                                                                                  |
-| `FACTORIO_RCON_PASSWORD_FILE` | none        | Path of a file that holds the password. Mutually exclusive with `FACTORIO_RCON_PASSWORD`. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed. |
-| `FACTORIO_RCON_HOST`          | `127.0.0.1` | RCON host.                                                                                                                                                                                     |
-| `FACTORIO_RCON_PORT`          | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                          |
-| `MCP_HOST`                    | `0.0.0.0`   | Address the Streamable HTTP server binds to                                                                                                                                                    |
-| `MCP_PORT`                    | `8000`      | Streamable HTTP port, an integer from 1 to 65535                                                                                                                                               |
-| `MCP_TRANSPORT`               | `http`      | SDK transport: `http` (Streamable HTTP) or `stdio`                                                                                                                                             |
-| `MCP_AUTH_TOKEN`              | none        | Bearer token with all scopes. At least one token is required unless `MCP_AUTH_DISABLED` is `true`.                                                                                             |
-| `MCP_READ_AUTH_TOKEN`         | none        | Bearer token with the `read` scope only.                                                                                                                                                       |
-| `MCP_AUTH_TOKENS`             | none        | JSON array of `{"name", "scopes", "token"}` entries, each token carrying its own scope set.                                                                                                    |
-| `MCP_AUTH_DISABLED`           | `false`     | `true` disables auth: every tool is visible and no `Authorization` header is required. Logs a startup warning.                                                                                 |
+| Variable                         | Default     | Purpose                                                                                                                                                                                        |
+| -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FACTORIO_RCON_PASSWORD`         | none        | RCON password                                                                                                                                                                                  |
+| `FACTORIO_RCON_PASSWORD_FILE`    | none        | Path of a file that holds the password. Mutually exclusive with `FACTORIO_RCON_PASSWORD`. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed. |
+| `FACTORIO_RCON_HOST`             | `127.0.0.1` | RCON host.                                                                                                                                                                                     |
+| `FACTORIO_RCON_PORT`             | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                          |
+| `MCP_HOST`                       | `0.0.0.0`   | Address the Streamable HTTP server binds to                                                                                                                                                    |
+| `MCP_PORT`                       | `8000`      | Streamable HTTP port, an integer from 1 to 65535                                                                                                                                               |
+| `MCP_TRANSPORT`                  | `http`      | SDK transport: `http` (Streamable HTTP) or `stdio`                                                                                                                                             |
+| `MCP_AUTH_TOKEN`                 | none        | Bearer token with all scopes. At least one token is required unless `MCP_AUTH_DISABLED` is `true`.                                                                                             |
+| `MCP_READ_AUTH_TOKEN`            | none        | Bearer token with the `read` scope only.                                                                                                                                                       |
+| `MCP_AUTH_TOKENS`                | none        | JSON array of `{"name", "scopes", "token"}` entries, each token carrying its own scope set.                                                                                                    |
+| `MCP_AUTH_DISABLED`              | `false`     | `true` disables auth: every tool is visible and no `Authorization` header is required. Logs a startup warning.                                                                                 |
+| `MCP_USER_AUTH_TOKEN_EXPIRATION` | `8h`        | Lifetime of a user token minted from `/mcp token`. Seconds, or `<number><s\|m\|h\|d>` parts like `8h` or `1h30m`.                                                                              |
 
 ## Authentication
 
@@ -72,6 +73,18 @@ At least one token is required at startup; the server exits with a
 startup warning: **AUTH DISABLED: Do not expose the MCP over the public
 Internet with no authentication.** The `stdio` transport ignores tokens
 (auth off), since it is local-only.
+
+## User tokens
+
+A player can request a personal token with `/mcp token [scope1,scope2]`
+in the game. The mod queues a `create_user_token` event; the heartbeat
+mints a token with `secrets.token_urlsafe(32)`, stores it in memory (one
+active token per player, `read` always granted), and pushes it back to
+the mod with the internal-only `return_user_token` operation, which pops
+a GUI for the requesting player with the token in a read-only text box
+and its expiration. The token resolves like any other Bearer token, but
+it is never persisted: a restart loses it. It expires after
+`MCP_USER_AUTH_TOKEN_EXPIRATION` (default `8h`).
 
 ## Running
 

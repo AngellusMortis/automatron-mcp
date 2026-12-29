@@ -12,13 +12,14 @@ The mod is used from inside the game in two ways:
 
 The mod registers `/mcp`. Its handler runs on the mod's state.
 
-| Sent By  | Command                   | Effect                                          |
-| -------- | ------------------------- | ----------------------------------------------- |
-| A player | `/mcp camera`             | Opens or closes the camera panel of that player |
-| A player | `/mcp health`             | Prints `mcp health: N/N passed` for that player |
-| A player | `/mcp health json`        | Prints the full health report as JSON           |
-| A player | `/mcp` with anything else | Prints `Usage: /mcp camera                      | /mcp health [json]` to that player |
-| RCON     | `/mcp <json>`             | Runs one operation and prints a JSON response   |
+| Sent By  | Command                      | Effect                                                                                                                                                                                                                                                             |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A player | `/mcp camera`                | Opens or closes the camera panel of that player                                                                                                                                                                                                                    |
+| A player | `/mcp health`                | Prints `mcp health: N/N passed` for that player                                                                                                                                                                                                                    |
+| A player | `/mcp health json`           | Prints the full health report as JSON                                                                                                                                                                                                                              |
+| A player | `/mcp token [scope1,scope2]` | Requests a personal MCP token. Scopes default to the allowed list (`automatron-mcp-token-scopes`); `read` is always granted and never duplicated. A player off the `automatron-mcp-token-players` allow-list (when non-empty) gets a notice and nothing is queued. |
+| A player | `/mcp` with anything else    | Prints `Usage: /mcp camera                                                                                                                                                                                                                                         | /mcp health [json]` to that player |
+| RCON     | `/mcp <json>`                | Runs one operation and prints a JSON response                                                                                                                                                                                                                      |
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot
   be run from the chat.
@@ -134,7 +135,8 @@ exact positions, nearest first.
 
 An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns
 a result, or fails with an error whose message becomes the `error` of the response.
-The mod has 49 operations. `ping` lists them as `capabilities`.
+The mod has 51 operations, three of them internal-only (`poll`, `ack`,
+`return_user_token`). `ping` lists them all as `capabilities`.
 
 [MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
 result under the name of its tool. The tables below list each operation with every
@@ -155,16 +157,18 @@ read-scope operations the MCP server polls to hide tools and prompts.
 
 `poll` is the heartbeat operation: `ping` plus the mod's pending message
 queue (`messages`). Scope changes enqueue a `scopes_changed` message;
-the heartbeat drains the queue and acks each message after applying it.
-`ack` removes one message by `id` and is idempotent.
+`/mcp token` enqueues a `create_user_token` message with payload
+`{username, scopes}`. The heartbeat drains the queue and acks each
+message after applying it: for `create_user_token` it mints a token
+and calls the internal-only `return_user_token` operation, which pops
+a GUI for the requesting player with the token in a read-only text box
+and its expiration. `ack` removes one message by `id` and is idempotent.
 
 ### Connection and World
 
 | Operation        | MCP Tool                                             | Parameters                                                                                                                   | Not in the Tool |
 | ---------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | `ping`           | [`automatron_ping`](../mcp/tools.md#automatron_ping) | none                                                                                                                         |                 |
-| `poll`           | none (internal)                                      | none                                                                                                                         |                 |
-| `ack`            | none (internal)                                      | `id`                                                                                                                         |                 |
 | `help`           | none                                                 | none                                                                                                                         |                 |
 | `world`          | [`get_world`](../mcp/tools.md#get_world)             | none                                                                                                                         |                 |
 | `observe`        | [`observe`](../mcp/tools.md#observe)                 | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `statuses`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |

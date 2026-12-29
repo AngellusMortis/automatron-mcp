@@ -6,7 +6,10 @@ import hmac
 import json
 import logging
 import os
+import re
+import secrets
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, override
 
 from fastmcp.prompts.function_prompt import PromptMeta
@@ -41,6 +44,133 @@ def resolve(tokens: list[Token], candidate: str) -> Token | None:
         if hmac.compare_digest(token.token, candidate):
             return token
     return None
+
+
+@dataclass
+class UserToken:
+    """One in-memory user token minted by the heartbeat."""
+
+    username: str
+    token: str
+    scopes: frozenset[Scope]
+    expiration: datetime
+
+    def expired(self, now: datetime | None = None) -> bool:
+        """Whether ``expiration`` has passed."""
+        return (now or datetime.now(UTC)) >= self.expiration
+
+
+class UserTokenStore:
+    """In-memory user tokens: one active token per username."""
+
+    def __init__(self, expiration: timedelta) -> None:
+        self._expiration = expiration
+        self._tokens: dict[str, UserToken] = {}
+
+    @property
+    def expiration(self) -> timedelta:
+        """Lifetime of a minted token."""
+        return self._expiration
+
+    def mint(
+        self, username: str, scopes: set[Scope], now: datetime | None = None
+    ) -> UserToken:
+        """
+        Mint a new token for ``username``, replacing any old one.
+
+        ``read`` is always granted. ``now`` defaults to the current
+        UTC time; tests pass a fixed value.
+
+        Returns
+        -------
+        UserToken
+            The minted token, with its expiration.
+
+        """
+        issued = now or datetime.now(UTC)
+        user_token = UserToken(
+            username=username,
+            token=secrets.token_urlsafe(32),
+            scopes=frozenset(scopes | {Scope.READ}),
+            expiration=issued + self._expiration,
+        )
+        self._tokens[username] = user_token
+        return user_token
+
+    def resolve(self, candidate: str, now: datetime | None = None) -> UserToken | None:
+        """Return the live user token matching ``candidate``, or ``None``."""
+        for username, user_token in list(self._tokens.items()):
+            if user_token.expired(now):
+                del self._tokens[username]
+                continue
+            if hmac.compare_digest(user_token.token, candidate):
+                return user_token
+        return None
+
+    def tokens(self) -> list[Token]:
+        """Live user tokens as plain ``Token`` entries, for the verifier."""
+        now = datetime.now(UTC)
+        for username in list(self._tokens):
+            if self._tokens[username].expired(now):
+                del self._tokens[username]
+        return [
+            Token(
+                token=user_token.token,
+                scopes=user_token.scopes,
+                name=user_token.username,
+            )
+            for user_token in self._tokens.values()
+        ]
+
+    def purge(self, now: datetime | None = None) -> None:
+        """Delete every expired token."""
+        moment = now or datetime.now(UTC)
+        for username in list(self._tokens):
+            if self._tokens[username].expired(moment):
+                del self._tokens[username]
+
+
+def user_token_expiration_from_env(
+    environ: dict[str, str] | os._Environ[str] | None = None,
+) -> timedelta:
+    """
+    Parse ``MCP_USER_AUTH_TOKEN_EXPIRATION`` (timedelta string or seconds).
+
+    Defaults to 8 hours. A bare number is seconds; otherwise a
+    sequence of ``<number><unit>`` parts, where units are ``s``,
+    ``m``, ``h`` and ``d`` (e.g. ``8h``, ``1h30m``).
+
+    Returns
+    -------
+    timedelta
+        The parsed lifetime.
+
+    Raises
+    ------
+    ValueError
+        If the value is neither seconds nor a sequence of units.
+
+    """
+    env = os.environ if environ is None else environ
+    raw = env.get("MCP_USER_AUTH_TOKEN_EXPIRATION", "").strip()
+    if not raw:
+        return timedelta(hours=8)
+    if raw.isdigit():
+        return timedelta(seconds=int(raw))
+    total = timedelta()
+    for amount, unit in re.findall(r"(\d+)([smhd])", raw):
+        if unit == "s":
+            total += timedelta(seconds=int(amount))
+        elif unit == "m":
+            total += timedelta(minutes=int(amount))
+        elif unit == "h":
+            total += timedelta(hours=int(amount))
+        else:
+            total += timedelta(days=int(amount))
+    if total == timedelta():
+        msg = f"MCP_USER_AUTH_TOKEN_EXPIRATION must be seconds or like 8h: {raw!r}"
+        raise ValueError(msg)
+    return total
 
 
 def _parse_scopes(raw: Any, *, where: str) -> frozenset[Scope]:  # noqa: ANN401
@@ -154,15 +284,26 @@ def auth_disabled(environ: dict[str, str] | os._Environ[str] | None = None) -> b
 
 
 class BearerTokenVerifier(TokenVerifier):
-    """FastMCP ``TokenVerifier`` over a static token list."""
+    """FastMCP ``TokenVerifier`` over static tokens plus live user tokens."""
 
-    def __init__(self, tokens: list[Token]) -> None:
+    def __init__(
+        self, tokens: list[Token], user_store: UserTokenStore | None = None
+    ) -> None:
         super().__init__()
         self._tokens = tokens
+        self._user_store = user_store
 
     @override
     async def verify_token(self, token: str) -> AccessToken | None:
         """Resolve ``token`` to an ``AccessToken``, or ``None``."""
+        if self._user_store is not None:
+            matched_user = self._user_store.resolve(token)
+            if matched_user is not None:
+                return AccessToken(
+                    token=token,
+                    client_id=matched_user.username,
+                    scopes=sorted(s.value for s in matched_user.scopes),
+                )
         matched = resolve(self._tokens, token)
         if matched is None:
             return None
@@ -181,7 +322,9 @@ def _require_scope(scope: Scope) -> Any:  # noqa: ANN401
     return check
 
 
-def set_auth(tokens: list[Token] | None) -> None:
+def set_auth(
+    tokens: list[Token] | None, user_store: UserTokenStore | None = None
+) -> None:
     """
     Wire per-tool scope gates onto the server, or clear them.
 
@@ -195,6 +338,8 @@ def set_auth(tokens: list[Token] | None) -> None:
     ----------
     tokens : list[Token] | None
         The static token list, or ``None`` when auth is disabled.
+    user_store : UserTokenStore | None, optional
+        Live user tokens, checked before the static list.
 
     """
     for entry in REGISTRY.values():
@@ -216,4 +361,4 @@ def set_auth(tokens: list[Token] | None) -> None:
     if tokens is None:
         server.auth = None
     else:
-        server.auth = BearerTokenVerifier(tokens)
+        server.auth = BearerTokenVerifier(tokens, user_store)

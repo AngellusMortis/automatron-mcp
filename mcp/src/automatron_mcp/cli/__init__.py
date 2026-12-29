@@ -14,9 +14,11 @@ from cyclopts import App
 from automatron_mcp.agents import agents_from_env
 from automatron_mcp.auth import (
     AUTH_DISABLED_WARNING,
+    UserTokenStore,
     auth_disabled,
     auth_from_env,
     set_auth,
+    user_token_expiration_from_env,
 )
 from automatron_mcp.bridge import Bridge
 from automatron_mcp.cli.camera import main as camera_main
@@ -24,7 +26,12 @@ from automatron_mcp.cli.executor import main as executor_main
 from automatron_mcp.cli.probe import main as probe_main
 from automatron_mcp.registry import Scope
 from automatron_mcp.server import configure, invoke, server
-from automatron_mcp.types import PollResult, ScopeEnabledResult
+from automatron_mcp.types import (
+    PollResult,
+    QueueMessage,
+    ReturnUserTokenResult,
+    ScopeEnabledResult,
+)
 
 # PEP 690 lazy imports: deferred until main() touches them, so the
 # scope leaf modules (and the agent registry) load only when the CLI
@@ -147,17 +154,50 @@ async def enabled_scopes() -> set[Scope]:
     return enabled
 
 
+async def _apply_create_user_token(message: object) -> None:
+    """Mint a user token and push it back to the mod."""
+    assert isinstance(message, QueueMessage)  # noqa: S101
+    payload = message.payload
+    username = payload.get("username", "")
+    if not username:
+        return
+    scopes = {
+        Scope(value)
+        for value in payload.get("scopes", [])
+        if value in {s.value for s in Scope}
+    }
+    store = _USER_TOKENS
+    user_token = store.mint(username, scopes)
+    expiration = user_token.expiration.strftime("%Y-%m-%dT%H:%M:%SZ")
+    await invoke(
+        "return_user_token",
+        {
+            "username": username,
+            "token": user_token.token,
+            "expiration": expiration,
+        },
+        model=ReturnUserTokenResult,
+    )
+
+
+# In-memory user tokens, minted from ``create_user_token`` queue
+# events. Lost on restart, by design.
+_USER_TOKENS = UserTokenStore(user_token_expiration_from_env())
+
+
 async def heartbeat(bridge: Bridge, *, ready: asyncio.Event | None = None) -> None:
     """
     Poll the game every few seconds on the event loop.
 
     A successful ``poll`` drains the mod's message queue: a
     ``scopes_changed`` message re-probes the scope settings and calls
-    ``set_tools`` with the enabled scopes and ``connected=True``, and
-    each message is acked after applying. A failed poll calls
-    ``set_tools`` with ``connected=False``, leaving only the
-    always-on connection tools. ``set_tools`` is idempotent, so a
-    steady connection changes nothing.
+    ``set_tools`` with the enabled scopes and ``connected=True``, a
+    ``create_user_token`` message mints a user token and returns it
+    via ``return_user_token``, and each message is acked after
+    applying. A failed poll calls ``set_tools`` with
+    ``connected=False``, leaving only the always-on connection tools.
+    ``set_tools`` is idempotent, so a steady connection changes
+    nothing.
 
     Parameters
     ----------
@@ -180,6 +220,8 @@ async def heartbeat(bridge: Bridge, *, ready: asyncio.Event | None = None) -> No
                 if message.type == "scopes_changed":
                     set_tools(scopes=await enabled_scopes(), connected=True)
                     probed = True
+                elif message.type == "create_user_token":
+                    await _apply_create_user_token(message)
                 else:
                     log.debug("unknown queue message type %s", message.type)
                 await bridge.call("ack", {"id": message.id})
@@ -243,7 +285,7 @@ def _configure_auth() -> None:
             "MCP_READ_AUTH_TOKEN or MCP_AUTH_TOKENS"
         )
         raise ValueError(msg)
-    set_auth(tokens)
+    set_auth(tokens, _USER_TOKENS)
 
 
 @app.command(name="mcp")

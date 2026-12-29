@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -15,10 +16,12 @@ from automatron_mcp.auth import (
     AUTH_DISABLED_WARNING,
     BearerTokenVerifier,
     Token,
+    UserTokenStore,
     auth_disabled,
     auth_from_env,
     resolve,
     set_auth,
+    user_token_expiration_from_env,
 )
 from automatron_mcp.registry import Scope
 from automatron_mcp.scopes import set_tools
@@ -186,7 +189,7 @@ def _main_env(monkeypatch: pytest.MonkeyPatch, **env: str) -> list[Any]:
     captured: list[Any] = []
     monkeypatch.setattr(cli, "bridge_from_env", lambda *_a, **_k: MagicMock())
     monkeypatch.setattr(cli, "configure", lambda _bridge: None)
-    monkeypatch.setattr(cli, "set_auth", captured.append)
+    monkeypatch.setattr(cli, "set_auth", lambda *args: captured.append(args))
     monkeypatch.setattr(cli, "heartbeat", _heartbeat)
     monkeypatch.setattr(cli, "server", _FakeServer())
     monkeypatch.setattr(cli, "anyio", _FakeAnyio())
@@ -224,7 +227,7 @@ def test_main_without_tokens_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_main_with_token_sets_auth(monkeypatch: pytest.MonkeyPatch) -> None:
     captured = _main_env(monkeypatch, MCP_AUTH_TOKEN="full")  # noqa: S106
     cli.main()
-    assert captured == [[Token(token="full", scopes=frozenset(Scope), name=None)]]  # noqa: S106
+    assert captured[0][0] == [Token(token="full", scopes=frozenset(Scope), name=None)]  # noqa: S106
 
 
 def test_main_auth_disabled_warns_and_sets_none(
@@ -233,7 +236,7 @@ def test_main_auth_disabled_warns_and_sets_none(
     captured = _main_env(monkeypatch, MCP_AUTH_DISABLED="true")
     with caplog.at_level(logging.WARNING, logger="automatron_mcp.cli"):
         cli.main()
-    assert captured == [None]
+    assert captured == [(None,)]
     assert AUTH_DISABLED_WARNING in caplog.text
 
 
@@ -243,3 +246,49 @@ def test_main_auth_disabled_false_still_requires_tokens(
     _main_env(monkeypatch, MCP_AUTH_DISABLED="false")
     with pytest.raises(ValueError, match="No auth tokens configured"):
         cli.main()
+
+
+def test_user_token_mint_grants_read_and_requested_scopes() -> None:
+    store = UserTokenStore(timedelta(hours=8))
+    now = datetime(2026, 12, 29, 0, 0, tzinfo=UTC)
+    user_token = store.mint("Alice", {Scope.PLAYER}, now=now)
+    assert user_token.username == "Alice"
+    assert user_token.scopes == frozenset({Scope.PLAYER, Scope.READ})
+    assert user_token.expiration == now + timedelta(hours=8)
+    assert (
+        user_token.expiration.strftime("%Y-%m-%dT%H:%M:%SZ") == "2026-12-29T08:00:00Z"
+    )
+    assert store.resolve(user_token.token, now=now) is user_token
+    assert store.resolve("wrong", now=now) is None
+
+
+def test_user_token_mint_replaces_previous_token() -> None:
+    store = UserTokenStore(timedelta(hours=8))
+    now = datetime(2026, 12, 29, 0, 0, tzinfo=UTC)
+    first = store.mint("Alice", {Scope.PLAYER}, now=now)
+    second = store.mint("Alice", {Scope.WRITE}, now=now)
+    assert first.token != second.token
+    assert store.resolve(first.token, now=now) is None
+    assert store.resolve(second.token, now=now) is second
+
+
+def test_user_token_expiry_deletes_the_token() -> None:
+    store = UserTokenStore(timedelta(minutes=1))
+    now = datetime(2026, 12, 29, 0, 0, tzinfo=UTC)
+    user_token = store.mint("Alice", set(), now=now)
+    later = now + timedelta(minutes=2)
+    assert store.resolve(user_token.token, now=later) is None
+    store.purge(now=later)
+    assert store.tokens() == []
+
+
+def test_user_token_expiration_from_env_parses() -> None:
+    assert user_token_expiration_from_env({}) == timedelta(hours=8)
+    assert user_token_expiration_from_env(
+        {"MCP_USER_AUTH_TOKEN_EXPIRATION": "3600"}
+    ) == timedelta(hours=1)
+    assert user_token_expiration_from_env(
+        {"MCP_USER_AUTH_TOKEN_EXPIRATION": "1h30m"}
+    ) == timedelta(hours=1, minutes=30)
+    with pytest.raises(ValueError, match="must be seconds"):
+        user_token_expiration_from_env({"MCP_USER_AUTH_TOKEN_EXPIRATION": "soon"})

@@ -238,6 +238,19 @@ class QueueMessage(LuaEmptyTableAsList):
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
+class CreateUserToken(LuaEmptyTableAsList):
+    """Payload of a ``create_user_token`` queue message."""
+
+    username: str = ""
+    scopes: list[str] = Field(default_factory=list)
+
+
+class ReturnUserTokenResult(LuaEmptyTableAsList):
+    """Result of the internal-only ``return_user_token`` operation."""
+
+    ok: bool = False
+
+
 class PollResult(LuaEmptyTableAsList):
     """Response to the ``poll`` operation: ``ping`` plus pending messages."""
 

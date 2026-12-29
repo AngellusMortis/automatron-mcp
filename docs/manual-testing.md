@@ -197,6 +197,28 @@ executor, so the test plans below can run without Zed:
 7. Fill the asking player's inventory, then deliver. Expected: delivery
    fails and the message stays claimed.
 
+## User token popup (`/mcp token`)
+
+### Gaps
+
+- The token GUI: the popup appears for the requesting player only, the
+  token text box is selectable/highlightable and copyable with Ctrl+C,
+  and the expiration label shows the ISO 8601 string.
+- The token works as a Bearer token against the MCP server, and a
+  second `/mcp token` replaces the first.
+
+### Test plan
+
+1. Run `just mcp` with a token set and the Factorio server with the mod.
+   Run `/mcp token`. Expected: a popup with a read-only token text box
+   and an expiration label within a few seconds.
+2. Select the token text and press Ctrl+C, then paste it elsewhere.
+   Expected: the pasted text is the token.
+3. Use the token as `Authorization: Bearer <token>` against the MCP
+   server. Expected: `tools/list` shows only the requested scopes.
+4. Run `/mcp token` again. Expected: the old token stops working and
+   the new one works.
+
 ## Engineer camera (`/mcp camera` and `request_camera_shot`)
 
 ### Gaps

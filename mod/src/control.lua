@@ -22,6 +22,7 @@ local write_trains = require("tools.write.trains")
 local agent_conversation = require("tools.agent.conversation")
 local conversation = require("lib.conversation")
 local conversation_gui = require("lib.conversation_gui")
+local token_gui = require("lib.token_gui")
 local camera = require("lib.camera")
 local scopes = require("lib.scopes")
 local queue = require("lib.queue")
@@ -109,6 +110,9 @@ local locale = require("lib.locale")
 ---@field tick_paused boolean?
 ---@field parameter string?
 ---@field id string?
+---@field username string?
+---@field token string?
+---@field expiration string?
 ---@field text string?
 ---@field llm_ok boolean?
 ---@field agent string?
@@ -241,7 +245,8 @@ if script.active_mods["factorio-test"] then
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
     "tools/agent/conversation.lua", agent_conversation, "lib/conversation.lua", conversation,
     "lib/scopes.lua", scopes,
-    "lib/conversation_gui.lua", conversation_gui, "lib/camera.lua", camera)
+    "lib/conversation_gui.lua", conversation_gui, "lib/camera.lua", camera,
+    "lib/token_gui.lua", token_gui)
 end
 local operation_groups = {
   scopes.operations,
@@ -281,6 +286,19 @@ operations.ack = function(s, params)
   if type(params.id) == "string" then queue.ack(s, params.id) end
   return {ok = true}
 end
+-- Internal: the MCP pushes a minted user token back, and the mod pops
+-- the GUI for the player whose username matches the request.
+---@param _s AutomatronState
+---@param params OperationParams
+---@return table<string, boolean>
+operations.return_user_token = function(_s, params)
+  if type(params.username) == "string" and type(params.token) == "string"
+    and type(params.expiration) == "string" then
+    local player = game.get_player(params.username)
+    if player then token_gui.show(player, params.token, params.expiration) end
+  end
+  return {ok = true}
+end
 operations.help = function()
   local names = {}
   for name in pairs(operations) do names[#names + 1] = name end
@@ -290,6 +308,46 @@ operations.help = function()
 end
 
 read_health.set_registry(operations)
+
+-- /mcp token: enqueue a create_user_token event for the heartbeat to
+-- mint. `read` is always granted and never duplicated; scopes outside
+-- the allowed list are dropped.
+---@param s AutomatronState
+---@param player LuaPlayer
+---@param args string[]
+local function request_token(s, player, args)
+  local allowed_raw = settings.global["automatron-mcp-token-scopes"].value or ""
+  local allowed = {read = true}
+  for name in (allowed_raw .. ","):gmatch("([^,]*),") do
+    name = name:gsub("^%s+", ""):gsub("%s+$", "")
+    if name ~= "" then allowed[name] = true end
+  end
+  local players_raw = settings.global["automatron-mcp-token-players"].value or ""
+  local players = {}
+  for name in (players_raw .. ","):gmatch("([^,]*),") do
+    name = name:gsub("^%s+", ""):gsub("%s+$", "")
+    if name ~= "" then players[name] = true end
+  end
+  if next(players) ~= nil and not players[player.name] then
+    player.print(locale.t("mcp-token-not-allowed"))
+    return
+  end
+  local requested = {}
+  if args[2] == nil or args[2] == "" then
+    for name in pairs(allowed) do requested[#requested + 1] = name end
+    table.sort(requested)
+  else
+    requested[#requested + 1] = "read"
+    for name in (args[2] .. ","):gmatch("([^,]*),") do
+      name = name:gsub("^%s+", ""):gsub("%s+$", "")
+      if name ~= "" and name ~= "read" and allowed[name] then
+        requested[#requested + 1] = name
+      end
+    end
+  end
+  queue.enqueue(s, "create_user_token", {username = player.name, scopes = requested})
+  player.print(locale.t("mcp-token-requested", table.concat(requested, ", ")))
+end
 
 local function dispatch(command)
   -- Exposed on the remote interface so FactorioTest can exercise the
@@ -301,6 +359,7 @@ local function dispatch(command)
     local args = {}
     for word in (command.parameter or ""):gmatch("[^%s]+") do args[#args + 1] = word end
     if args[1] == "camera" then camera.toggle(state(), player)
+    elseif args[1] == "token" then request_token(state(), player, args)
     elseif args[1] == "name" or args[1] == "color" then
       if not scopes.enabled("player") then
         player.print(locale.t("mcp-player-disabled"))
@@ -428,9 +487,9 @@ local function listen(events, handlers)
   end)
 end
 local ev = defines.events
-listen(ev.on_gui_click, {camera.gui_click, conversation_gui.gui_click})
+listen(ev.on_gui_click, {camera.gui_click, conversation_gui.gui_click, token_gui.gui_click})
 listen(ev.on_gui_confirmed, {conversation_gui.handle_confirmed})
-listen(ev.on_gui_closed, {conversation_gui.handle_closed})
+listen(ev.on_gui_closed, {conversation_gui.handle_closed, token_gui.handle_closed})
 listen(ev.on_gui_selection_state_changed, {camera.selection_changed})
 listen(ev.on_gui_text_changed, {camera.text_changed})
 listen({ev.on_player_changed_force, ev.on_player_changed_surface, ev.on_player_controller_changed,
