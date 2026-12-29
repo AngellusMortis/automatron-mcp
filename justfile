@@ -48,6 +48,11 @@ camera *ARGS:
 server *ARGS:
     docker compose --profile server {{ ARGS }}
 
+# enable or disable one scope setting on the running server (just server)
+# usage: just scope <admin|player|write|agent> <on|off>
+scope SCOPE STATE:
+    .bin/scope {{ SCOPE }} {{ STATE }}
+
 # wipe the persisted server save
 wipe-save:
     docker stop automatron-mcp-server-1 >/dev/null 2>&1 || true

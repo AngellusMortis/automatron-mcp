@@ -24,7 +24,7 @@ from automatron_mcp.types import ScopeEnabledResult
 # scope leaf modules (and the agent registry) load only when the CLI
 # runs, not at import. `scopes` registers everything from them once
 # RCON connects; nothing registers on import.
-lazy from automatron_mcp import prompts, tools  # noqa: F401  # register leaf modules
+lazy from automatron_mcp import prompts, tools  # register leaf modules
 lazy from automatron_mcp.scopes import set_tools, sync
 lazy from automatron_mcp.tools.agent import conversation as agent_conversation
 
@@ -210,6 +210,10 @@ def main() -> None:
         raise ValueError(msg)
     bridge = bridge_from_env()
     logging.getLogger(__name__).info("bridge %s:%s", bridge.host, bridge.port)
+    # Touch the lazy imports so the tool and prompt leaf modules
+    # register in REGISTRY before the heartbeat calls set_tools.
+    prompts.agent  # noqa: B018  # noqa: F401
+    tools  # noqa: B018
     configure(bridge)
     # Seed the agent registry the conversation tools read; the
     # heartbeat registers every scope once RCON answers a ping.

@@ -58,6 +58,7 @@ just docs           # serve the docs site with live reload
 just lint docs      # build the docs site and check its internal links
 just mcp        # run the MCP server (extra args pass through)
 just server     # run a Factorio server with the mod active (compose)
+just scope      # enable/disable a scope setting on the running server
 just lock          # uv lock --project mcp
 just diagrams      # re-render docs/diagrams/*.mmd to PNG
 ```

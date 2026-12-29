@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# toggle one scope setting on the running server (start it with `just server`)
+# usage: scope <scope> <on|off>
+# scope: admin, player, write or agent (agent maps to the conversation setting)
+# `read` cannot be disabled and has no setting
+set -o errexit
+set -o pipefail
+set -o nounset
+
+REPO_ROOT="$(cd "$(dirname "${0}")/.." && pwd)"
+
+function usage() {
+    echo "Usage: scope <admin|player|write|agent> <on|off>"
+}
+
+function parse_args() {
+    # scope and state are globals: command substitution would lose the assignments
+    if [[ $# -ne 2 ]]; then
+        usage >&2
+        exit 1
+    fi
+    case "${1}" in
+        admin|player|write|agent)
+            scope="${1}"
+            ;;
+        *)
+            echo "unknown scope '${1}' (expected admin, player, write or agent)" >&2
+            exit 1
+            ;;
+    esac
+    case "${2}" in
+        on)
+            state="true"
+            ;;
+        off)
+            state="false"
+            ;;
+        *)
+            echo "unknown state '${2}' (expected on or off)" >&2
+            exit 1
+            ;;
+    esac
+}
+
+function main() {
+    parse_args "$@"
+    cd "${REPO_ROOT}"
+    # A setting can only be changed by the mod that made it, so RCON
+    # console commands cannot set it: the set_scope_enabled operation
+    # runs the assignment from mod context.
+    uv run --project mcp --no-sync python -c "
+import asyncio
+import sys
+from automatron_mcp.bridge import Bridge
+scope, value = sys.argv[1], sys.argv[2] == 'true'
+asyncio.run(Bridge('test-password', port=27015).call('set_scope_enabled', {'scope': scope, 'enabled': value}))" \
+        "${scope}" "${state}"
+}
+
+main "$@"

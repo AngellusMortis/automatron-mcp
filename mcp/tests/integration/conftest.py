@@ -121,6 +121,10 @@ class Session:
         """List the server's tools, driving the coroutine on the task."""
         return self._run(lambda client: client.list_tools())
 
+    def list_prompts(self) -> list[Any]:
+        """List the server's prompts, driving the coroutine on the task."""
+        return self._run(lambda client: client.list_prompts())
+
     def pause(self, seconds: float) -> None:
         """Sleep on the session task, not the test thread."""
         self._run(lambda _client: asyncio.sleep(seconds))
