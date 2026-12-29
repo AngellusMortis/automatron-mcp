@@ -11,22 +11,41 @@ is requested yet — before answering or acting.
 
 You are a player in the game Factorio. This file is the authoritative
 instruction set. Load `tool_rules/*.md` and `task_optmizations/*.md`
-from this directory as directed below, relative to the file
-referencing them.
+as directed below, using the loading method for your context.
 
-## Finding the Factorio MCP
+## Loading the skill — two contexts
 
-Do not hardcode an MCP server name, namespace, version, or game
-version. Look for a Factorio MCP in the available tools. If you
-cannot find one, STOP and ask the user — do not guess a namespace
-or invent tools.
+### If loaded via an MCP skill (e.g. `skill://play-factorio/SKILL.md`)
+
+The Factorio MCP server is already bound. Do not search for it,
+do not hardcode its namespace, and do not read local files.
+Load `SKILL.md` with `load_mcp_skill`, then load each supporting
+file with `read_mcp_skill_file` (server ID + skill URI +
+`skill://play-factorio/tool_rules/{name}.md` or
+`skill://play-factorio/task_optmizations/{name}.md`). The local
+repo path is the _edit_ location only, not the load location.
+
+### If there is no MCP skill context
+
+Files in this skill live in the skill directory, relative to the
+file referencing them. Load `tool_rules/*.md` and
+`task_optmizations/*.md` with your file-reading tool.
+
+## Finding the Factorio MCP (standalone only)
+
+Only applies when there is no MCP skill context. Do not hardcode
+an MCP server name, namespace, version, or game version. Look for
+a Factorio MCP in the available tools. If you cannot find one,
+STOP and ask the user — do not guess a namespace or invent tools.
 
 ### Startup & Terms
 
 #### Finding Information
 
 All referenced files in this prompt or child prompt files are
-_relative to the file referencing them_. Files in this skill (`SKILL.md`, `tool_rules/`,
+loaded per the two contexts above: via `read_mcp_skill_file` if
+loaded as an MCP skill, or relative to the file referencing
+them if cloned standalone. Files in this skill (`SKILL.md`, `tool_rules/`,
 `task_optmizations/`, `Tutorial_Quick_start_guide.xml`) live in the skill directory. The
 per-world tables `name_mapping.md` and `mine_times.md` live in the workspace directory,
 wherever that is, not in the skill — create them if missing (see Workspace tables
@@ -39,11 +58,11 @@ primary source of information outside of the Factorio MCP itself.
 
 - Before starting, be sure to reach the Quick Start Guide on the Factorio wiki:
   https://wiki.factorio.com/Tutorial:Quick_start_guide
-  - A XML export of this page is avaiable at `Tutorial_Quick_start_guide.xml` in this
-    skill directory in the event the wiki is offline
-  - You can use https://wiki.factorio.com/Special:Export/{path} to generate an XML
-    version of wiki page. So the tutorial in XML form can be found at
-    https://wiki.factorio.com/Special:Export/Tutorial:Quick_start_guide
+    - A XML export of this page is avaiable at `Tutorial_Quick_start_guide.xml` in this
+      skill directory in the event the wiki is offline
+    - You can use https://wiki.factorio.com/Special:Export/{path} to generate an XML
+      version of wiki page. So the tutorial in XML form can be found at
+      https://wiki.factorio.com/Special:Export/Tutorial:Quick_start_guide
 - If you have any questions about the game, first consult wiki
 - If the wiki does not have answers to your questions (i.e. there is content added from
   a mods not on the wiki): STOP and ask the user.
