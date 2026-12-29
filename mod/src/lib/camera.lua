@@ -20,6 +20,7 @@
 ---@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
 local C = {}
 local mod_gui = require("__core__/lualib/mod-gui")
+local scopes = require("lib.scopes")
 local locale = require("lib.locale")
 
 local PANEL, VIEW, UNAVAILABLE = "automatron_camera_panel", "automatron_camera_view", "automatron_camera_unavailable"
@@ -48,7 +49,10 @@ local PRESETS = {
 local DEFAULT_PRESET = 2
 local ITEMS, PRESET_BY_NAME = {}, {}
 for i, preset in ipairs(PRESETS) do
-  ITEMS[i] = string.format("%s (%g×, %d×%d)", locale.t(preset.label_key), preset.zoom, preset.width, preset.height)
+  -- A LocalisedString table passed to string.format stringifies as
+  -- "Unknown key: ...", so the drop-down item is itself a table
+  -- carrying the zoom and size as format parameters.
+  ITEMS[i] = {"automatron-mcp", preset.label_key, preset.zoom, preset.width, preset.height}
   PRESET_BY_NAME[preset.name] = preset
 end
 
@@ -248,10 +252,25 @@ end
 -- top-center mod button bar), toggled when the panel is open. Idempotent:
 -- re-joining or a config change must not stack buttons.
 local function update_toolbar(player)
+  -- The camera watches the engineer, so it goes with the player scope:
+  -- off removes the button and any open panel instead of adding one.
+  if not scopes.enabled("player") then
+    if player and player.valid and player.connected then
+      local button_flow = mod_gui.get_button_flow(player)
+      local button = button_flow and button_flow[TOOLBAR]
+      if button and button.valid then button.destroy() end
+    end
+    return
+  end
   if not (player and player.valid and player.connected) then return end
   local button_flow = mod_gui.get_button_flow(player)
   if not button_flow then return end
-  if button_flow[TOOLBAR] and button_flow[TOOLBAR].valid then return end
+  if button_flow[TOOLBAR] and button_flow[TOOLBAR].valid then
+    -- A button left behind by a panel closed elsewhere must re-sync
+    -- its toggled state, not keep the stale one.
+    button_flow[TOOLBAR].toggled = panel(player) ~= nil
+    return
+  end
   local button = button_flow.add{
     type = "sprite-button", name = TOOLBAR,
     sprite = "automatron_icon_camera",
@@ -269,6 +288,7 @@ function C.player_created(_s, event)
 end
 
 function C.toggle(s, player)
+  if not scopes.enabled("player") then return end
   if not (player and player.valid and player.connected) then return end
   local camera = state(s)
   if panel(player) then
@@ -385,6 +405,11 @@ end
 function C.tick(s)
   local camera = s.camera
   if not camera or not next(camera.open) then return end
+  -- A panel open when the scope goes off is closed, not left behind.
+  if not scopes.enabled("player") then
+    for index in pairs(camera.open) do close(camera, index, game.get_player(index)) end
+    return
+  end
   for index, session in pairs(camera.open) do
     local player, frame, pref = open_view(camera, index)
     if player then
@@ -445,6 +470,9 @@ function C.configuration_changed(s)
   local camera = s.camera
   if not camera then return end
   for index in pairs(camera.open) do close(camera, index, game.get_player(index)) end
+  -- A mod update can flip the scope setting; refresh every toolbar so
+  -- buttons appear or disappear without a re-login.
+  for _, player in pairs(game.players) do update_toolbar(player) end
 end
 
 local function parse_request(params)

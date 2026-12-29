@@ -81,6 +81,24 @@ describe("scope settings", function()
     end, 60 * 30)
   end)
 
+  test("player off destroys the live engineer and re-enabling respawns it", function()
+    local old_unit = agent().unit_number
+    assert.is_true(storage.automatron_mcp.spawned)
+    toggle("automatron-mcp-player-enabled", false)
+    -- The destroy happens in agent.tick, so wait a tick for it to run.
+    until_true(function() return get_agent() == nil end, 10, function()
+      assert.is_false(storage.automatron_mcp.spawned)
+    end)
+    -- The corpse stays dead: a further wait must not bring it back.
+    local start_tick = game.tick
+    until_true(function() return game.tick - start_tick >= 5 end, 10)
+    toggle("automatron-mcp-player-enabled", true)
+    until_true(function()
+      local current = get_agent()
+      return current ~= nil and current.unit_number ~= old_unit
+    end, 60 * 30)
+  end)
+
   test("write off makes write operations no-op", function()
     toggle("automatron-mcp-write-enabled", false)
     assert.is_false(invoke("write_enabled", {}).enabled)

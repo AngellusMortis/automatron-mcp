@@ -38,6 +38,24 @@ local function open_panel()
 end
 
 describe("camera", function()
+  test("player scope off closes the panel and removes the toolbar button", function()
+    local frame = open_panel()
+    local player = game.get_player(1)
+    camera.toolbar(state(), {player_index = 1})
+    local button = mod_gui.get_button_flow(player).automatron_camera
+    assert.is_true(button ~= nil and button.valid)
+    settings.global["automatron-mcp-player-enabled"] = {value = false}
+    camera.tick(state())
+    assert.is_nil(player.gui.left.automatron_camera_panel)
+    assert.is_nil(state().camera.open[1])
+    camera.toolbar(state(), {player_index = 1})
+    assert.is_nil(mod_gui.get_button_flow(player).automatron_camera)
+    settings.global["automatron-mcp-player-enabled"] = {value = true}
+    camera.toolbar(state(), {player_index = 1})
+    assert.is_true(mod_gui.get_button_flow(player).automatron_camera ~= nil)
+    reset()
+  end)
+
   test("panel opens, Close closes, Allow remote shots sticks", function()
     local frame = open_panel()
     assert.is_true(state().camera.open[1] ~= nil)
@@ -75,6 +93,10 @@ describe("camera", function()
   test("preset drop-down and size textfield persist", function()
     local frame = open_panel()
     local picker = frame.automatron_camera_preset
+    -- Items are LocalisedString tables, not formatted strings, so the
+    -- engine resolves the zoom and size from the locale entry.
+    assert.are.same(picker.items[1], {"automatron-mcp", "camera-preset-detail", "2", "640", "384"})
+    assert.are.same(picker.items[2], {"automatron-mcp", "camera-preset-work", "1", "960", "540"})
     picker.selected_index = 3
     camera.selection_changed(state(), {element = picker, player_index = 1})
     assert.are.equal(state().camera.players[1].preset, 3)

@@ -103,7 +103,9 @@ M.submit = function(s, player_index, agent, text)
     refusal = locale.t("conversation-queue-full")
   end
   if refusal then
-    player.print("[" .. agent .. "] " .. refusal)
+    -- Concatenating a LocalisedString table stringifies it as
+    -- "Unknown key: ...", so the prefix is a locale key instead.
+    player.print(locale.t("conversation-refusal", agent, refusal))
     return false
   end
   conv.last_sent[player_index] = game.tick

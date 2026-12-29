@@ -273,12 +273,12 @@ or an error instead of mutating state), its commands and GUI go away, and
 the MCP server hides its tools and prompts (see
 [MCP Index](../mcp/index.md#scopes)).
 
-| Setting                               | Scope    | Effect when off                                                                                                                                            |
-| ------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `automatron-mcp-admin-enabled`        | `admin`  | `execute_command`, `set_game_speed` and `set_tick_paused` no-op; `set_game_speed` keeps the current speed, `set_tick_paused` keeps the current pause state |
-| `automatron-mcp-player-enabled`       | `player` | The engineer is not spawned or ticked, and `/mcp name` and `/mcp color` print a disabled notice. Player operations fail with an error                      |
-| `automatron-mcp-write-enabled`        | `write`  | Write operations no-op / return `ok = false` or an empty list, and do not mutate the save                                                                  |
-| `automatron-mcp-conversation-enabled` | `agent`  | The conversation queue, `/ask` and the conversation panel are disabled                                                                                     |
+| Setting                               | Scope    | Effect when off                                                                                                                                                                                                                         |
+| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `automatron-mcp-admin-enabled`        | `admin`  | `execute_command`, `set_game_speed` and `set_tick_paused` no-op; `set_game_speed` keeps the current speed, `set_tick_paused` keeps the current pause state                                                                              |
+| `automatron-mcp-player-enabled`       | `player` | The engineer is destroyed (and respawned when the scope comes back on), the camera toolbar button and any open camera panel are removed, and `/mcp name` and `/mcp color` print a disabled notice. Player operations fail with an error |
+| `automatron-mcp-write-enabled`        | `write`  | Write operations no-op / return `ok = false` or an empty list, and do not mutate the save                                                                                                                                               |
+| `automatron-mcp-conversation-enabled` | `agent`  | The conversation queue, `/ask` and the conversation panel are disabled                                                                                                                                                                  |
 
 The matching `*_enabled` operation reports the setting, so a client can
 check a scope without knowing its setting name.

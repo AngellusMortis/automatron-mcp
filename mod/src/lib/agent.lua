@@ -386,7 +386,18 @@ local transfer_target_errors = {
 }
 
 function M.tick(s)
-  if not scopes.enabled("player") then return end
+  -- Disabling the player scope removes the engineer outright, not just
+  -- its ticking: destroying it clears its action, nameplate and chart
+  -- tag. Re-enabling respawns it through initialize.
+  if not scopes.enabled("player") then
+    if is_alive(s) then
+      stop(s, "cancelled", "Player scope disabled")
+      s.agent.destroy()
+    end
+    if s.chart_tag and s.chart_tag.valid then s.chart_tag.destroy() end
+    s.agent, s.chart_tag, s.spawned, s.respawn_tick = nil, nil, false, nil
+    return
+  end
   if not s.spawned and not s.respawn_tick then M.initialize(s) end
   if not is_alive(s) then
     schedule_respawn(s)
