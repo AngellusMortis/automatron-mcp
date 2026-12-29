@@ -5,7 +5,6 @@ local mod_gui = require("__core__/lualib/mod-gui")
 local conversation = require("lib.conversation")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
-local M = {}
 
 local ROOT = "automatron"
 local FRAME = "automatron_conversation_frame"
@@ -137,19 +136,39 @@ local function update_toolbar(player)
   button.toggled = frame_for(player) ~= nil
 end
 
-function M.toolbar(_s, event)
+local function toolbar(_s, event)
   update_toolbar(game.get_player(event.player_index))
 end
 
-function M.player_created(_s, event)
+local function player_created(_s, event)
   update_toolbar(game.get_player(event.player_index))
 end
 
-function M.open(s, player)
+local function close(_s, player_index)
+  local player = game.get_player(player_index)
+  if not (player and player.valid) then return end
+  local frame = frame_for(player)
+  if frame then
+    if player.opened == frame then player.opened = nil end
+    frame.destroy()
+  end
+  local button = mod_gui.get_button_flow(player)[ROOT]
+  if button and button.valid then button.toggled = false end
+end
+
+local function signature(conv)
+  local parts = {}
+  for _, message in ipairs(conv.messages) do parts[#parts + 1] = message.id .. message.state end
+  return table.concat(parts, ",")
+end
+
+-- Redraw open panels only when something visible changed, so the history
+-- does not lose its scroll position and typed text is left alone.
+local function open(s, player)
   if not scopes.enabled("agent") then return end
   if not (player and player.valid and player.connected) then return end
   if frame_for(player) then
-    M.close(s, player.index)
+    close(s, player.index)
     return
   end
   local conv = conversation.store(s)
@@ -194,27 +213,7 @@ function M.open(s, player)
   if button and button.valid then button.toggled = true end
 end
 
-function M.close(_s, player_index)
-  local player = game.get_player(player_index)
-  if not (player and player.valid) then return end
-  local frame = frame_for(player)
-  if frame then
-    if player.opened == frame then player.opened = nil end
-    frame.destroy()
-  end
-  local button = mod_gui.get_button_flow(player)[ROOT]
-  if button and button.valid then button.toggled = false end
-end
-
-local function signature(conv)
-  local parts = {}
-  for _, message in ipairs(conv.messages) do parts[#parts + 1] = message.id .. message.state end
-  return table.concat(parts, ",")
-end
-
--- Redraw open panels only when something visible changed, so the history
--- does not lose its scroll position and typed text is left alone.
-function M.refresh(s)
+local function refresh(s)
   local conv = conversation.store(s)
   local current = signature(conv)
   if current == conv.shown then return end
@@ -267,7 +266,7 @@ local function open_log_popup(s, player)
     tags = {root = ROOT, action = ACTIONS.log_close}}
 end
 
-function M.gui_click(s, event)
+local function gui_click(s, event)
   local element = event.element
   if not (element and element.valid) then return end
   local tags = element.tags
@@ -276,9 +275,9 @@ function M.gui_click(s, event)
   if not (player and player.valid) then return end
   local action = tags.action
   if action == ACTIONS.toolbar then
-    M.open(s, player)
+    open(s, player)
   elseif action == ACTIONS.close then
-    M.close(s, event.player_index)
+    close(s, event.player_index)
   elseif action == ACTIONS.log_close then
     local log = player.gui.screen[LOG_FRAME]
     if log and log.valid then log.destroy() end
@@ -293,7 +292,7 @@ function M.gui_click(s, event)
   end
 end
 
-function M.handle_confirmed(s, event)
+local function handle_confirmed(s, event)
   local element = event.element
   if not (element and element.valid and element.name == INPUT) then return end
   local frame = frame_for(game.get_player(event.player_index))
@@ -301,12 +300,12 @@ function M.handle_confirmed(s, event)
   if row then send_from_field(s, event.player_index, element, row[AGENT_PICKER]) end
 end
 
-function M.handle_closed(event)
+local function handle_closed(event)
   local element = event.element
   if element and element.valid and element.name == FRAME then element.destroy() end
 end
 
-function M.on_tick(s)
+local function on_tick(s)
   local conv = s.conversation
   if not (conv and conv.scroll_at and game.tick >= conv.scroll_at) then return end
   conv.scroll_at = nil
@@ -317,12 +316,12 @@ function M.on_tick(s)
   end
 end
 
-function M.on_nth_tick(s)
-  M.refresh(s)
+local function on_nth_tick(s)
+  refresh(s)
 end
 
-function M.player_left(s, event)
-  M.close(s, event.player_index)
+local function player_left(s, event)
+  close(s, event.player_index)
   local player = game.get_player(event.player_index)
   if player and player.valid then
     local button = mod_gui.get_button_flow(player)[ROOT]
@@ -330,7 +329,7 @@ function M.player_left(s, event)
   end
 end
 
-function M.configuration_changed(_s)
+local function configuration_changed(_s)
   for _, player in pairs(game.players) do
     local frame = frame_for(player)
     if frame then
@@ -341,4 +340,17 @@ function M.configuration_changed(_s)
   end
 end
 
-return M
+return {
+  toolbar = toolbar,
+  player_created = player_created,
+  open = open,
+  close = close,
+  refresh = refresh,
+  gui_click = gui_click,
+  handle_confirmed = handle_confirmed,
+  handle_closed = handle_closed,
+  on_tick = on_tick,
+  on_nth_tick = on_nth_tick,
+  player_left = player_left,
+  configuration_changed = configuration_changed,
+}

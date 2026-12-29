@@ -1,6 +1,6 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 ---@class ConfigureEntityResult
 ---@field name string
@@ -10,7 +10,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConfigureEntityResult
-M.operations.configure_entity = function(s, p)
+operations.configure_entity = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local e, a = agent.target(s, p)
   assert(e.force == a.force, "Cannot configure another force's entity")
@@ -35,7 +35,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return EntityInventoryResult
-M.operations.entity_inventory = function(s, p)
+operations.entity_inventory = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local e = agent.target(s, p)
   local inv = agent.inventory(e, p.inventory)
@@ -51,4 +51,6 @@ M.operations.entity_inventory = function(s, p)
     bar = bar, free_slots = free}
 end
 
-return M
+return {
+  operations = operations,
+}

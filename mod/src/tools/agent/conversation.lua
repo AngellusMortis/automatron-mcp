@@ -1,32 +1,34 @@
 -- adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied
 local conversation = require("lib.conversation")
-local M = {operations = {}}
+local operations = {}
 
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationPollResult
-M.operations.conversation_poll = function(s, p) return conversation.poll(s, p) end
+operations.conversation_poll = function(s, p) return conversation.poll(s, p) end
 
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationClaimResult
-M.operations.conversation_claim = function(s, p) return conversation.claim(s, p) end
+operations.conversation_claim = function(s, p) return conversation.claim(s, p) end
 
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationOkResult
-M.operations.conversation_release = function(s, p) return conversation.release(s, p) end
+operations.conversation_release = function(s, p) return conversation.release(s, p) end
 
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationOkResult
-M.operations.conversation_reply = function(s, p) return conversation.reply(s, p) end
+operations.conversation_reply = function(s, p) return conversation.reply(s, p) end
 
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationOkResult
-M.operations.conversation_deliver_blueprint = function(s, p)
+operations.conversation_deliver_blueprint = function(s, p)
   return conversation.deliver_blueprint(s, p)
 end
 
-return M
+return {
+  operations = operations,
+}

@@ -1,6 +1,6 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 ---@class AgentStatusResult
 ---@field unit_number integer
@@ -23,7 +23,7 @@ local M = {operations = {}}
 
 ---@param s AutomatronState
 ---@return AgentStatusResult
-M.operations.agent_status = function(s)
+operations.agent_status = function(s)
   local a = agent.alive(s)
   return {unit_number = a.unit_number, surface = a.surface.name, position = a.position,
           name_tag = a.name_tag, color = a.color,
@@ -42,7 +42,7 @@ end
 
 ---@param s AutomatronState
 ---@return RespawnAgentResult
-M.operations.respawn_agent = function(s)
+operations.respawn_agent = function(s)
   if not scopes.enabled("player") then error("player scope is disabled") end
   if agent.is_alive(s) then
     ---@diagnostic disable: need-check-nil, assign-type-mismatch
@@ -70,7 +70,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return RenameAgentResult
-M.operations.rename_agent = function(s, p)
+operations.rename_agent = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local name = type(p.name) == "string" and p.name:match("^%s*(.-)%s*$") or nil
   assert(name and name ~= "" and #name <= agent.MAX_NAME_LENGTH,
@@ -87,7 +87,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return SetAgentColorResult
-M.operations.set_agent_color = function(s, p)
+operations.set_agent_color = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local function channel(key)
     local value = p[key]
@@ -101,4 +101,6 @@ M.operations.set_agent_color = function(s, p)
   return {color = color}
 end
 
-return M
+return {
+  operations = operations,
+}

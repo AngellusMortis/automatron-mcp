@@ -1,4 +1,3 @@
-local M = {}
 
 ---@class BlueprintRecord
 ---@field ref string
@@ -146,14 +145,14 @@ local function bounds(record, position, direction)
   return box
 end
 
-M.owned = owned
-M.allocate = allocate
-M.export = export
-M.children = children
-M.resolve = resolve
-M.metadata = metadata
-M.visit = visit
-M.rotate = rotate
-M.bounds = bounds
-
-return M
+return {
+  owned = owned,
+  allocate = allocate,
+  export = export,
+  children = children,
+  resolve = resolve,
+  metadata = metadata,
+  visit = visit,
+  rotate = rotate,
+  bounds = bounds,
+}

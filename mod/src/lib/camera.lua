@@ -1,24 +1,3 @@
----@class CameraModule
----@field toggle fun(s: AutomatronState, player: LuaPlayer)
----@field toolbar fun(s: AutomatronState, event: EventData.on_player_joined_game|EventData.on_player_created)
----@field player_created fun(s: AutomatronState, event: EventData.on_player_created)
----@field selection_changed fun(s: AutomatronState, event: EventData.on_gui_selection_state_changed)
----@field text_changed fun(s: AutomatronState, event: EventData.on_gui_text_changed)
----@field gui_click fun(s: AutomatronState, event: EventData.on_gui_click)
----@field tick fun(s: AutomatronState)
----@alias PlayerChangedEvent EventData.on_player_changed_force
----| EventData.on_player_changed_surface
----| EventData.on_player_controller_changed
----| EventData.on_player_display_resolution_changed
----| EventData.on_player_display_scale_changed
----@field player_changed fun(s: AutomatronState, event: PlayerChangedEvent)
----@alias PlayerLeftEvent EventData.on_player_joined_game|EventData.on_player_left_game|EventData.on_player_removed
----@field player_left fun(s: AutomatronState, event: PlayerLeftEvent)
----@field player_removed fun(s: AutomatronState, event: EventData.on_player_removed)
----@field entity_died fun(s: AutomatronState, event: EventData.on_entity_died)
----@field configuration_changed fun(s: AutomatronState)
----@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
-local C = {}
 local mod_gui = require("__core__/lualib/mod-gui")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
@@ -279,15 +258,15 @@ local function update_toolbar(player)
   button.toggled = panel(player) ~= nil
 end
 
-function C.toolbar(_s, event)
+local function toolbar(_s, event)
   update_toolbar(game.get_player(event.player_index))
 end
 
-function C.player_created(_s, event)
+local function player_created(_s, event)
   update_toolbar(game.get_player(event.player_index))
 end
 
-function C.toggle(s, player)
+local function toggle(s, player)
   if not scopes.enabled("player") then return end
   if not (player and player.valid and player.connected) then return end
   local camera = state(s)
@@ -332,14 +311,14 @@ function C.toggle(s, player)
   if button and button.valid then button.toggled = true end
 end
 
-function C.selection_changed(s, event)
+local function selection_changed(s, event)
   local _, player, frame, picker, pref = panel_event(s, event, PRESET)
   if not (picker and pref and PRESETS[picker.selected_index]) then return end
   pref.preset = picker.selected_index
   refresh_view(player, frame, pref, eligible_engineer(s, player))
 end
 
-function C.text_changed(s, event)
+local function text_changed(s, event)
   local _, _, _, input, pref = panel_event(s, event, SIZE)
   if not (input and pref) then return end
   local text = input.text
@@ -347,13 +326,13 @@ function C.text_changed(s, event)
   elseif parse_size(text) then pref.size = text end
 end
 
-function C.gui_click(s, event)
+local function gui_click(s, event)
   if event.button ~= defines.mouse_button_type.left then return end
   -- The toolbar button lives in the mod-gui flow, outside panel_event.
   if event.element and event.element.valid and event.element.name == TOOLBAR then
     local player = game.get_player(event.player_index)
     if player and player.valid then
-      C.toggle(s, player)
+      toggle(s, player)
       event.element.toggled = panel(player) ~= nil
     end
     return
@@ -402,7 +381,7 @@ function C.gui_click(s, event)
   end
 end
 
-function C.tick(s)
+local function tick(s)
   local camera = s.camera
   if not camera or not next(camera.open) then return end
   -- A panel open when the scope goes off is closed, not left behind.
@@ -420,7 +399,7 @@ function C.tick(s)
   end
 end
 
-function C.player_changed(s, event)
+local function player_changed(s, event)
   local camera = s.camera
   ---@type integer
   local index = event.player_index
@@ -433,7 +412,7 @@ function C.player_changed(s, event)
   end
 end
 
-function C.player_left(s, event)
+local function player_left(s, event)
   -- Shared by join and leave: discard the GUI/session, not consent or defaults.
   local index = event.player_index
   local player = game.get_player(index)
@@ -445,15 +424,15 @@ function C.player_left(s, event)
   end
 end
 
-function C.player_removed(s, event)
+local function player_removed(s, event)
   local camera, index = s.camera, event.player_index
-  C.player_left(s, event)
+  player_left(s, event)
   if not camera then return end
   camera.players[index] = nil
   if camera.owner_index == index then camera.owner, camera.owner_index = nil, nil end
 end
 
-function C.entity_died(s, event)
+local function entity_died(s, event)
   local camera, entity = s.camera, s.agent
   if not (camera and entity and event.entity == entity and entity.valid) then return end
   camera.dead_unit = entity.unit_number
@@ -466,7 +445,7 @@ function C.entity_died(s, event)
   end
 end
 
-function C.configuration_changed(s)
+local function configuration_changed(s)
   local camera = s.camera
   if not camera then return end
   for index in pairs(camera.open) do close(camera, index, game.get_player(index)) end
@@ -503,24 +482,60 @@ end
 ---@param s AutomatronState
 ---@param params OperationParams
 ---@return CameraShotResult
-function C.shot(s, params)
-  local tick = game.tick
+local function shot(s, params)
+  local shot_tick = game.tick
   local valid, preset, width, height, show_entity_info = parse_request(params)
-  if not valid then return {status = "invalid", tick = tick} end
+  if not valid then return {status = "invalid", tick = shot_tick} end
   local camera = s.camera
   local player = camera and camera.owner_index and game.get_player(camera.owner_index)
-  if not camera then return {status = "no-viewer", tick = tick} end
+  if not camera then return {status = "no-viewer", tick = shot_tick} end
   local entity = player and player == camera.owner and eligible_engineer(s, player)
-  if not entity then return {status = "no-viewer", tick = tick} end
-  if camera.last_remote and tick - camera.last_remote < REMOTE_INTERVAL then
-    return {status = "cooldown", tick = tick}
+  if not entity then return {status = "no-viewer", tick = shot_tick} end
+  if camera.last_remote and shot_tick - camera.last_remote < REMOTE_INTERVAL then
+    return {status = "cooldown", tick = shot_tick}
   end
   local pref = preferences(camera, player)
   -- Remote shots never consult a GUI draft: use the last valid persisted settings.
   if not width and not preset then width, height = parse_size(pref.size) end
   local status = take_shot(player, entity, pref, preset or PRESETS[pref.preset], width, height, show_entity_info)
-  if status == "queued" then camera.last_remote = tick end
-  return {status = status, tick = tick}
+  if status == "queued" then camera.last_remote = shot_tick end
+  return {status = status, tick = shot_tick}
 end
 
-return C
+---@class CameraModule
+---@field toggle fun(s: AutomatronState, player: LuaPlayer)
+---@field toolbar fun(s: AutomatronState, event: EventData.on_player_joined_game|EventData.on_player_created)
+---@field player_created fun(s: AutomatronState, event: EventData.on_player_created)
+---@field selection_changed fun(s: AutomatronState, event: EventData.on_gui_selection_state_changed)
+---@field text_changed fun(s: AutomatronState, event: EventData.on_gui_text_changed)
+---@field gui_click fun(s: AutomatronState, event: EventData.on_gui_click)
+---@field tick fun(s: AutomatronState)
+---@alias PlayerChangedEvent EventData.on_player_changed_force
+---| EventData.on_player_changed_surface
+---| EventData.on_player_controller_changed
+---| EventData.on_player_display_resolution_changed
+---| EventData.on_player_display_scale_changed
+---@field player_changed fun(s: AutomatronState, event: PlayerChangedEvent)
+---@alias PlayerLeftEvent EventData.on_player_joined_game|EventData.on_player_left_game|EventData.on_player_removed
+---@field player_left fun(s: AutomatronState, event: PlayerLeftEvent)
+---@field player_removed fun(s: AutomatronState, event: EventData.on_player_removed)
+---@field entity_died fun(s: AutomatronState, event: EventData.on_entity_died)
+---@field configuration_changed fun(s: AutomatronState)
+---@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
+
+---@type CameraModule
+return {
+  toolbar = toolbar,
+  player_created = player_created,
+  toggle = toggle,
+  selection_changed = selection_changed,
+  text_changed = text_changed,
+  gui_click = gui_click,
+  tick = tick,
+  player_changed = player_changed,
+  player_left = player_left,
+  player_removed = player_removed,
+  entity_died = entity_died,
+  configuration_changed = configuration_changed,
+  shot = shot,
+}

@@ -9,8 +9,6 @@
 -- This module is read-only: it never changes the world, the force or research.
 -- KillM 0.1.12 by claudio_sbc.
 
-local M = {}
-
 ---@class PlanBlocker
 ---@field code string
 ---@field what string
@@ -434,7 +432,7 @@ end
 ---@param item string
 ---@param rate number
 ---@return PlanProductionResult
-function M.plan(force, item, rate)
+local function plan(force, item, rate)
   local machines = build_machine_index()
   local ctx = {
     force = force,
@@ -468,4 +466,6 @@ function M.plan(force, item, rate)
   }
 end
 
-return M
+return {
+  plan = plan,
+}

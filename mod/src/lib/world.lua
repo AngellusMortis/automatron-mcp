@@ -1,4 +1,3 @@
-local M = {}
 
 ---@class WorldEntity
 ---@field name string
@@ -37,21 +36,21 @@ local M = {}
 
 ---@param fn fun(): any
 ---@return any
-local function safe(fn)
+local function try(fn)
   local ok, value = pcall(fn)
   if ok then return value end
 end
 
 ---@param fn fun(): any
 ---@return any
-function M.safe(fn)
-  return safe(fn)
+local function safe(fn)
+  return try(fn)
 end
 
 ---@param s AutomatronState
 ---@param e LuaEntity
 ---@return LuaEntity
-function M.remember(s, e)
+local function remember(s, e)
   if e.unit_number then
     s.entity_refs = s.entity_refs or {}
     s.entity_refs[e.unit_number] = e
@@ -90,32 +89,32 @@ end
 ---@param detailed boolean?
 ---@param s AutomatronState?
 ---@return WorldEntity
-function M.entity(e, detailed, s)
-  if s then M.remember(s, e) end
+local function entity(e, detailed, s)
+  if s then remember(s, e) end
   local data = {name = e.name, type = e.type, unit_number = e.unit_number,
                 position = e.position, surface = e.surface.name, force = e.force.name,
                 direction = e.direction, quality = e.quality.name}
-  data.status = safe(function() return e.status end)
+  data.status = try(function() return e.status end)
   if e.type == "entity-ghost" then data.ghost_name = e.ghost_name end
   if e.type == "resource" then data.amount = e.amount end
   if e.type == "train-stop" then data.station_name = e.backer_name end
   if detailed then
-    data.health = safe(function() return e.health end)
-    data.recipe = safe(function() local r = e.get_recipe() return r and r.name end)
-    data.fluids = safe(function() return e.get_fluid_contents() end)
-    data.electric_network_id = safe(function() return e.electric_network_id end)
-    data.energy = safe(function() return e.energy end)
+    data.health = try(function() return e.health end)
+    data.recipe = try(function() local r = e.get_recipe() return r and r.name end)
+    data.fluids = try(function() return e.get_fluid_contents() end)
+    data.electric_network_id = try(function() return e.electric_network_id end)
+    data.energy = try(function() return e.energy end)
     data.inventories = {}
     ---@diagnostic disable-next-line: param-type-mismatch
     for _, slot in ipairs(slots()) do
       ---@diagnostic disable-next-line: param-type-mismatch
-      local inv = safe(function() return e.get_inventory(slot.index) end)
+      local inv = try(function() return e.get_inventory(slot.index) end)
       if inv then data.inventories[#data.inventories + 1] = {
         name = slot.name, index = slot.index, aliases = slot.aliases,
         slots = #inv, contents = inv.get_contents()
       } end
     end
-    data.rail_connections = safe(function()
+    data.rail_connections = try(function()
       local result = {}
       for _, direction in pairs(defines.rail_direction) do
         for _, connection in pairs(defines.rail_connection_direction) do
@@ -138,26 +137,32 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return LuaSurface
-function M.surface(s, p)
-  local surface = game.surfaces[p.surface or (s.agent and s.agent.surface.name) or "nauvis"]
+local function surface(s, p)
+  local found = game.surfaces[p.surface or (s.agent and s.agent.surface.name) or "nauvis"]
   ---@diagnostic disable-next-line: unnecessary-assert, redundant-return-value
-  return assert(surface, "Unknown surface")
+  return assert(found, "Unknown surface")
 end
 
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return LuaEntity
-function M.target(s, p)
+local function target(s, p)
   if p.unit_number then
     local known = s.entity_refs and s.entity_refs[p.unit_number]
     if known and known.valid then return known end
-    local entity = game.get_entity_by_unit_number(p.unit_number)
-    if entity then return M.remember(s, entity) end
+    local found_entity = game.get_entity_by_unit_number(p.unit_number)
+    if found_entity then return remember(s, found_entity) end
   end
   ---@diagnostic disable-next-line: unnecessary-assert
   assert(p.name and p.position, "unit_number or name/position is required")
   ---@diagnostic disable-next-line: param-type-mismatch
-  return M.remember(s, assert(M.surface(s, p).find_entity(p.name, p.position), "Entity no longer exists"))
+  return remember(s, assert(surface(s, p).find_entity(p.name, p.position), "Entity no longer exists"))
 end
 
-return M
+return {
+  safe = safe,
+  remember = remember,
+  entity = entity,
+  surface = surface,
+  target = target,
+}

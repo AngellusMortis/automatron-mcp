@@ -1,6 +1,6 @@
 local bp = require("lib.blueprints")
 local world = require("lib.world")
-local M = {operations = {}}
+local operations = {}
 
 ---@class BlueprintCatalogResult
 ---@field blueprints BlueprintRecord[]
@@ -10,7 +10,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return BlueprintCatalogResult
-M.operations.blueprint_catalog = function(s, p)
+operations.blueprint_catalog = function(s, p)
   local output = {}
   local recursive = p.recursive or p.query ~= nil
   if p.ref then bp.visit(bp.resolve(s, p.ref), p.ref, output, p.query, true)
@@ -43,14 +43,14 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return BlueprintExportResult
-M.operations.blueprint_export = function(s, p)
+operations.blueprint_export = function(s, p)
   return {data = bp.export(bp.resolve(s, p.ref))}
 end
 
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return BlueprintRecord
-M.operations.blueprint_inspect = function(s, p)
+operations.blueprint_inspect = function(s, p)
   local ref = assert(p.ref, "A blueprint reference is required")
   local record = bp.resolve(s, ref)
   local result = bp.metadata(record, ref)
@@ -99,7 +99,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return FindSitesResult
-M.operations.find_sites = function(s, p)
+operations.find_sites = function(s, p)
   local record = bp.resolve(s, p.ref)
   local surface = world.surface(s, p)
   local area = assert(p.area, "Search area is required")
@@ -135,4 +135,6 @@ M.operations.find_sites = function(s, p)
     note = "Candidate footprints only; validate the assembled plan and rail connections before applying."}
 end
 
-return M
+return {
+  operations = operations,
+}

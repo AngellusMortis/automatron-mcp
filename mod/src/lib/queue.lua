@@ -2,7 +2,6 @@
 -- them with `poll` and removes each with `ack`. `poll` never clears:
 -- clearing happens only via `ack`, so a crash between poll and ack
 -- re-delivers the message next cycle (at-least-once).
-local M = {}
 
 local MAX_ENTRIES = 512
 
@@ -15,7 +14,7 @@ end
 ---@param s AutomatronState
 ---@param type string
 ---@param payload table<string, any>
-M.enqueue = function(s, type, payload)
+local function enqueue(s, type, payload)
   local queue = ensure(s)
   s.queue_counter = s.queue_counter + 1
   queue[#queue + 1] = {id = game.tick .. "-" .. s.queue_counter, type = type, payload = payload}
@@ -26,13 +25,13 @@ end
 
 ---@param s AutomatronState
 ---@return table[] queue
-M.messages = function(s)
+local function messages(s)
   return ensure(s)
 end
 
 ---@param s AutomatronState
 ---@param id string
-M.ack = function(s, id)
+local function ack(s, id)
   local queue = ensure(s)
   for i, message in ipairs(queue) do
     if message.id == id then
@@ -42,4 +41,8 @@ M.ack = function(s, id)
   end
 end
 
-return M
+return {
+  enqueue = enqueue,
+  messages = messages,
+  ack = ack,
+}

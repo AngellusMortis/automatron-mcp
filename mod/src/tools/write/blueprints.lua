@@ -1,7 +1,7 @@
 local bp = require("lib.blueprints")
 local world = require("lib.world")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 local function disabled()
   if not scopes.enabled("write") then error("write scope is disabled") end
@@ -10,7 +10,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return BlueprintRecord
-M.operations.blueprint_import = function(s, p)
+operations.blueprint_import = function(s, p)
   disabled()
   local stack, index = bp.allocate(s)
   stack.set_stack("blueprint")
@@ -23,7 +23,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return BlueprintRecord
-M.operations.blueprint_capture = function(s, p)
+operations.blueprint_capture = function(s, p)
   disabled()
   assert(p.area, "Capture area is required")
   local stack, index = bp.allocate(s)
@@ -39,4 +39,6 @@ M.operations.blueprint_capture = function(s, p)
   return result
 end
 
-return M
+return {
+  operations = operations,
+}

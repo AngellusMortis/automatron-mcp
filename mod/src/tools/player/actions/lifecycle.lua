@@ -1,6 +1,6 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 ---@class ActionStatusResult
 ---@field action_id string?
@@ -14,7 +14,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ActionStatusResult
-M.operations.action_status = function(s, p)
+operations.action_status = function(s, p)
   for _, action in ipairs({s.action or false, s.last_action or false}) do
     if action and (not p.action_id or action.id == p.action_id) then
       return {action_id = action.id, type = action.type, status = action.status,
@@ -31,7 +31,7 @@ end
 
 ---@param s AutomatronState
 ---@return CancelActionResult
-M.operations.cancel_action = function(s)
+operations.cancel_action = function(s)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   if s.action and s.action.type == "craft" then
@@ -43,4 +43,6 @@ M.operations.cancel_action = function(s)
   return {status = "cancelled"}
 end
 
-return M
+return {
+  operations = operations,
+}

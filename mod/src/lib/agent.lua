@@ -1,7 +1,6 @@
 local world = require("lib.world")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
-local M = {}
 
 local RESPAWN_DELAY = 5 * 60
 local RESPAWN_RETRY = 60
@@ -34,8 +33,6 @@ local function nameplate(s)
   end
   return s.nameplate
 end
-
-
 
 local function is_alive(s)
   return s.agent and s.agent.valid and s.agent.health > 0
@@ -169,11 +166,11 @@ local function schedule_respawn(s)
   s.respawn_tick = s.respawn_tick or (game.tick + RESPAWN_DELAY)
 end
 
-function M.entity_died(s, event)
+local function entity_died(s, event)
   if event.entity == s.agent then schedule_respawn(s) end
 end
 
-function M.initialize(s)
+local function initialize(s)
   if not scopes.enabled("player") then return end
   if is_alive(s) then
     apply_nameplate(s)
@@ -245,7 +242,7 @@ end
 local function begin(s, kind, p)
   assert(not s.action, "Another action is running; inspect or cancel it first")
   -- starting an action is itself controller activity; stamp the heartbeat
-  -- or M.tick cancels the action on its first tick when no dispatch has
+  -- or tick cancels the action on its first tick when no dispatch has
   -- refreshed it since the last action.
   s.heartbeat = game.tick
   s.next_action = (s.next_action or 0) + 1
@@ -255,7 +252,7 @@ local function begin(s, kind, p)
   return action
 end
 
-function M.path_finished(s, e)
+local function path_finished(s, e)
   local action = s.action
   if not action or action.type ~= "move" or e.id ~= action.path_request then return end
   if e.path and #e.path > 0 then
@@ -385,7 +382,7 @@ local transfer_target_errors = {
   out_of_reach = "Target is outside interaction reach",
 }
 
-function M.tick(s)
+local function tick(s)
   -- Disabling the player scope removes the engineer outright, not just
   -- its ticking: destroying it clears its action, nameplate and chart
   -- tag. Re-enabling respawns it through initialize.
@@ -398,7 +395,7 @@ function M.tick(s)
     s.agent, s.chart_tag, s.spawned, s.respawn_tick = nil, nil, false, nil
     return
   end
-  if not s.spawned and not s.respawn_tick then M.initialize(s) end
+  if not s.spawned and not s.respawn_tick then initialize(s) end
   if not is_alive(s) then
     schedule_respawn(s)
     if game.tick >= s.respawn_tick then
@@ -476,33 +473,37 @@ function M.tick(s)
   end
 end
 
-M.is_alive = is_alive
-M.alive = alive
-M.nameplate = nameplate
-M.apply_nameplate = apply_nameplate
-M.refresh_chart_tag = refresh_chart_tag
-M.path_collision_mask = path_collision_mask
-M.move_waypoint = move_waypoint
-M.move_progress = move_progress
-M.stop = stop
-M.spawn = spawn
-M.schedule_respawn = schedule_respawn
-M.distance = distance
-M.same_position = same_position
-M.positive_integer = positive_integer
-M.map_position = map_position
-M.target_at_position = target_at_position
-M.target = target
-M.begin = begin
-M.stand_candidate = stand_candidate
-M.in_build_reach = in_build_reach
-M.requested_surface_matches = requested_surface_matches
-M.check_placement = check_placement
-M.placement_errors = placement_errors
-M.inventory = inventory
-M.transfer_target = transfer_target
-M.transfer_target_errors = transfer_target_errors
-M.MAX_NAME_LENGTH = MAX_NAME_LENGTH
-M.UINT32_MAX = UINT32_MAX
-
-return M
+return {
+  entity_died = entity_died,
+  initialize = initialize,
+  path_finished = path_finished,
+  tick = tick,
+  is_alive = is_alive,
+  alive = alive,
+  nameplate = nameplate,
+  apply_nameplate = apply_nameplate,
+  refresh_chart_tag = refresh_chart_tag,
+  path_collision_mask = path_collision_mask,
+  move_waypoint = move_waypoint,
+  move_progress = move_progress,
+  stop = stop,
+  spawn = spawn,
+  schedule_respawn = schedule_respawn,
+  distance = distance,
+  same_position = same_position,
+  positive_integer = positive_integer,
+  map_position = map_position,
+  target_at_position = target_at_position,
+  target = target,
+  begin = begin,
+  stand_candidate = stand_candidate,
+  in_build_reach = in_build_reach,
+  requested_surface_matches = requested_surface_matches,
+  check_placement = check_placement,
+  placement_errors = placement_errors,
+  inventory = inventory,
+  transfer_target = transfer_target,
+  transfer_target_errors = transfer_target_errors,
+  MAX_NAME_LENGTH = MAX_NAME_LENGTH,
+  UINT32_MAX = UINT32_MAX,
+}

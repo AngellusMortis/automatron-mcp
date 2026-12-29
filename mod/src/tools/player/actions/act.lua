@@ -1,6 +1,6 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 ---@class MoveToResult
 ---@field action_id string
@@ -9,7 +9,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return MoveToResult
-M.operations.move_to = function(s, p)
+operations.move_to = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   assert(p.surface == nil or p.surface == a.surface.name, "Movement cannot teleport between surfaces")
@@ -38,7 +38,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return CraftResult
-M.operations.craft = function(s, p)
+operations.craft = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   assert(not s.action, "Another action is running")
@@ -60,7 +60,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ShootAtResult
-M.operations.shoot_at = function(s, p)
+operations.shoot_at = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local action = agent.begin(s, "shoot", p)
   action.goal = assert(p.position, "position is required")
@@ -68,4 +68,6 @@ M.operations.shoot_at = function(s, p)
   return {action_id = action.id, status = "running"}
 end
 
-return M
+return {
+  operations = operations,
+}

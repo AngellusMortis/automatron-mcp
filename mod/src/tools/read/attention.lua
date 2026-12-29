@@ -11,7 +11,7 @@
 -- The scan is read-only and bounded by a configurable entity cap.
 -- KillM 0.1.12 by claudio_sbc.
 
-local M = {operations = {}}
+local operations = {}
 
 ---@class AttentionResult
 ---@field surface string
@@ -142,7 +142,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return AttentionResult
-function M.scan(s, p)
+local function scan(s, p)
   local surface = game.surfaces[p.surface or (s.agent and s.agent.valid and s.agent.surface.name) or "nauvis"]
   local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
   local center = p.position or (s.agent and s.agent.valid and s.agent.position) or {x = 0, y = 0}
@@ -269,8 +269,11 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return AttentionResult
-M.operations.attention = function(s, p)
-  return M.scan(s, p or {})
+operations.attention = function(s, p)
+  return scan(s, p or {})
 end
 
-return M
+return {
+  scan = scan,
+  operations = operations,
+}

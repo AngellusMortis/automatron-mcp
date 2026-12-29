@@ -260,6 +260,11 @@ _why_, not what: lowercase, one line, no trailing period, no banners.
 - **Lua:** double quotes, no semicolons, spaces around `=` and every binary
   operator; `require("a.b")` with parentheses; camelCase functions, PascalCase
   classes, `UPPER_SNAKE` constants; explicit `== nil` checks and guard clauses.
+  Modules (`lib/*`, `tools/*`) never use a `local M = {}` / `local C = {}`
+  table: every function is `local function name(...)`, and all exports live
+  in a single `return { name = name, ... }` block at the end of the file
+  (tool modules export `operations = operations`). `control.lua`, `data.lua`
+  and `settings.lua` are not modules and are exempt.
 - **Shell:** `#!/usr/bin/env bash`; three explicit strict-mode lines
   (`set -o errexit` / `pipefail` / `nounset`, never `set -euo pipefail`);
   `function name() {`; `[[ ]]` with `==`; brace and quote variables

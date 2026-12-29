@@ -1,6 +1,6 @@
 local world = require("lib.world")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 ---@class TrainRecord
 ---@field id integer
@@ -36,7 +36,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return TrainsResult
-M.operations.trains = function(s, p)
+operations.trains = function(s, p)
   if not scopes.enabled("write") then return {trains = {}} end
   local modifying = p.manual_mode ~= nil or p.schedule ~= nil or p.go_to_station ~= nil
   if modifying and p.train_id == nil then
@@ -83,4 +83,6 @@ M.operations.trains = function(s, p)
   return {trains = result}
 end
 
-return M
+return {
+  operations = operations,
+}

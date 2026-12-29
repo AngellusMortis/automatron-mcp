@@ -1,5 +1,5 @@
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 local function disabled()
   if not scopes.enabled("write") then error("write scope is disabled") end
@@ -13,7 +13,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ResearchResult
-M.operations.research = function(s, p)
+operations.research = function(s, p)
   disabled()
   local force = game.forces[p.force or (s.agent and s.agent.force.name) or "player"]
   if p.start then assert(force.add_research(p.start), "Research could not be queued") end
@@ -30,4 +30,6 @@ M.operations.research = function(s, p)
           progress = force.research_progress, available = available}
 end
 
-return M
+return {
+  operations = operations,
+}

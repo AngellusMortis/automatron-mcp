@@ -1,7 +1,7 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
 local world = require("lib.world")
-local M = {operations = {}}
+local operations = {}
 
 ---@class PreflightChecks
 ---@field idle boolean
@@ -26,7 +26,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return PreflightResult
-M.operations.preflight_action = function(s, p)
+operations.preflight_action = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   local stand
@@ -88,7 +88,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return PlaceEntityResult
-M.operations.place_entity = function(s, p)
+operations.place_entity = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local a = agent.alive(s)
   local _, reason, args, stack = agent.check_placement(s, a, p)
@@ -105,4 +105,6 @@ M.operations.place_entity = function(s, p)
           quality = entity.quality.name}
 end
 
-return M
+return {
+  operations = operations,
+}

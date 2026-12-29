@@ -1,4 +1,4 @@
-local M = {operations = {}}
+local operations = {}
 
 ---@param s AutomatronState
 ---@param p OperationParams
@@ -11,7 +11,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return PlanResult
-M.operations.plan_inspect = function(s, p)
+operations.plan_inspect = function(s, p)
   return lookup(s, p)
 end
 
@@ -24,7 +24,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return PlanPreviewResult
-M.operations.plan_preview = function(s, p)
+operations.plan_preview = function(s, p)
   local plan = lookup(s, p)
   local ttl = math.floor(60 * (p.seconds or 60))
   for _, component in ipairs(plan.components) do
@@ -39,4 +39,6 @@ M.operations.plan_preview = function(s, p)
           note = "Visual overlay only. No buildings, ghosts or deconstruction orders were created."}
 end
 
-return M
+return {
+  operations = operations,
+}

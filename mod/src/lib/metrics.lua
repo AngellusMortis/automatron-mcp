@@ -1,5 +1,4 @@
 -- adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied
-local M = {}
 
 local function safe(fn)
   local ok, value = pcall(fn)
@@ -34,7 +33,7 @@ end
 ---@field version string
 
 ---@return ServerStatusResult
-M.get_server_status = function()
+local function get_server_status()
   local difficulty = safe(function() return game.difficulty end)
   return {
     tick = game.tick,
@@ -60,7 +59,7 @@ end
 
 ---@param s AutomatronState
 ---@return PerformanceMetricsResult
-M.get_performance_metrics = function(s)
+local function get_performance_metrics(s)
   -- Rolling window of recent tick observations in storage. The runtime
   -- sandbox has no wall clock, so once the window advances UPS is the
   -- nominal ticks per wall-clock second at the current game speed.
@@ -90,7 +89,7 @@ end
 ---@field research_queue_length integer
 
 ---@return MemoryMetricsResult
-M.get_memory_metrics = function()
+local function get_memory_metrics()
   local surfaces, forces = {}, {}
   for _, surface in pairs(game.surfaces) do
     surfaces[#surfaces + 1] = {
@@ -134,7 +133,7 @@ local function census_total(surface)
 end
 
 ---@return EntityMetricsResult
-M.get_entity_metrics = function()
+local function get_entity_metrics()
   local surfaces = {}
   for _, surface in pairs(game.surfaces) do
     local sample = safe(function() return surface.find_entities_filtered({limit = 500}) end) or {}
@@ -162,4 +161,9 @@ M.get_entity_metrics = function()
   return {surfaces = surfaces}
 end
 
-return M
+return {
+  get_server_status = get_server_status,
+  get_performance_metrics = get_performance_metrics,
+  get_memory_metrics = get_memory_metrics,
+  get_entity_metrics = get_entity_metrics,
+}

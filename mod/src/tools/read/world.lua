@@ -1,5 +1,5 @@
 local world = require("lib.world")
-local M = {operations = {}}
+local operations = {}
 
 ---@class WorldResult
 ---@field surfaces WorldSurfaceInfo[]
@@ -22,7 +22,7 @@ local M = {operations = {}}
 ---@field position MapPosition
 
 ---@return WorldResult
-M.operations.world = function()
+operations.world = function()
   local surfaces, players, forces = {}, {}, {}
   for _, surface in pairs(game.surfaces) do
     surfaces[#surfaces + 1] = {name = surface.name, index = surface.index,
@@ -47,7 +47,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ObserveResult
-M.operations.observe = function(s, p)
+operations.observe = function(s, p)
   local surface = world.surface(s, p)
   local filter = {area = p.area, position = not p.area and
       (p.position or (s.agent and s.agent.position) or {0, 0}) or nil,
@@ -89,7 +89,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return WorldEntity
-M.operations.inspect_entity = function(s, p) return world.entity(world.target(s, p), true, s) end
+operations.inspect_entity = function(s, p) return world.entity(world.target(s, p), true, s) end
 
 ---@class InspectFlowResult
 ---@field tick integer
@@ -146,7 +146,7 @@ M.operations.inspect_entity = function(s, p) return world.entity(world.target(s,
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return InspectFlowResult
-M.operations.inspect_flow = function(s, p)
+operations.inspect_flow = function(s, p)
   local e = world.target(s, p)
   -- A known unit is an identity, not a hint to return its replacement at the same tile.
   assert(not p.unit_number or p.unit_number == e.unit_number, "Flow target unit no longer matches")
@@ -217,7 +217,7 @@ end
 
 ---@param p OperationParams
 ---@return PrototypesResult
-M.operations.prototypes = function(_, p)
+operations.prototypes = function(_, p)
   local group = p.kind or "entity"
   local source = assert(prototypes[group], "Unknown prototype kind")
   local names = {}
@@ -255,7 +255,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return RecipesResult
-M.operations.recipes = function(s, p)
+operations.recipes = function(s, p)
   local force = game.forces[p.force or (s.agent and s.agent.force.name) or "player"]
   local results = {}
   for name, recipe in pairs(force.recipes) do
@@ -272,4 +272,6 @@ M.operations.recipes = function(s, p)
     next_offset = offset + limit < #results and offset + limit or nil}
 end
 
-return M
+return {
+  operations = operations,
+}

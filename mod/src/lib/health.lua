@@ -1,7 +1,6 @@
 -- adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied
 local metrics = require("lib.metrics")
 local control = require("lib.control")
-local M = {}
 
 ---@class HealthCheck
 ---@field name string
@@ -27,7 +26,7 @@ end
 ---@param s AutomatronState
 ---@param operations table<string, fun(...): any>
 ---@return HealthResult
-M.run = function(s, operations)
+local function run(s, operations)
   local checks = {}
   checks[#checks + 1] = check("json round-trip", function()
     local encoded = helpers.table_to_json({a = 1, b = "x", list = {1, 2}})
@@ -70,4 +69,6 @@ M.run = function(s, operations)
     factorio_version = script.active_mods.base, checks = checks}
 end
 
-return M
+return {
+  run = run,
+}

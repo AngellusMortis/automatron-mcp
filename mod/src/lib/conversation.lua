@@ -2,7 +2,6 @@
 local attention = require("tools.read.attention")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
-local M = {}
 
 local MAX_QUESTION = 500 -- bytes
 local MAX_REPLY = 6000 -- bytes
@@ -35,7 +34,7 @@ local OFFLINE_AFTER = 600 -- 10 s without an executor poll
 
 ---@param s AutomatronState
 ---@return ConversationStore
-local function store(s)
+local function get_store(s)
   ---@type ConversationStore
   s.conversation = s.conversation or {messages = {}, next_id = 1, last_sent = {},
     last_seen = {}, llm_ok = {}}
@@ -49,7 +48,7 @@ end
 ---@param conv ConversationStore
 ---@param agent string
 ---@return boolean
-M.is_offline = function(conv, agent)
+local function is_offline_public(conv, agent)
   return not conv.last_seen[agent] or game.tick - conv.last_seen[agent] > OFFLINE_AFTER
     or conv.llm_ok[agent] == false
 end
@@ -77,7 +76,7 @@ end
 ---@param agent string
 ---@param text string?
 ---@return boolean
-M.submit = function(s, player_index, agent, text)
+local function submit(s, player_index, agent, text)
   if not scopes.enabled("agent") then
     local player = game.get_player(player_index)
     if player and player.valid then player.print(locale.t("conversation-disabled")) end
@@ -86,7 +85,7 @@ M.submit = function(s, player_index, agent, text)
   local player = game.get_player(player_index)
   if not (player and player.valid) then return false end
   text = (text or ""):match("^%s*(.-)%s*$") or ""
-  local conv = store(s)
+  local conv = get_store(s)
   expire(conv)
   local waiting = 0
   for _, message in ipairs(conv.messages) do
@@ -192,9 +191,9 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationPollResult
-M.poll = function(s, p)
+local function poll(s, p)
   if not scopes.enabled("agent") then return {messages = {}} end
-  local conv = store(s)
+  local conv = get_store(s)
   local agent = assert(p.agent, "agent is required")
   conv.last_seen[agent] = game.tick
   conv.llm_ok[agent] = p.llm_ok ~= false
@@ -254,9 +253,9 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationClaimResult
-M.claim = function(s, p)
+local function claim(s, p)
   if not scopes.enabled("agent") then error("agent scope is disabled") end
-  local conv = store(s)
+  local conv = get_store(s)
   local message = require_message(conv, p)
   message.state = "thinking"
   local history = {}
@@ -279,9 +278,9 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationOkResult
-M.release = function(s, p)
+local function release(s, p)
   if not scopes.enabled("agent") then error("agent scope is disabled") end
-  local conv = store(s)
+  local conv = get_store(s)
   local message = require_message(conv, p, "thinking")
   message.state = "received"
   conv.llm_ok[message.agent] = false
@@ -291,9 +290,9 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationOkResult
-M.reply = function(s, p)
+local function reply(s, p)
   if not scopes.enabled("agent") then error("agent scope is disabled") end
-  local conv = store(s)
+  local conv = get_store(s)
   local message = require_message(conv, p, "thinking")
   assert(type(p.text) == "string" and p.text ~= "" and #p.text <= MAX_REPLY, "Invalid reply")
   message.state, message.reply = "answered", p.text
@@ -308,9 +307,9 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationOkResult
-M.deliver_blueprint = function(s, p)
+local function deliver_blueprint(s, p)
   if not scopes.enabled("agent") then error("agent scope is disabled") end
-  local conv = store(s)
+  local conv = get_store(s)
   local message = require_message(conv, p, "thinking")
   if message.blueprint_delivered then return {ok = true, already = true} end
   local player = game.get_player(message.player_index)
@@ -337,12 +336,22 @@ M.deliver_blueprint = function(s, p)
 end
 
 ---@param s AutomatronState
-M.on_nth_tick = function(s)
+local function on_nth_tick(s)
   if s.conversation then expire(s.conversation) end
 end
 
 ---@param s AutomatronState
 ---@return ConversationStore
-M.store = function(s) return store(s) end
+local function store(s) return get_store(s) end
 
-return M
+return {
+  is_offline = is_offline_public,
+  submit = submit,
+  poll = poll,
+  claim = claim,
+  release = release,
+  reply = reply,
+  deliver_blueprint = deliver_blueprint,
+  on_nth_tick = on_nth_tick,
+  store = store,
+}

@@ -1,6 +1,6 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 ---@class TransferItemsResult
 ---@field transferred integer
@@ -10,7 +10,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return TransferItemsResult
-M.operations.transfer_items = function(s, p)
+operations.transfer_items = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   assert(not s.action, "Another action is running")
   local a = agent.alive(s)
@@ -33,4 +33,6 @@ M.operations.transfer_items = function(s, p)
           destination_count = destination.get_item_count(stack)}
 end
 
-return M
+return {
+  operations = operations,
+}

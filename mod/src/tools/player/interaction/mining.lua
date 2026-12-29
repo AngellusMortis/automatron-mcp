@@ -1,6 +1,6 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
-local M = {operations = {}}
+local operations = {}
 
 ---@class MineEntityResult
 ---@field action_id string
@@ -9,7 +9,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return MineEntityResult
-M.operations.mine_entity = function(s, p)
+operations.mine_entity = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local e, a = agent.target(s, p)
   assert(e.force == a.force or e.force.name == "neutral", "Cannot mine another force's entity")
@@ -27,7 +27,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return DeconstructEntityResult
-M.operations.deconstruct_entity = function(s, p)
+operations.deconstruct_entity = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local e, a = agent.target(s, p)
   assert(e.force == a.force or e.force.name == "neutral", "Cannot deconstruct another force's entity")
@@ -48,4 +48,6 @@ M.operations.deconstruct_entity = function(s, p)
   return {action_id = action.id, status = "running", marked_for_deconstruction = action.require_marked}
 end
 
-return M
+return {
+  operations = operations,
+}

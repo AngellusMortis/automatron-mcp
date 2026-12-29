@@ -1,5 +1,5 @@
 local planner = require("lib.planner")
-local M = {operations = {}}
+local operations = {}
 
 ---@class ProductionStatsResult
 ---@field item string
@@ -14,7 +14,7 @@ local M = {operations = {}}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ProductionStatsResult
-M.operations.production_stats = function(s, p)
+operations.production_stats = function(s, p)
   assert(p.item, "item is required")
   local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
   -- 2.x statistics are per-surface; measure on the agent's surface by default.
@@ -37,11 +37,13 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return PlanProductionResult
-M.operations.plan_production = function(s, p)
+operations.plan_production = function(s, p)
   assert(p.item, "item is required")
   local force = game.forces[p.force or (s.agent and s.agent.valid and s.agent.force.name) or "player"]
   local rate = tonumber(p.rate) or 10
   return planner.plan(force, p.item, rate)
 end
 
-return M
+return {
+  operations = operations,
+}
