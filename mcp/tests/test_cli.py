@@ -108,6 +108,14 @@ def test_main_stdio_transport(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "configure", lambda _bridge: None)
     monkeypatch.setattr(cli, "server", FakeServer())
 
+    async def _heartbeat(
+        _bridge: Bridge, *, ready: asyncio.Event | None = None
+    ) -> None:
+        if ready is not None:
+            ready.set()
+
+    monkeypatch.setattr(cli, "heartbeat", _heartbeat)
+
     class FakeAnyio:
         @staticmethod
         def run(fn: Any, *args: Any) -> None:  # noqa: ANN401
@@ -257,6 +265,34 @@ def test_heartbeat_failed_poll_hides_tools(
     ]
 
 
+def test_heartbeat_sets_ready_after_first_set_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ready fires only once the first set_tools + sync have run."""
+    bridge = Bridge("pw")
+    ready = asyncio.Event()
+
+    async def _invoke(_operation: str, *_args: object, **_kw: object) -> cli.PollResult:
+        return cli.PollResult()
+
+    async def _enabled_scopes() -> set[Any]:
+        return set()
+
+    monkeypatch.setattr(cli, "invoke", _invoke)
+    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
+    monkeypatch.setattr(cli, "set_tools", lambda **_kw: None)
+    monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
+
+    async def _sleep(delay: float) -> None:
+        if delay > 0:
+            raise asyncio.CancelledError
+
+    monkeypatch.setattr(asyncio, "sleep", _sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(cli.heartbeat(bridge, ready=ready))
+    assert ready.is_set()
+
+
 def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -288,6 +324,14 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     monkeypatch.setattr(cli, "bridge_from_env", _bridge_from_env)
     monkeypatch.setattr(cli, "configure", lambda _bridge: None)
     monkeypatch.setattr(cli, "server", FakeServer())
+
+    async def _heartbeat(
+        _bridge: Bridge, *, ready: asyncio.Event | None = None
+    ) -> None:
+        if ready is not None:
+            ready.set()
+
+    monkeypatch.setattr(cli, "heartbeat", _heartbeat)
 
     class FakeAnyio:
         @staticmethod

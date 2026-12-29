@@ -141,7 +141,7 @@ async def enabled_scopes() -> set[Scope]:
     return enabled
 
 
-async def heartbeat(bridge: Bridge) -> None:
+async def heartbeat(bridge: Bridge, *, ready: asyncio.Event | None = None) -> None:
     """
     Poll the game every few seconds on the event loop.
 
@@ -157,6 +157,9 @@ async def heartbeat(bridge: Bridge) -> None:
     ----------
     bridge : Bridge
         Transport to poll; failures are swallowed.
+    ready : asyncio.Event | None, optional
+        Set after the first ``set_tools`` + ``sync()``, so callers
+        can wait until tools exist before accepting connections.
 
     """
     log = logging.getLogger(__name__)
@@ -177,6 +180,8 @@ async def heartbeat(bridge: Bridge) -> None:
             if not result.messages and not probed:
                 set_tools(scopes=await enabled_scopes(), connected=True)
                 probed = True
+        if ready is not None and not ready.is_set():
+            ready.set()
         await sync()
         await asyncio.sleep(HEARTBEAT_INTERVAL)
 
@@ -188,8 +193,14 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
     The transport is chosen by FastMCP: Streamable HTTP by default,
     stdio when ``transport`` is ``"stdio"``.
     """
-    task = asyncio.create_task(heartbeat(bridge))
+    ready = asyncio.Event()
+    task = asyncio.create_task(heartbeat(bridge, ready=ready))
     try:
+        # Tools only exist once the first heartbeat iteration has
+        # probed scopes and called set_tools; binding before that
+        # lets clients call tools (e.g. execute_lua) that are not
+        # registered yet.
+        await ready.wait()
         if transport == "stdio":
             await server.run_stdio_async(show_banner=False)
         else:
