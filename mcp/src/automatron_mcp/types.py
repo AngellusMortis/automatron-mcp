@@ -531,6 +531,23 @@ class AttentionResearch(LuaEmptyTableAsList):
     current: str | None = None
     progress: float = 0.0
     queued: int = 0
+    queueable: list[AttentionQueueable] = Field(default_factory=list)
+    labs: int = 0
+
+
+class AttentionQueueable(LuaEmptyTableAsList):
+    """One queueable technology in an initiative ``attention`` result."""
+
+    name: str = ""
+    cost: int = 0
+
+
+class AttentionBuildableGhost(LuaEmptyTableAsList):
+    """One buildable ghost in an initiative ``attention`` result."""
+
+    name: str = ""
+    position: Position = Position(x=0.0, y=0.0)
+    surface: str = ""
 
 
 class AttentionResult(LuaEmptyTableAsList):
@@ -550,6 +567,7 @@ class AttentionResult(LuaEmptyTableAsList):
     ghosts: int = 0
     deconstruction: int = 0
     tick: int = 0
+    buildable_ghosts: list[AttentionBuildableGhost] = Field(default_factory=list)
 
 
 class BlueprintStation(LuaEmptyTableAsList):
@@ -1015,6 +1033,23 @@ class ConversationGhostSample(LuaEmptyTableAsList):
     sample: list[ConversationGhost] = Field(default_factory=list)
 
 
+class ConversationRequester(LuaEmptyTableAsList):
+    """The asking player in a ``conversation_claim`` snapshot."""
+
+    position: Position = Position(x=0.0, y=0.0)
+    surface: str = ""
+    force: str = ""
+
+
+class ConversationNearby(LuaEmptyTableAsList):
+    """One nearby structure in a ``conversation_claim`` snapshot."""
+
+    name: str = ""
+    position: Position = Position(x=0.0, y=0.0)
+    force: str = ""
+    built_by_synthetic: bool | None = None
+
+
 class ConversationSnapshot(LuaEmptyTableAsList):
     """The read-only game picture in a ``conversation_claim`` result."""
 
@@ -1023,6 +1058,9 @@ class ConversationSnapshot(LuaEmptyTableAsList):
     engineer: ConversationEngineer | None = None
     base: AttentionResult | None = None
     ghosts_near_players: ConversationGhostSample = ConversationGhostSample()
+    requester: ConversationRequester | None = None
+    nearby: list[ConversationNearby] = Field(default_factory=list)
+    research_available: list[str] = Field(default_factory=list)
 
 
 class ConversationClaimResult(LuaEmptyTableAsList):

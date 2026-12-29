@@ -1,4 +1,4 @@
--- adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied
+-- chat context: the claim snapshot names the requester and nearby structures
 local attention = require("tools.read.attention")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
@@ -133,12 +133,54 @@ local function require_message(conv, p, expected)
   return message
 end
 
+local function dist_sq(a, b)
+  local dx, dy = a.x - b.x, a.y - b.y
+  return dx * dx + dy * dy
+end
+
+local function queueable(force, limit)
+  local out = {}
+  for _, tech in pairs(force.technologies) do
+    if tech.enabled and not tech.researched and not tech.prototype.research_trigger then
+      local prereqs_ok = true
+      for _, prerequisite in pairs(tech.prerequisites) do
+        if not prerequisite.researched then prereqs_ok = false break end
+      end
+      if prereqs_ok then out[#out + 1] = tech end
+    end
+  end
+  table.sort(out, function(a, b) return a.name < b.name end)
+  if limit and #out > limit then
+    local capped = {}
+    for i = 1, limit do capped[i] = out[i] end
+    out = capped
+  end
+  return out
+end
+
+-- Types that are not structures; the nearby scan inverts this filter out.
+-- Non-structures: inverted out of the nearby scan, so only built
+-- structures remain.
+local NON_STRUCTURE_TYPES = {
+  "character", "unit", "entity-ghost", "tile-ghost", "tree", "simple-entity",
+  "corpse", "rocket-silo-rocket", "rocket-silo-rocket-in-silo", "turret",
+  "unit-spawner", "decal", "ammo-turret", "fire", "fish", "resource", "beam",
+  "sticker", "spider-vehicle", "car", "locomotive", "rail-plug", "cliff",
+  "item-entity", "item-on-belt", "item-request-proxy", "item-request-train",
+  "item-request-ghost", "item-request-container", "item-request-item-entity",
+  "item-request-item-on-belt", "item-request-item-request-proxy",
+  "item-request-item-request-train", "item-request-item-request-container",
+  "item-request-item-request-ghost", "item-request-item-request-item-entity",
+  "item-request-item-request-item-on-belt",
+}
+
 ---@param s AutomatronState
+---@param requester LuaPlayer?
 ---@return ConversationSnapshot
-local function snapshot(s)
+local function snapshot(s, requester)
   ---@type ConversationSnapshot
   local out = {tick = game.tick, connected_players = #game.connected_players,
-    ghosts_near_players = {count = 0, sample = {}}}
+    ghosts_near_players = {count = 0, sample = {}}, nearby = {}, research_available = {}}
   local agent_entity = s.agent
   if agent_entity and agent_entity.valid then
     local inventory = agent_entity.get_main_inventory()
@@ -154,7 +196,21 @@ local function snapshot(s)
   local ok, scan = pcall(attention.scan, s, {limit = 10})
   if ok then out.base = scan end
   local ghosts, count = {}, 0
+  local anchors = {}
+  if requester and requester.valid then
+    anchors[#anchors + 1] = requester
+  end
   for _, player in pairs(game.connected_players) do
+    if player and player.valid and player.surface then
+      local duplicate = false
+      for _, anchor in ipairs(anchors) do
+        if anchor == player then duplicate = true break end
+      end
+      if not duplicate then anchors[#anchors + 1] = player end
+    end
+  end
+  local origin = anchors[1] and anchors[1].position or {x = 0, y = 0}
+  for _, player in ipairs(anchors) do
     if player and player.valid and player.surface then
       local found = player.surface.find_entities_filtered{
         position = player.position, radius = 120,
@@ -162,19 +218,57 @@ local function snapshot(s)
       }
       count = count + #found
       for _, ghost in ipairs(found) do
-        if #ghosts < 10 then
-          ghosts[#ghosts + 1] = {
-            name = ghost.type == "entity-ghost" and ghost.ghost_name
-              or ghost.ghost_prototype and ghost.ghost_prototype.name or ghost.name,
-            position = {x = math.floor(tonumber(ghost.position.x) or 0),
-              y = math.floor(tonumber(ghost.position.y) or 0)},
-            surface = player.surface.name,
+        ghosts[#ghosts + 1] = {
+          name = ghost.type == "entity-ghost" and ghost.ghost_name
+            or ghost.ghost_prototype and ghost.ghost_prototype.name or ghost.name,
+          position = {x = tonumber(ghost.position.x) or 0, y = tonumber(ghost.position.y) or 0},
+          surface = player.surface.name,
+          dist = dist_sq(ghost.position, origin),
+        }
+      end
+    end
+  end
+  table.sort(ghosts, function(a, b) return a.dist < b.dist end)
+  for _, ghost in ipairs(ghosts) do ghost.dist = nil end
+  out.ghosts_near_players = {count = count, sample = {table.unpack(ghosts, 1, math.min(10, #ghosts))}}
+  if requester and requester.valid and requester.surface then
+    local position = requester.physical_position or requester.position
+    ---@type ConversationRequester
+    local requester_out = {
+      position = {x = tonumber(position.x) or 0, y = tonumber(position.y) or 0},
+      surface = requester.surface.name,
+      force = requester.force.name or "player",
+    }
+    out.requester = requester_out
+    local found = requester.surface.find_entities_filtered{
+      position = position, radius = 32, invert = true,
+      type = NON_STRUCTURE_TYPES, limit = 40,
+    }
+    local per_name = {}
+    local entries = {}
+    for _, e in ipairs(found) do
+      if e.valid and e.force.name ~= "enemy" then
+        per_name[e.name] = (per_name[e.name] or 0) + 1
+        if per_name[e.name] <= 5 then
+          entries[#entries + 1] = {
+            name = e.name,
+            position = {x = tonumber(e.position.x) or 0, y = tonumber(e.position.y) or 0},
+            force = e.force.name,
+            built_by_synthetic = s.built and e.unit_number and s.built[e.unit_number] or nil,
+            dist = dist_sq(e.position, position),
           }
         end
       end
     end
+    table.sort(entries, function(a, b) return a.dist < b.dist end)
+    for _, entry in ipairs(entries) do entry.dist = nil end
+    out.nearby = entries
+    local research = {}
+    for _, tech in ipairs(queueable(requester.force, 20)) do
+      research[#research + 1] = tech.name
+    end
+    out.research_available = research
   end
-  out.ghosts_near_players = {count = count, sample = ghosts}
   return out
 end
 
@@ -229,6 +323,20 @@ end
 ---@field engineer ConversationEngineer?
 ---@field base AttentionResult?
 ---@field ghosts_near_players ConversationGhostSample
+---@field requester ConversationRequester?
+---@field nearby ConversationNearby[]
+---@field research_available string[]
+
+---@class ConversationRequester
+---@field position MapPosition
+---@field surface string
+---@field force string
+
+---@class ConversationNearby
+---@field name string
+---@field position MapPosition
+---@field force string
+---@field built_by_synthetic boolean?
 
 ---@class ConversationEngineer
 ---@field position MapPosition
@@ -268,7 +376,8 @@ local function claim(s, p)
   end
   while #history > 6 do table.remove(history, 1) end
   return {id = message.id, player = message.player, agent = message.agent,
-    text = message.text, history = history, context = snapshot(s)}
+    text = message.text, history = history,
+    context = snapshot(s, game.get_player(message.player_index))}
 end
 
 ---@class ConversationOkResult

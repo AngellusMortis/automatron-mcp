@@ -123,7 +123,12 @@ A message only enters the queue from this panel or from `/ask <agent>
 <message>` typed by the player. The panel is not a window into other
 players' conversations.
 
-Adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied.
+The `conversation_claim` snapshot names the requester (asking player's
+position, surface and force), lists nearby structures within radius 32
+(up to 40, at most 5 per name, `built_by_synthetic` when the engineer
+placed them), lists up to 20 queueable technologies in
+`research_available`, and reports ghosts near connected players with
+exact positions, nearest first.
 
 ## Operations
 
@@ -188,12 +193,13 @@ the heartbeat drains the queue and acks each message after applying it.
 
 ### Prototypes, Recipes, Research and Trains
 
-| Operation    | MCP Tool                                             | Parameters                                                                            | Not in the Tool |
-| ------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------- |
-| `prototypes` | [`list_prototypes`](../mcp/tools.md#list_prototypes) | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                               |                 |
-| `recipes`    | [`list_recipes`](../mcp/tools.md#list_recipes)       | `query`, `include_locked`, `force`, `offset` (0), `limit` (50)                        | `force`         |
-| `research`   | [`research`](../mcp/tools.md#research)               | `start`, `force`                                                                      |                 |
-| `trains`     | [`trains`](../mcp/tools.md#trains)                   | `train_id`, `surface`, `force` (`player`), `manual_mode`, `schedule`, `go_to_station` | `force`         |
+| Operation    | MCP Tool                                             | Parameters                                                                                      | Not in the Tool |
+| ------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- |
+| `prototypes` | [`list_prototypes`](../mcp/tools.md#list_prototypes) | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                                         |                 |
+| `attention`  | [`attention`](../mcp/tools.md#attention)             | `surface`, `force`, `position`, `radius`, `limit` (20), `scan_cap` (2500), `initiative` (false) |                 |
+| `recipes`    | [`list_recipes`](../mcp/tools.md#list_recipes)       | `query`, `include_locked`, `force`, `offset` (0), `limit` (50)                                  | `force`         |
+| `research`   | [`research`](../mcp/tools.md#research)               | `start`, `force`                                                                                |                 |
+| `trains`     | [`trains`](../mcp/tools.md#trains)                   | `train_id`, `surface`, `force` (`player`), `manual_mode`, `schedule`, `go_to_station`           | `force`         |
 
 ### Blueprints and Plans
 
@@ -211,8 +217,6 @@ the heartbeat drains the queue and acks each message after applying it.
 | `plan_apply`        | [`apply_plan`](../mcp/tools.md#apply_plan)               | `plan_id`, `mode`                                                                                                          |                 |
 
 ### Metrics, Health and Control
-
-Adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied.
 
 | Operation             | MCP Tool                                                     | Parameters          | Not in the Tool |
 | --------------------- | ------------------------------------------------------------ | ------------------- | --------------- |
@@ -289,6 +293,12 @@ the MCP server hides its tools and prompts (see
 
 The matching `*_enabled` operation reports the setting, so a client can
 check a scope without knowing its setting name.
+
+Two more settings are per-player (`runtime-per-user`, Mod settings →
+Player), not scope toggles. `automatron-mcp-camera-button` and
+`automatron-mcp-conversation-button` (both default on) hide the matching
+toolbar button for that player only; the panels still open via
+`/mcp camera` and `/ask gui`.
 
 To toggle a setting from the terminal while the server runs (`just server`),
 use the `scope` recipe: `just scope <admin|player|write|agent> <on|off>`.

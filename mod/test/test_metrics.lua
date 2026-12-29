@@ -1,7 +1,7 @@
 local helpers = require("test.helpers")
 local invoke = helpers.invoke
 
-describe("metrics (chengjiang 1.0.3)", function()
+describe("metrics", function()
   test("server_status reports tick, players and mods", function()
     local result = invoke("server_status", {})
     assert.is_number(result.tick)

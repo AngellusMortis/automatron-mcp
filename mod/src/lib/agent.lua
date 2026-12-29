@@ -428,7 +428,7 @@ local function tick(s)
     -- an engine route ends anywhere within `within` of the goal, often
     -- right on the edge, so the last waypoint is walked onto rather than
     -- skipped early, which would leave the character outside the
-    -- tolerance (KillM 0.1.34 by claudio_sbc).
+    -- tolerance.
     local waypoint = action.path[action.path_index]
     local is_last = not action.path[action.path_index + 1]
     local skip = is_last and 0.2 or 0.4

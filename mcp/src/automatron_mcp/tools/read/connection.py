@@ -32,8 +32,7 @@ async def server_status() -> ServerStatusResult:
     """
     Read server status: tick, pause, speed, players, mods, difficulty.
 
-    and evolution. Adapted from Factorio MCP Server 1.0.3 (chengjiang,
-    GPLv3) — idea only, no code copied.
+    and evolution.
 
     Returns
     -------

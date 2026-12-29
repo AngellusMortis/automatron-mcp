@@ -101,6 +101,9 @@ operations.place_entity = function(s, p)
     error(ok and "Placement failed; item returned" or tostring(entity))
   end
   world.remember(s, entity)
+  -- Built by the synthetic (the engineer): chat context marks these.
+  s.built = s.built or {}
+  s.built[entity.unit_number] = true
   return {unit_number = entity.unit_number, name = entity.name, position = entity.position,
           quality = entity.quality.name}
 end

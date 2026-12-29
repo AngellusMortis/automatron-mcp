@@ -57,7 +57,9 @@ and the mod is installed from the
 - Runs control operations: console commands, game speed, tick pause and saving.
 - Watches for you: the `attention` tool reports only what needs action right
   now, and a camera panel follows the engineer and saves screenshots, with
-  explicit consent for server-requested shots.
+  explicit consent for server-requested shots. The camera and conversation
+  toolbar buttons can be hidden per player; both panels stay reachable by
+  command.
 - Runs explicit administrative Lua through `execute_lua` for anything the
   specific tools do not cover.
 - Turns each scope (`admin`, `player`, `write`, `agent`; `read` is always

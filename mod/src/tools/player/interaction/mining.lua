@@ -36,7 +36,6 @@ operations.deconstruct_entity = function(s, p)
     "Target cannot be deconstructed")
   -- mark when the engine allows it; wrecks like crash-site-spaceship are
   -- minable but not deconstructable, so the mine still runs unmarked.
-  -- KillM 0.1.23 by claudio_sbc.
   local ok, marked = pcall(function()
     e.order_deconstruction(a.force)
     return e.to_be_deconstructed()

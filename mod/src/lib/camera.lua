@@ -1,4 +1,5 @@
 local mod_gui = require("__core__/lualib/mod-gui")
+local button_flow = require("lib.button_flow")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
 
@@ -7,6 +8,7 @@ local PRESET, SIZE = "automatron_camera_preset", "automatron_camera_size"
 local SAVE, REFRESH = "automatron_camera_save", "automatron_camera_frames"
 local REMOTE, CLOSE = "automatron_camera_remote", "automatron_camera_close"
 local TOOLBAR = "automatron_camera"
+local BUTTON_SETTING = "automatron-mcp-camera-button"
 local SCREENSHOT_PATH = "automatron_camera/latest.png"
 local CHUNK_SIZE, PIXELS_PER_TILE, PNG_EDGE_PAD = 32, 32, 4
 local INSET_WIDTH, INSET_HEIGHT = 384, 256
@@ -233,24 +235,24 @@ end
 local function update_toolbar(player)
   -- The camera watches the engineer, so it goes with the player scope:
   -- off removes the button and any open panel instead of adding one.
-  if not scopes.enabled("player") then
-    if player and player.valid and player.connected then
-      local button_flow = mod_gui.get_button_flow(player)
-      local button = button_flow and button_flow[TOOLBAR]
-      if button and button.valid then button.destroy() end
-    end
+  -- The per-player button setting hides only this player's button; the
+  -- panel itself still opens via /mcp camera.
+  if not scopes.enabled("player")
+    or (player and player.valid and player.connected
+      and player.mod_settings[BUTTON_SETTING].value == false) then
+    button_flow.remove(player, TOOLBAR)
     return
   end
   if not (player and player.valid and player.connected) then return end
-  local button_flow = mod_gui.get_button_flow(player)
-  if not button_flow then return end
-  if button_flow[TOOLBAR] and button_flow[TOOLBAR].valid then
+  local flow = mod_gui.get_button_flow(player)
+  if not flow then return end
+  if flow[TOOLBAR] and flow[TOOLBAR].valid then
     -- A button left behind by a panel closed elsewhere must re-sync
     -- its toggled state, not keep the stale one.
-    button_flow[TOOLBAR].toggled = panel(player) ~= nil
+    flow[TOOLBAR].toggled = panel(player) ~= nil
     return
   end
-  local button = button_flow.add{
+  local button = flow.add{
     type = "sprite-button", name = TOOLBAR,
     sprite = "automatron_icon_camera",
     tooltip = locale.t("camera-toolbar-tooltip"),
@@ -306,8 +308,8 @@ local function toggle(s, player)
   frame.add{type = "button", name = CLOSE, caption = locale.t("camera-close")}
   camera.open[player.index] = {}
   refresh_view(player, frame, pref, eligible_engineer(s, player))
-  local button_flow = mod_gui.get_button_flow(player)
-  local button = button_flow and button_flow[TOOLBAR]
+  local flow = mod_gui.get_button_flow(player)
+  local button = flow and flow[TOOLBAR]
   if button and button.valid then button.toggled = true end
 end
 
@@ -341,8 +343,8 @@ local function gui_click(s, event)
   if not (camera and player and element) then return end
   if element.name == CLOSE then
     close(camera, player.index, player)
-    local button_flow = mod_gui.get_button_flow(player)
-    local button = button_flow and button_flow[TOOLBAR]
+    local flow = mod_gui.get_button_flow(player)
+    local button = flow and flow[TOOLBAR]
     if button and button.valid then button.toggled = false end
   elseif element.name == REMOTE then
     if camera.owner == player then
@@ -417,11 +419,7 @@ local function player_left(s, event)
   local index = event.player_index
   local player = game.get_player(index)
   close(s.camera, index, player)
-  local button_flow = player and player.valid and mod_gui.get_button_flow(player)
-  if button_flow then
-    local button = button_flow[TOOLBAR]
-    if button and button.valid then button.destroy() end
-  end
+  button_flow.remove(player, TOOLBAR)
 end
 
 local function player_removed(s, event)
@@ -452,6 +450,15 @@ local function configuration_changed(s)
   -- A mod update can flip the scope setting; refresh every toolbar so
   -- buttons appear or disappear without a re-login.
   for _, player in pairs(game.players) do update_toolbar(player) end
+end
+
+-- A per-player button toggle applies immediately, not just on re-login.
+---@param _s AutomatronState
+---@param event EventData.on_runtime_mod_setting_changed
+local function setting_changed(_s, event)
+  if event.setting ~= BUTTON_SETTING then return end
+  local player = event.player_index and game.get_player(event.player_index)
+  if player then update_toolbar(player) end
 end
 
 local function parse_request(params)
@@ -521,6 +528,7 @@ end
 ---@field player_removed fun(s: AutomatronState, event: EventData.on_player_removed)
 ---@field entity_died fun(s: AutomatronState, event: EventData.on_entity_died)
 ---@field configuration_changed fun(s: AutomatronState)
+---@field setting_changed fun(s: AutomatronState, event: EventData.on_runtime_mod_setting_changed)
 ---@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
 
 ---@type CameraModule
@@ -537,5 +545,6 @@ return {
   player_removed = player_removed,
   entity_died = entity_died,
   configuration_changed = configuration_changed,
+  setting_changed = setting_changed,
   shot = shot,
 }

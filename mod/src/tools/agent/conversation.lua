@@ -1,4 +1,3 @@
--- adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied
 local conversation = require("lib.conversation")
 local operations = {}
 

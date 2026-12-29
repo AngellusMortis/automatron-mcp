@@ -113,6 +113,7 @@ local locale = require("lib.locale")
 ---@field llm_ok boolean?
 ---@field agent string?
 ---@field registry table<string, string[]>? -- agent -> allowed player usernames, pushed by the MCP
+---@field initiative boolean?
 
 ---@class PlanComponentInput
 ---@field ref string
@@ -207,6 +208,7 @@ local locale = require("lib.locale")
 ---@field nameplate? Nameplate
 ---@field perf_window? PerfWindowEntry[]
 ---@field conversation? ConversationStore
+---@field built? table<integer, boolean> -- unit_number -> placed by the synthetic (place_entity)
 ---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {
@@ -413,6 +415,8 @@ end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_runtime_mod_setting_changed, function(event)
   scopes.on_runtime_global_setting_changed(state(), event)
+  camera.setting_changed(state(), event)
+  conversation_gui.setting_changed(state(), event)
 end)
 
 ---@param events defines.events|defines.events[]|string|number

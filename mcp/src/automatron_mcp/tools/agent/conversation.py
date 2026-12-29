@@ -4,8 +4,7 @@ Conversation tools: poll, claim, release, reply and deliver blueprints.
 Agent scope: a chat agent answers in-game messages. The MCP routes by
 agent name — ``conversation_poll`` only returns that agent's pending
 messages, and every other tool acts on one message id that already
-carries its agent. Adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea
-only, no code copied.
+carries its agent.
 """
 
 from __future__ import annotations

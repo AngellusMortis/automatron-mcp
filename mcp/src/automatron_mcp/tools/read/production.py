@@ -87,13 +87,16 @@ async def attention(
     radius: float | None = None,
     limit: int = 20,
     scan_cap: int = 2500,
+    *,
+    initiative: bool = False,
 ) -> AttentionResult:
     """
     Compact, attention-focused perception.
 
     Machine status summary, nearest-first action list, power grid
     health, research state, game phase, and ghost and deconstruction
-    counts.
+    counts. With ``initiative`` set, the result also carries
+    queueable research, a lab count and buildable ghosts.
 
     Returns
     -------

@@ -7,7 +7,6 @@
 -- Nothing here is hand-written per item: the graph comes from the live game,
 -- so modded recipes, machines and technologies are planned the same way.
 -- This module is read-only: it never changes the world, the force or research.
--- KillM 0.1.12 by claudio_sbc.
 
 ---@class PlanBlocker
 ---@field code string

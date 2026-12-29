@@ -9,7 +9,8 @@
 --   ghosts / deconstruction       counts of human-directed work
 --
 -- The scan is read-only and bounded by a configurable entity cap.
--- KillM 0.1.12 by claudio_sbc.
+-- initiative reads: queueable research, lab count and
+-- buildable ghosts, only when `initiative` is set.
 
 local operations = {}
 
@@ -28,6 +29,7 @@ local operations = {}
 ---@field ghosts integer
 ---@field deconstruction integer
 ---@field tick integer
+---@field buildable_ghosts AttentionBuildableGhost[]?
 
 ---@class AttentionSummary
 ---@field by_type table<string, integer>
@@ -52,6 +54,17 @@ local operations = {}
 ---@field current string?
 ---@field progress number
 ---@field queued integer
+---@field queueable AttentionQueueable[]?
+---@field labs integer?
+
+---@class AttentionQueueable
+---@field name string
+---@field cost integer
+
+---@class AttentionBuildableGhost
+---@field name string
+---@field position MapPosition
+---@field surface string
 
 local STATUS_NAMES = {}
 for name, value in pairs(defines.entity_status) do
@@ -238,6 +251,67 @@ local function scan(s, p)
   if force.research_queue then
     for _ in pairs(force.research_queue) do queued = queued + 1 end
   end
+  local research = {
+    current = current and current.name or nil,
+    progress = force.research_progress,
+    queued = queued,
+  }
+  local buildable_ghosts
+  if p.initiative then
+    local queueable = {}
+    for _, tech in pairs(force.technologies) do
+      if tech.enabled and not tech.researched and not tech.prototype.research_trigger then
+        local prereqs_ok = true
+        for _, prerequisite in pairs(tech.prerequisites) do
+          if not prerequisite.researched then prereqs_ok = false break end
+        end
+        if prereqs_ok then
+          local cost = tech.research_unit_count
+          for _, ingredient in ipairs(tech.research_unit_ingredients) do
+            cost = cost * ingredient.amount
+          end
+          queueable[#queueable + 1] = {name = tech.name, cost = cost}
+        end
+      end
+    end
+    table.sort(queueable, function(a, b)
+      if a.cost ~= b.cost then return a.cost < b.cost end
+      return a.name < b.name
+    end)
+    local labs = 0
+    for _, e in ipairs(surface.find_entities_filtered{force = force.name, type = "lab"}) do
+      if e.valid then labs = labs + 1 end
+    end
+    research.queueable = queueable
+    research.labs = labs
+    buildable_ghosts = {}
+    if s.agent and s.agent.valid then
+      local inventory = s.agent.get_main_inventory()
+      local found = surface.find_entities_filtered{
+        position = center, radius = 64, type = {"entity-ghost", "tile-ghost"}, limit = 10}
+      for _, ghost in ipairs(found) do
+        if #buildable_ghosts < 10 then
+          local ok = false
+          if ghost.type == "entity-ghost" and inventory then
+            local items = ghost.ghost_prototype.items_to_place_this
+            if items then
+              ok = true
+              for _, item in ipairs(items) do
+                if inventory.get_item_count(item.name) < item.count then
+                  ok = false
+                  break
+                end
+              end
+            end
+          end
+          if ok then
+            buildable_ghosts[#buildable_ghosts + 1] = {
+              name = ghost.ghost_name, position = ghost.position, surface = surface.name}
+          end
+        end
+      end
+    end
+  end
 
   return {
     surface = surface.name,
@@ -254,15 +328,12 @@ local function scan(s, p)
       machines_no_power = machines_no_power,
       machines_low_power = machines_low_power,
     },
-    research = {
-      current = current and current.name or nil,
-      progress = force.research_progress,
-      queued = queued,
-    },
+    research = research,
     phase = compute_phase(force),
     ghosts = ghosts,
     deconstruction = deconstruction,
     tick = game.tick,
+    buildable_ghosts = buildable_ghosts,
   }
 end
 

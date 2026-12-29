@@ -1,7 +1,7 @@
 local helpers = require("test.helpers")
 local invoke, dispatch = helpers.invoke, helpers.dispatch
 
-describe("health (chengjiang 1.0.3)", function()
+describe("health", function()
   test("health reports all checks passing", function()
     local result = invoke("health", {})
     assert.is_string(result.factorio_version)

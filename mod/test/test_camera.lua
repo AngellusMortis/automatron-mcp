@@ -2,6 +2,7 @@ local mod_gui = require("__core__/lualib/mod-gui")
 local helpers = require("test.helpers")
 local dispatch = helpers.dispatch
 local camera = require("lib.camera")
+local conversation_gui = require("lib.conversation_gui")
 
 -- on_gui_click can't be raised through script, so clicks call the handler
 -- directly; the live server test (docs/manual-testing.md) covers the
@@ -121,6 +122,32 @@ describe("camera", function()
     assert.are.equal(shot({preset = "bogus"}).status, "invalid")
     assert.are.equal(shot({preset = "overview"}).status, "queued")
     assert.are.equal(shot({preset = "overview"}).status, "cooldown")
+    reset()
+  end)
+
+  test("per-player button setting hides the button, command still opens", function()
+    local player = game.get_player(1)
+    camera.toolbar(state(), {player_index = 1})
+    conversation_gui.toolbar(state(), {player_index = 1})
+    assert.is_true(mod_gui.get_button_flow(player).automatron_camera ~= nil)
+    player.mod_settings["automatron-mcp-camera-button"] = {value = false}
+    camera.toolbar(state(), {player_index = 1})
+    assert.is_nil(mod_gui.get_button_flow(player).automatron_camera)
+    -- the shared mod-gui frames stay only while the other button is
+    -- present (the factorio-test harness also keeps its own button)
+    assert.are.equal(#mod_gui.get_button_flow(player).children_names, 2)
+    player.mod_settings["automatron-mcp-conversation-button"] = {value = false}
+    conversation_gui.toolbar(state(), {player_index = 1})
+    assert.are.equal(#mod_gui.get_button_flow(player).children_names, 1)
+    player.mod_settings["automatron-mcp-conversation-button"] = {value = true}
+    dispatch({player_index = 1, parameter = "camera"})
+    assert.is_true(player.gui.left.automatron_camera_panel ~= nil)
+    dispatch({player_index = 1, parameter = "camera"})
+    assert.is_nil(player.gui.left.automatron_camera_panel)
+    player.mod_settings["automatron-mcp-camera-button"] = {value = true}
+    camera.toolbar(state(), {player_index = 1})
+    assert.is_true(mod_gui.get_button_flow(player).automatron_camera ~= nil)
+    assert.is_true(player.gui.top.mod_gui_top_frame ~= nil)
     reset()
   end)
 

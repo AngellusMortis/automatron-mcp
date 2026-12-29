@@ -32,8 +32,6 @@ server was started from an old checkout: `prompts/agent/` only
 registers when `automatron mcp` runs (the `agent` scope is loaded
 lazily), so restarting the server picks it up.
 
-Adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied.
-
 ## Setup
 
 Before polling anything, the agent asks the user two questions:
@@ -77,11 +75,15 @@ Repeat forever, in the foreground:
 2. **Claim.** For each returned message, call `conversation_claim` with
    its `id`. The message becomes `thinking`; the result gives its text,
    the last 6 answered Q&A pairs with the same player and agent, and a
-   snapshot: engineer position, health, inventory and current action,
-   `attention` base status, and ghosts near connected players. Treat
-   the snapshot as the ground truth for the question; use the other
-   tools (`observe`, `inspect_entity`, `health`, `world`, ...) to dig
-   deeper when the answer needs it.
+   snapshot: the requester (asking player's position, surface and force),
+   nearby structures within radius 32 (nearest first, up to 40, at most 5
+   per name, `built_by_synthetic` when the engineer placed them),
+   research available (up to 20 queueable technologies, sorted by name),
+   engineer position, health, inventory and current action, `attention`
+   base status, and ghosts near connected players (exact positions,
+   nearest first). Treat the snapshot as the ground truth for the
+   question; use the other tools (`observe`, `inspect_entity`, `health`,
+   `world`, ...) to dig deeper when the answer needs it.
 3. **Answer.** Answer the question as plainly as possible, using the
    snapshot and history first. Never claim something is true that the
    snapshot does not support. If the question is about the factory,

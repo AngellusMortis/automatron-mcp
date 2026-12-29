@@ -703,18 +703,20 @@ Compact, attention-focused perception: machine status summary, nearest-first
 action list, power grid health, research state, game phase, and ghost and
 deconstruction counts.
 
-| Parameter  | Type    | Default | Description                                          |
-| ---------- | ------- | ------- | ---------------------------------------------------- |
-| `surface`  | string  | unset   | Surface to scan. Unset means the engineer's surface. |
-| `force`    | string  | unset   | Force to scan. Unset means the engineer's force.     |
-| `position` | object  | unset   | Centre of the scan. Unset means the engineer.        |
-| `radius`   | number  | unset   | Only scan entities within this radius.               |
-| `limit`    | integer | `20`    | Maximum action entries to return                     |
-| `scan_cap` | integer | `2500`  | Maximum entities to scan                             |
+| Parameter    | Type    | Default | Description                                                                                                                                                    |
+| ------------ | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `surface`    | string  | unset   | Surface to scan. Unset means the engineer's surface.                                                                                                           |
+| `force`      | string  | unset   | Force to scan. Unset means the engineer's force.                                                                                                               |
+| `position`   | object  | unset   | Centre of the scan. Unset means the engineer.                                                                                                                  |
+| `radius`     | number  | unset   | Only scan entities within this radius.                                                                                                                         |
+| `limit`      | integer | `20`    | Maximum action entries to return                                                                                                                               |
+| `scan_cap`   | integer | `2500`  | Maximum entities to scan                                                                                                                                       |
+| `initiative` | boolean | `false` | Also return `research.queueable` (queueable research with cost, cheapest first), `research.labs` and `buildable_ghosts` (nearby ghosts the engineer can build) |
 
 Returns `summary` (counts by type and status), `attention` (entities needing
 action, nearest first), `power` (grid health), `research`, `phase`, and the
-`ghosts` and `deconstruction` counts.
+`ghosts` and `deconstruction` counts. With `initiative` set, `research` also
+carries `queueable` and `labs`, and the result carries `buildable_ghosts`.
 
 ### `plan_production`
 
@@ -1027,8 +1029,6 @@ Returns `status` and `tick`. `status` is `queued`, `invalid`, `no-viewer`, `cool
 - The mod accepts one remote shot every 300 ticks.
 
 ## Metrics, Health and Control
-
-Adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied.
 
 ### `server_status`
 

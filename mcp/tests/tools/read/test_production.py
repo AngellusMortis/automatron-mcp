@@ -45,6 +45,26 @@ def test_attention_forwards() -> None:
                 "radius": 32,
                 "limit": 20,
                 "scan_cap": 2500,
+                "initiative": False,
+            },
+        )
+    ]
+
+
+def test_attention_initiative_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "attention", initiative=True)
+    assert bridge.calls == [
+        (
+            "attention",
+            {
+                "surface": None,
+                "force": None,
+                "position": None,
+                "radius": None,
+                "limit": 20,
+                "scan_cap": 2500,
+                "initiative": True,
             },
         )
     ]

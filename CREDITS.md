@@ -35,7 +35,8 @@ A fork of Factorio LLM Use by claudio_sbc, published on the Factorio Mod Portal.
 It adds the autonomy controller, the in-game approval window and the Conversa
 chat. The pathfinding, walk-arrival and inventory fixes, `deconstruct_entity`,
 `production_stats`, `attention` and `plan_production` pulled into Automatron
-MCP come from it.
+MCP come from it. The chat context snapshot (0.1.35) and the `attention`
+initiative reads (0.1.36) come from it too.
 
 | Item       | Value                               |
 | ---------- | ----------------------------------- |

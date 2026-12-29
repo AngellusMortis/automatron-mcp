@@ -40,7 +40,7 @@ operations.entity_inventory = function(s, p)
   local e = agent.target(s, p)
   local inv = agent.inventory(e, p.inventory)
   -- count_empty_stacks ignores bar limits and misleads capacity checks;
-  -- count only the empty stacks before the bar (KillM 0.1.14 by claudio_sbc).
+  -- count only the empty stacks before the bar.
   local bar = inv.supports_bar() and inv.get_bar() or (#inv + 1)
   local last = math.min(bar - 1, #inv)
   local free = 0

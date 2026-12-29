@@ -32,7 +32,7 @@ describe("transfer_items and entity_inventory", function()
 
   test("entity_inventory reports free slots before the bar only", function()
     -- count_empty_stacks ignores bar limits, so free_slots must count
-    -- only the empty stacks before the bar (KillM 0.1.14 by claudio_sbc).
+    -- only the empty stacks before the bar.
     -- a chest has no bar, so free_slots equals empty_slots and bar is
     -- one past the last slot.
     local a = agent()

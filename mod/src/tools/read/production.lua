@@ -10,7 +10,7 @@ local operations = {}
 
 -- Flow statistics read: produced (input) and consumed (output) counts for
 -- an item on the force, plus the current tick. The engine-side primitive
--- for rate-based production verification (KillM 0.1.12 by claudio_sbc).
+-- for rate-based production verification.
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ProductionStatsResult

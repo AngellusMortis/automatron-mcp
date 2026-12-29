@@ -72,9 +72,11 @@ executor, so the test plans below can run without Zed:
   when the player leaves the game or the mod is reloaded.
 - The mod button bar button: present on join, toggles the panel, shows
   its pressed state while the panel is open, and is removed on leave. It
-  sits in the top-center mod button bar (the same bar as Informatron's
-  button), not the top-left corner. Its icon is the orange speech bubble
-  (`automatron_icon_conversation`).
+  sits in the top-center mod button bar, not the top-left corner. Its
+  icon is the orange speech bubble (`automatron_icon_conversation`).
+- The per-player _Conversation button_ setting (Mod settings → Player,
+  per-player, default on): turning it off hides the button immediately,
+  and `/ask gui` still opens the panel.
 - The status line: _Executor online_, _Executor offline for ..._, and
   _No agents are set up yet_, including the switch from online to offline
   after the executor stops polling.
@@ -114,6 +116,9 @@ executor, so the test plans below can run without Zed:
    button, and the panel stays closed.
 10. Save and reload with the panel open. Expected: the panel is gone and
     the conversation history is intact.
+11. Turn off _Conversation button_ in the Mod settings (Player section).
+    Expected: the button disappears at once; `/ask gui` still opens the
+    panel. Turn it back on. Expected: the button returns at once.
 
 ## Asking an agent (`/ask <agent> <message>`)
 
@@ -166,9 +171,9 @@ executor, so the test plans below can run without Zed:
 - `conversation_deliver_blueprint` drops one blueprint into the asking
   player's inventory, once per message, and refuses a full inventory, a
   disconnected player, or an invalid blueprint.
-- The Python wrappers for these tools have no unit tests of their own
-  (there is no `mcp/tests/tools/agent/test_conversation.py`); the tool
-  count is the only automated check.
+- `conversation_claim` returns the chat context: the
+  requester, nearby structures, research available and exact ghost
+  positions.
 
 ### Test plan
 
@@ -185,7 +190,11 @@ executor, so the test plans below can run without Zed:
 5. Deliver a blueprint to a claimed message twice. Expected: the
    inventory gains one blueprint; the second delivery reports it as
    already delivered.
-6. Fill the asking player's inventory, then deliver. Expected: delivery
+6. Ask a question while standing next to a structure. Expected:
+   `conversation_claim` names the requester, lists the nearby
+   structure in `nearby` (with `built_by_synthetic` when the engineer
+   placed it), and lists queueable research in `research_available`.
+7. Fill the asking player's inventory, then deliver. Expected: delivery
    fails and the message stays claimed.
 
 ## Engineer camera (`/mcp camera` and `request_camera_shot`)
@@ -213,6 +222,9 @@ executor, so the test plans below can run without Zed:
   shows its pressed state while the panel is open, and is removed on
   leave. It sits in the top-center mod button bar, next to the
   _Conversation_ button.
+- The per-player _Engineer camera button_ setting (Mod settings →
+  Player, per-player, default on): turning it off hides the button
+  immediately, and `/mcp camera` still opens the panel.
 
 ### Test plan
 
@@ -228,10 +240,14 @@ executor, so the test plans below can run without Zed:
    Expected: the script prints `no-viewer` until you click _Allow remote
    shots_, then `queued`, and a screenshot appears in your client's
    `script-output/automatron_camera/latest.png`.
-5. Request a second shot immediately (or wait less than 300 ticks).
+5. Turn off _Engineer camera button_ in the Mod settings (Player
+   section). Expected: the button disappears at once; `/mcp camera`
+   still opens the panel. Turn it back on. Expected: the button returns
+   at once.
+6. Request a second shot immediately (or wait less than 300 ticks).
    Expected: `cooldown`.
-6. Request with an unknown preset (`just camera --preset bogus`).
+7. Request with an unknown preset (`just camera --preset bogus`).
    Expected: `invalid`.
-7. Stop volunteering, then request again. Expected: `no-viewer`.
-8. Kill the engineer, then watch the panel. Expected: the panel shows the
+8. Stop volunteering, then request again. Expected: `no-viewer`.
+9. Kill the engineer, then watch the panel. Expected: the panel shows the
    engineer as dead until respawn, then follows again.

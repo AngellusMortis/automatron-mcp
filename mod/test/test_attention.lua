@@ -23,6 +23,17 @@ describe("attention", function()
     assert.are.equal(result.attention_total, #result.attention)
   end)
 
+  test("initiative reads queueable research, labs and buildable ghosts", function()
+    local a = agent()
+    local result = invoke("attention", {initiative = true})
+    assert.is_table(result.research.queueable)
+    assert.is_number(result.research.labs)
+    assert.is_table(result.buildable_ghosts)
+    if #result.research.queueable > 1 then
+      assert.is_true(result.research.queueable[1].cost <= result.research.queueable[2].cost)
+    end
+  end)
+
   test("attention lists a machine needing attention nearest first", function()
     local a = agent()
     -- a furnace with no fuel and no recipe is waiting for ingredients.

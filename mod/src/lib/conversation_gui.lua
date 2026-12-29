@@ -1,12 +1,13 @@
--- adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied
--- GUI idioms follow Informatron 0.5.0: the mod-gui button flow, event
+-- GUI idioms: the mod-gui button flow, event
 -- handlers for the toolbar, tags for click dispatch, force_auto_center.
 local mod_gui = require("__core__/lualib/mod-gui")
+local button_flow = require("lib.button_flow")
 local conversation = require("lib.conversation")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
 
 local ROOT = "automatron"
+local BUTTON_SETTING = "automatron-mcp-conversation-button"
 local FRAME = "automatron_conversation_frame"
 local STATUS = "automatron_conversation_status"
 local HISTORY = "automatron_conversation_history"
@@ -122,12 +123,20 @@ end
 -- re-joining or a config change must not stack buttons.
 ---@param player LuaPlayer?
 local function update_toolbar(player)
-  if not scopes.enabled("agent") then return end
+  -- The per-player button setting hides only this player's button; the
+  -- panel itself still opens via /ask gui. Destroy an existing button
+  -- so flipping the setting off removes it, not just skips re-adding.
+  if not scopes.enabled("agent")
+    or (player and player.valid and player.connected
+      and player.mod_settings[BUTTON_SETTING].value == false) then
+    button_flow.remove(player, ROOT)
+    return
+  end
   if not (player and player.valid and player.connected) then return end
-  local button_flow = mod_gui.get_button_flow(player)
-  if not button_flow then return end
-  if button_flow[ROOT] and button_flow[ROOT].valid then return end
-  local button = button_flow.add{
+  local flow = mod_gui.get_button_flow(player)
+  if not flow then return end
+  if flow[ROOT] and flow[ROOT].valid then return end
+  local button = flow.add{
     type = "sprite-button", name = ROOT,
     sprite = "automatron_icon_conversation",
     tooltip = locale.t("conversation-toolbar-tooltip"),
@@ -322,11 +331,7 @@ end
 
 local function player_left(s, event)
   close(s, event.player_index)
-  local player = game.get_player(event.player_index)
-  if player and player.valid then
-    local button = mod_gui.get_button_flow(player)[ROOT]
-    if button and button.valid then button.destroy() end
-  end
+  button_flow.remove(game.get_player(event.player_index), ROOT)
 end
 
 local function configuration_changed(_s)
@@ -338,6 +343,15 @@ local function configuration_changed(_s)
     end
     update_toolbar(player)
   end
+end
+
+-- A per-player button toggle applies immediately, not just on re-login.
+---@param _s AutomatronState
+---@param event EventData.on_runtime_mod_setting_changed
+local function setting_changed(_s, event)
+  if event.setting ~= BUTTON_SETTING then return end
+  local player = event.player_index and game.get_player(event.player_index)
+  if player then update_toolbar(player) end
 end
 
 return {
@@ -353,4 +367,5 @@ return {
   on_nth_tick = on_nth_tick,
   player_left = player_left,
   configuration_changed = configuration_changed,
+  setting_changed = setting_changed,
 }

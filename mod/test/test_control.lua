@@ -1,7 +1,7 @@
 local helpers = require("test.helpers")
 local invoke, dispatch = helpers.invoke, helpers.dispatch
 
-describe("control (chengjiang 1.0.3)", function()
+describe("control", function()
   test("execute_command reports an unknown command", function()
     local result = invoke("execute_command", {name = "no-such-command"})
     assert.is_false(result.ok)

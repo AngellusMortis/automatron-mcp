@@ -1,4 +1,3 @@
--- adapted from Factorio MCP Server 1.0.3 (chengjiang, GPLv3) — idea only, no code copied
 local metrics = require("lib.metrics")
 local control = require("lib.control")
 
