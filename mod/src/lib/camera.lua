@@ -52,7 +52,7 @@ for i, preset in ipairs(PRESETS) do
   -- A LocalisedString table passed to string.format stringifies as
   -- "Unknown key: ...", so the drop-down item is itself a table
   -- carrying the zoom and size as format parameters.
-  ITEMS[i] = {"automatron-mcp", preset.label_key, preset.zoom, preset.width, preset.height}
+  ITEMS[i] = {"automatron-mcp." .. preset.label_key, preset.zoom, preset.width, preset.height}
   PRESET_BY_NAME[preset.name] = preset
 end
 

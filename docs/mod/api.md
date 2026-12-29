@@ -288,7 +288,7 @@ use the `scope` recipe: `just scope <admin|player|write|agent> <on|off>`.
 It writes the setting through RCON, so the MCP server picks the change up
 on its next heartbeat re-probe (within 2 seconds).
 
-The setting names and descriptions are localised in `locale/en/locale.cfg`.
+The setting names and descriptions are localised in `locale/en/strings.cfg`.
 All other player-visible text (GUI captions and tooltips, chat messages,
 command help, the engineer name tag) is localised the same way.
 

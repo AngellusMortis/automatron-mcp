@@ -8,8 +8,8 @@ data:extend({
     setting_type = "runtime-global",
     default_value = true,
     order = "a",
-    localised_name = {"automatron-mcp", "automatron-mcp-admin-enabled"},
-    localised_description = {"automatron-mcp", "automatron-mcp-admin-enabled-description"},
+    localised_name = {"automatron-mcp.automatron-mcp-admin-enabled"},
+    localised_description = {"automatron-mcp.automatron-mcp-admin-enabled-description"},
   },
   {
     type = "bool-setting",
@@ -17,8 +17,8 @@ data:extend({
     setting_type = "runtime-global",
     default_value = true,
     order = "b",
-    localised_name = {"automatron-mcp", "automatron-mcp-player-enabled"},
-    localised_description = {"automatron-mcp", "automatron-mcp-player-enabled-description"},
+    localised_name = {"automatron-mcp.automatron-mcp-player-enabled"},
+    localised_description = {"automatron-mcp.automatron-mcp-player-enabled-description"},
   },
   {
     type = "bool-setting",
@@ -26,8 +26,8 @@ data:extend({
     setting_type = "runtime-global",
     default_value = true,
     order = "c",
-    localised_name = {"automatron-mcp", "automatron-mcp-write-enabled"},
-    localised_description = {"automatron-mcp", "automatron-mcp-write-enabled-description"},
+    localised_name = {"automatron-mcp.automatron-mcp-write-enabled"},
+    localised_description = {"automatron-mcp.automatron-mcp-write-enabled-description"},
   },
   {
     type = "bool-setting",
@@ -35,7 +35,7 @@ data:extend({
     setting_type = "runtime-global",
     default_value = true,
     order = "d",
-    localised_name = {"automatron-mcp", "automatron-mcp-conversation-enabled"},
-    localised_description = {"automatron-mcp", "automatron-mcp-conversation-enabled-description"},
+    localised_name = {"automatron-mcp.automatron-mcp-conversation-enabled"},
+    localised_description = {"automatron-mcp.automatron-mcp-conversation-enabled-description"},
   },
 })

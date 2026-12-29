@@ -8,7 +8,7 @@ It has four runtime-global settings, one per MCP scope
 (`admin`, `player`, `write`, `agent`), all default on; see
 [Scope Toggles](api.md#scope-toggles). All player-visible text — settings,
 GUI captions and tooltips, chat messages, command help, and the engineer
-name tag — is localised through `locale/en/locale.cfg` (English fallback;
+name tag — is localised through `locale/en/strings.cfg` (English fallback;
 other locales can be added under `locale/<code>/`).
 
 There is no Lua public interface. The only ways to reach the mod are the `/mcp`

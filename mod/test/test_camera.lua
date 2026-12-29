@@ -65,7 +65,7 @@ describe("camera", function()
     local remote_button = frame.automatron_camera_remote
     click(remote_button, 1)
     assert.are.equal(state().camera.owner_index, 1)
-    assert.are.same(remote_button.caption, {"automatron-mcp", "camera-stop-remote"})
+    assert.are.same(remote_button.caption, {"automatron-mcp.camera-stop-remote"})
     -- the same request id twice must return the cached response
     local request = '{"id":"cam-shot","operation":"camera_shot","params":{"preset":"overview"}}'
     local response = dispatch({parameter = request})
@@ -82,7 +82,7 @@ describe("camera", function()
     assert.are.equal(state().camera.owner_index, 1)
     click(remote_button, 1)
     assert.is_nil(state().camera.owner_index)
-    assert.are.same(remote_button.caption, {"automatron-mcp", "camera-allow-remote"})
+    assert.are.same(remote_button.caption, {"automatron-mcp.camera-allow-remote"})
     -- another player already volunteered: clicking changes nothing
     state().camera.owner_index = 2
     click(remote_button, 1)
@@ -95,8 +95,8 @@ describe("camera", function()
     local picker = frame.automatron_camera_preset
     -- Items are LocalisedString tables, not formatted strings, so the
     -- engine resolves the zoom and size from the locale entry.
-    assert.are.same(picker.items[1], {"automatron-mcp", "camera-preset-detail", "2", "640", "384"})
-    assert.are.same(picker.items[2], {"automatron-mcp", "camera-preset-work", "1", "960", "540"})
+    assert.are.same(picker.items[1], {"automatron-mcp.camera-preset-detail", "2", "640", "384"})
+    assert.are.same(picker.items[2], {"automatron-mcp.camera-preset-work", "1", "960", "540"})
     picker.selected_index = 3
     camera.selection_changed(state(), {element = picker, player_index = 1})
     assert.are.equal(state().camera.players[1].preset, 3)
