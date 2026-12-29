@@ -126,8 +126,9 @@ The dispatcher itself produces three errors:
 
 The heartbeat stops the engineer when its controller goes away.
 
-- `cli.main` starts the heartbeat before `server.run()`, sending a `ping` request
-  every 2 seconds for as long as the server runs.
+- `cli.main` starts the heartbeat before `server.run()`, sending a `poll` request
+  every 2 seconds for as long as the server runs. `poll` returns the mod's
+  pending message queue; the heartbeat acks each message after applying it.
 - Every request that arrives over RCON stores the current tick in
   `storage.automatron_mcp.heartbeat`.
 - While an action runs, `agent.tick` compares the game tick with that value. After more

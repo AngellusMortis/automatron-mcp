@@ -9,6 +9,8 @@ the tool's structured output.
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -226,6 +228,24 @@ class PingResult(LuaEmptyTableAsList):
     factorio_version: str = ""
     connected_players: int = 0
     capabilities: list[str] = Field(default_factory=list)
+
+
+class QueueMessage(LuaEmptyTableAsList):
+    """One pending message from the mod's queue, returned by ``poll``."""
+
+    id: str = ""
+    type: str = ""
+    payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class PollResult(LuaEmptyTableAsList):
+    """Response to the ``poll`` operation: ``ping`` plus pending messages."""
+
+    version: str = ""
+    factorio_version: str = ""
+    connected_players: int = 0
+    capabilities: list[str] = Field(default_factory=list)
+    messages: list[QueueMessage] = Field(default_factory=list)
 
 
 class SurfaceInfo(LuaEmptyTableAsList):

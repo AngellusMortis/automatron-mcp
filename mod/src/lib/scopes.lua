@@ -1,6 +1,7 @@
 -- Scope toggles: read one runtime-global setting per MCP scope. `read`
 -- is always enabled and has no setting. The `*_enabled` operations are
 -- read-scope probes, so the MCP can always see them and hide the rest.
+local queue = require("lib.queue")
 local M = {}
 
 local SETTINGS = {
@@ -9,6 +10,15 @@ local SETTINGS = {
   write = "automatron-mcp-write-enabled",
   agent = "automatron-mcp-conversation-enabled",
 }
+
+local SETTING_SCOPES = {}
+for scope, name in pairs(SETTINGS) do
+  SETTING_SCOPES[name] = scope
+end
+
+local function enqueue_scope_changed(s, scope, enabled)
+  queue.enqueue(s, "scopes_changed", {scope = scope, enabled = enabled})
+end
 
 ---@param scope string
 ---@return boolean
@@ -36,8 +46,21 @@ M.operations["set_scope_enabled"] = function(_, params)
   if name == nil then
     return {ok = false, error = "unknown scope " .. tostring(params.scope)}
   end
+  -- The assignment fires on_runtime_mod_setting_changed, which
+  -- enqueues the message; no direct enqueue here (it would double).
   settings.global[name] = {value = params.enabled == true}
   return {ok = true}
+end
+
+-- GUI flips bypass `set_scope_enabled`, so enqueue from the setting
+-- event too. `settings_changed` fires after the assignment, so the
+-- value is already the new one.
+---@param s AutomatronState
+---@param event table<string, any> -- EventData for on_runtime_mod_setting_changed
+M.on_runtime_global_setting_changed = function(s, event)
+  local scope = SETTING_SCOPES[event.setting]
+  if scope == nil then return end
+  enqueue_scope_changed(s, scope, settings.global[event.setting].value ~= false)
 end
 
 return M

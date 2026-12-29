@@ -129,7 +129,7 @@ Adapted from KillM 0.1.34 (claudio_sbc, MIT) — idea only, no code copied.
 
 An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns
 a result, or fails with an error whose message becomes the `error` of the response.
-The mod has 47 operations. `ping` lists them as `capabilities`.
+The mod has 49 operations. `ping` lists them as `capabilities`.
 
 [MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
 result under the name of its tool. The tables below list each operation with every
@@ -148,11 +148,18 @@ not pass on.
 Each returns `{enabled = ...}` for its scope and never fails. They are the
 read-scope operations the MCP server polls to hide tools and prompts.
 
+`poll` is the heartbeat operation: `ping` plus the mod's pending message
+queue (`messages`). Scope changes enqueue a `scopes_changed` message;
+the heartbeat drains the queue and acks each message after applying it.
+`ack` removes one message by `id` and is idempotent.
+
 ### Connection and World
 
 | Operation        | MCP Tool                                             | Parameters                                                                                                                   | Not in the Tool |
 | ---------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | `ping`           | [`automatron_ping`](../mcp/tools.md#automatron_ping) | none                                                                                                                         |                 |
+| `poll`           | none (internal)                                      | none                                                                                                                         |                 |
+| `ack`            | none (internal)                                      | `id`                                                                                                                         |                 |
 | `help`           | none                                                 | none                                                                                                                         |                 |
 | `world`          | [`get_world`](../mcp/tools.md#get_world)             | none                                                                                                                         |                 |
 | `observe`        | [`observe`](../mcp/tools.md#observe)                 | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `statuses`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |

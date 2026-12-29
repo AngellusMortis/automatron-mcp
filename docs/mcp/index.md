@@ -19,16 +19,18 @@ holds all game logic and all state.
   output. [MCP Tools](tools.md) documents every tool.
 - Talks to Factorio over RCON, one command at a time, reusing a single authenticated
   connection for every command (a new socket is opened only after a drop).
-- Sends a `ping` every 2 seconds. The mod cancels the engineer's running action when the
-  pings stop.
+- Sends a `poll` every 2 seconds. The mod cancels the engineer's running action when the
+  polls stop.
 - Retries a call once after a socket error and reuses the request ID, so the mod never
   runs it twice.
 - Hides tools and prompts for disabled scopes. The server starts with only
   the connection tools (`automatron_ping`, `server_status`, `health`), then
   probes the mod's `*_enabled` operations and adds the tools and prompts of
-  the scopes it finds enabled. The heartbeat re-probes every 2 seconds, so
-  toggling a scope in-game takes effect without a restart; a dropped RCON
-  connection removes everything except the connection tools.
+  the scopes it finds enabled. Scope changes enqueue a `scopes_changed`
+  message in the mod's queue; the heartbeat drains it with `poll` and
+  re-probes, so toggling a scope in-game takes effect on the next heartbeat
+  without a restart. A dropped RCON connection removes everything except
+  the connection tools.
 - Offers `execute_lua`, which bypasses the operations and runs arbitrary Lua through
   `/silent-command`.
 

@@ -11,6 +11,7 @@ import pytest
 
 from automatron_mcp import cli
 from automatron_mcp.bridge import Bridge
+from automatron_mcp.types import QueueMessage
 
 
 def test_password_from_env() -> None:
@@ -117,17 +118,28 @@ def test_main_stdio_transport(monkeypatch: pytest.MonkeyPatch) -> None:
     assert server_ran == [("stdio", "False")]
 
 
-def test_heartbeat_pings_on_interval(
+def test_heartbeat_polls_on_interval(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The heartbeat task pings, sleeps, and pings again."""
-    pings: list[str] = []
+    """The heartbeat task polls, sleeps, and polls again."""
+    calls: list[str] = []
     bridge = Bridge("pw")
 
+    async def _invoke(operation: str, *_args: object, **_kw: object) -> cli.PollResult:
+        calls.append(operation)
+        return cli.PollResult()
+
     async def _call(op: str, *_args: object, **_kw: object) -> dict[str, object]:
-        pings.append(op)
+        calls.append(op)
         return {}
 
+    async def _enabled_scopes() -> set[Any]:
+        return set()
+
+    monkeypatch.setattr(cli, "invoke", _invoke)
+    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
+    monkeypatch.setattr(cli, "set_tools", lambda **_kw: None)
+    monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
     bridge.call = _call  # type: ignore[ty:invalid-assignment]
     sleeps = iter([None, None])
 
@@ -138,7 +150,111 @@ def test_heartbeat_pings_on_interval(
     monkeypatch.setattr(asyncio, "sleep", _sleep)
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(cli.heartbeat(bridge))
-    assert pings == ["ping"]
+    assert calls == ["poll"]
+
+
+def test_heartbeat_drains_scopes_changed_and_acks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A scopes_changed message re-probes scopes, then acks after applying."""
+    calls: list[tuple[str, object]] = []
+    bridge = Bridge("pw")
+
+    async def _invoke(operation: str, *_args: object, **_kw: object) -> cli.PollResult:
+        calls.append((operation, None))
+        return cli.PollResult(
+            messages=[QueueMessage(id="1-1", type="scopes_changed", payload={})]
+        )
+
+    async def _call(
+        op: str, params: object, *_args: object, **_kw: object
+    ) -> dict[str, object]:
+        calls.append((op, params))
+        return {}
+
+    async def _enabled_scopes() -> set[Any]:
+        calls.append(("enabled_scopes", None))
+        return set()
+
+    monkeypatch.setattr(cli, "invoke", _invoke)
+    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
+    monkeypatch.setattr(
+        cli, "set_tools", lambda **_kw: calls.append(("set_tools", _kw))
+    )
+    monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
+    bridge.call = _call  # type: ignore[ty:invalid-assignment]
+
+    async def _sleep(_timeout: float) -> None:
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(asyncio, "sleep", _sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(cli.heartbeat(bridge))
+    assert calls == [
+        ("poll", None),
+        ("enabled_scopes", None),
+        ("set_tools", {"scopes": set(), "connected": True}),
+        ("ack", {"id": "1-1"}),
+    ]
+
+
+def test_heartbeat_skips_reprobe_on_empty_queue_after_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An empty queue after the first probe does not re-probe scopes."""
+    calls: list[str] = []
+    bridge = Bridge("pw")
+
+    async def _invoke(operation: str, *_args: object, **_kw: object) -> cli.PollResult:
+        calls.append(operation)
+        return cli.PollResult()
+
+    async def _enabled_scopes() -> set[Any]:
+        calls.append("enabled_scopes")
+        return set()
+
+    monkeypatch.setattr(cli, "invoke", _invoke)
+    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
+    monkeypatch.setattr(cli, "set_tools", lambda **_kw: calls.append("set_tools"))
+    monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
+
+    async def _sleep(_timeout: float) -> None:
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(asyncio, "sleep", _sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(cli.heartbeat(bridge))
+    assert calls == ["poll", "enabled_scopes", "set_tools"]
+
+
+def test_heartbeat_failed_poll_hides_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed poll hides every scope, leaving only always-on tools."""
+    calls: list[tuple[str, object]] = []
+    bridge = Bridge("pw")
+
+    async def _invoke(operation: str, *_args: object, **_kw: object) -> cli.PollResult:
+        calls.append((operation, None))
+        msg = "dropped"
+        raise OSError(msg)
+
+    monkeypatch.setattr(cli, "invoke", _invoke)
+    monkeypatch.setattr(
+        cli, "set_tools", lambda **_kw: calls.append(("set_tools", _kw))
+    )
+    monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
+
+    async def _sleep(_timeout: float) -> None:
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(asyncio, "sleep", _sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(cli.heartbeat(bridge))
+    assert calls == [
+        ("poll", None),
+        ("set_tools", {"scopes": set(), "connected": False}),
+    ]
 
 
 def test_main_builds_bridge_starts_heartbeat_and_runs_server(

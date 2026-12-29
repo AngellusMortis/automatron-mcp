@@ -18,7 +18,7 @@ from automatron_mcp.cli.executor import main as executor_main
 from automatron_mcp.cli.probe import main as probe_main
 from automatron_mcp.registry import Scope
 from automatron_mcp.server import configure, invoke, server
-from automatron_mcp.types import ScopeEnabledResult
+from automatron_mcp.types import PollResult, ScopeEnabledResult
 
 # PEP 690 lazy imports: deferred until main() touches them, so the
 # scope leaf modules (and the agent registry) load only when the CLI
@@ -143,27 +143,40 @@ async def enabled_scopes() -> set[Scope]:
 
 async def heartbeat(bridge: Bridge) -> None:
     """
-    Ping the game every few seconds on the event loop.
+    Poll the game every few seconds on the event loop.
 
-    A successful ping probes the scope settings and calls
-    ``set_tools`` with the enabled scopes and ``connected=True``; a
-    failed ping calls it with ``connected=False``, leaving only the
+    A successful ``poll`` drains the mod's message queue: a
+    ``scopes_changed`` message re-probes the scope settings and calls
+    ``set_tools`` with the enabled scopes and ``connected=True``, and
+    each message is acked after applying. A failed poll calls
+    ``set_tools`` with ``connected=False``, leaving only the
     always-on connection tools. ``set_tools`` is idempotent, so a
     steady connection changes nothing.
 
     Parameters
     ----------
     bridge : Bridge
-        Transport to ping; failures are swallowed.
+        Transport to poll; failures are swallowed.
 
     """
+    log = logging.getLogger(__name__)
+    probed = False
     while True:
         try:
-            await bridge.call("ping")
+            result = await invoke("poll", model=PollResult)
         except OSError, RuntimeError:
             set_tools(scopes=set(), connected=False)
         else:
-            set_tools(scopes=await enabled_scopes(), connected=True)
+            for message in result.messages:
+                if message.type == "scopes_changed":
+                    set_tools(scopes=await enabled_scopes(), connected=True)
+                    probed = True
+                else:
+                    log.debug("unknown queue message type %s", message.type)
+                await bridge.call("ack", {"id": message.id})
+            if not result.messages and not probed:
+                set_tools(scopes=await enabled_scopes(), connected=True)
+                probed = True
         await sync()
         await asyncio.sleep(HEARTBEAT_INTERVAL)
 
@@ -221,7 +234,7 @@ def main() -> None:
     tools  # noqa: B018
     configure(bridge)
     # Seed the agent registry the conversation tools read; the
-    # heartbeat registers every scope once RCON answers a ping.
+    # heartbeat registers every scope once RCON answers a poll.
     agent_conversation._REGISTRY.update(agents_from_env())  # noqa: SLF001
     anyio.run(
         _run,

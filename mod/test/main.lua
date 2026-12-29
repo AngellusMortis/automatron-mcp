@@ -7,6 +7,7 @@
 
 -- each file registers its own describes; load them in order.
 require("test.test_ping")
+require("test.test_queue")
 require("test.test_agent")
 require("test.test_world")
 require("test.test_move_to")

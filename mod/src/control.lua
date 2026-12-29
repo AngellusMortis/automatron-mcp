@@ -24,6 +24,7 @@ local conversation = require("lib.conversation")
 local conversation_gui = require("lib.conversation_gui")
 local camera = require("lib.camera")
 local scopes = require("lib.scopes")
+local queue = require("lib.queue")
 local locale = require("lib.locale")
 
 ---@class PingResult
@@ -31,6 +32,18 @@ local locale = require("lib.locale")
 ---@field factorio_version string
 ---@field connected_players integer
 ---@field capabilities string[]
+
+---@class PollResult
+---@field version string
+---@field factorio_version string
+---@field connected_players integer
+---@field capabilities string[]
+---@field messages QueueMessage[]
+
+---@class QueueMessage
+---@field id string
+---@field type string
+---@field payload table<string, any>
 
 ---@class OperationParams
 ---@field surface string?
@@ -95,7 +108,7 @@ local locale = require("lib.locale")
 ---@field speed number?
 ---@field tick_paused boolean?
 ---@field parameter string?
----@field id integer?
+---@field id string?
 ---@field text string?
 ---@field llm_ok boolean?
 ---@field agent string?
@@ -175,6 +188,8 @@ local locale = require("lib.locale")
 ---@class AutomatronState
 ---@field cache table<string, string>
 ---@field cache_order string[]
+---@field queue QueueMessage[]
+---@field queue_counter integer
 ---@field heartbeat integer
 ---@field entity_refs? table<integer, LuaEntity>
 ---@field agent? LuaEntity
@@ -194,7 +209,8 @@ local locale = require("lib.locale")
 ---@field conversation? ConversationStore
 ---@return AutomatronState
 local function state()
-  storage.automatron_mcp = storage.automatron_mcp or {cache = {}, cache_order = {}, heartbeat = 0}
+  storage.automatron_mcp = storage.automatron_mcp or {
+    cache = {}, cache_order = {}, queue = {}, queue_counter = 0, heartbeat = 0}
   return storage.automatron_mcp
 end
 
@@ -244,6 +260,24 @@ operations.ping = function(s)
   s.heartbeat = game.tick
   return {version = script.active_mods[script.mod_name], factorio_version = script.active_mods.base,
           connected_players = #game.connected_players, capabilities = operations.help()}
+end
+-- Internal heartbeat operation: `ping` plus the pending queue. The MCP
+-- drains it and acks each message after applying; `ping` stays the
+-- client-facing tool and never carries queue state.
+---@param s AutomatronState
+---@return PollResult
+operations.poll = function(s)
+  s.heartbeat = game.tick
+  return {version = script.active_mods[script.mod_name], factorio_version = script.active_mods.base,
+          connected_players = #game.connected_players, capabilities = operations.help(),
+          messages = queue.messages(s)}
+end
+---@param s AutomatronState
+---@param params OperationParams
+---@return table<string, boolean>
+operations.ack = function(s, params)
+  if type(params.id) == "string" then queue.ack(s, params.id) end
+  return {ok = true}
 end
 operations.help = function()
   local names = {}
@@ -375,6 +409,10 @@ end, {{filter = "type", type = "character"}})
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_script_path_request_finished, function(event)
   agent.path_finished(state(), event)
+end)
+---@diagnostic disable-next-line: param-type-mismatch
+script.on_event(defines.events.on_runtime_mod_setting_changed, function(event)
+  scopes.on_runtime_global_setting_changed(state(), event)
 end)
 
 ---@param events defines.events|defines.events[]|string|number
