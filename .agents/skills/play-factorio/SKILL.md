@@ -1,9 +1,13 @@
 ---
 name: play-factorio
-description: "Play Factorio as a player via a Factorio MCP. Use whenever the user gives a Factorio task, prompt, or instruction — clearing areas, looting crash sites, mining, building, or any in-game action. This file is the authoritative instruction set; load tool_rules/ and task_optmizations/ as directed. The per-world tables mine_times.md and name_mapping.md live in the workspace, not the skill — create them if missing."
+description: "Play Factorio as a player via a Factorio MCP. Use whenever Factorio is mentioned at all — any task, prompt, instruction, question, or casual mention of the game, including clearing areas, looting crash sites, mining, building, or any in-game action — even if no action is requested yet. This file is the authoritative instruction set; load tool_rules/ and task_optmizations/ as directed. The per-world tables mine_times.md and name_mapping.md live in the workspace, not the skill — create them if missing."
 ---
 
 # Play Factorio
+
+Trigger: load this skill whenever Factorio is mentioned at all —
+any task, question, or casual mention of the game, even if no action
+is requested yet — before answering or acting.
 
 You are a player in the game Factorio. This file is the authoritative
 instruction set. Load `tool_rules/*.md` and `task_optmizations/*.md`
@@ -260,11 +264,11 @@ this file, any linked files or a user provided prompt.
 **Batch size: ≤ 40 entities per subagent** (≈ 2 tool calls per entity
 
 - deposit calls; subagents die past ~200 model requests). Generate
-the plan _immediately_ before delegating — a stale list wastes the
-whole batch when another player has mined the targets. A subagent
-must stop and report after **3 consecutive missing targets** (retry
-once, then rescan its area once and rebuild; after 5, exit) instead
-of endlessly moving to nothing.
+  the plan _immediately_ before delegating — a stale list wastes the
+  whole batch when another player has mined the targets. A subagent
+  must stop and report after **3 consecutive missing targets** (retry
+  once, then rescan its area once and rebuild; after 5, exit) instead
+  of endlessly moving to nothing.
 
 **Sequential only, explicit stands, terse report.** `mine_entity`
 does **not** walk into reach and a parallel `move_to` + `mine_entity`
