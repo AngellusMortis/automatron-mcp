@@ -13,7 +13,7 @@ from automatron_mcp.types import (
 if TYPE_CHECKING:
     from tests.integration.conftest import Session
 
-TOOL_COUNT = 53
+TOOL_COUNT = 54
 
 
 def test_list_tools_discovers_every_tool(mcp: Session) -> None:

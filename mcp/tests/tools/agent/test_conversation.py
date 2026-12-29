@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
+from automatron_mcp.tools.agent import conversation as agent_conversation
 from tests.conftest import FakeBridge, run_tool
+
+
+def test_register_agent_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "register_agent", agent="zed", players=["angellusmortis"])
+    assert bridge.calls == [
+        ("register_agent", {"agent": "zed", "players": ["angellusmortis"]})
+    ]
+    # register_agent updates the module registry; clear it for the poll test.
+    agent_conversation._REGISTRY.clear()  # noqa: SLF001
 
 
 def test_conversation_poll_forwards() -> None:

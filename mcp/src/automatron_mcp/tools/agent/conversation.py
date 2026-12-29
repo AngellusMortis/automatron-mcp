@@ -1,5 +1,5 @@
 """
-Conversation tools: poll, claim, release, reply and deliver blueprints.
+Conversation tools: register, poll, claim, release, reply and deliver blueprints.
 
 Agent scope: a chat agent answers in-game messages. The MCP routes by
 agent name — ``conversation_poll`` only returns that agent's pending
@@ -20,12 +20,35 @@ from automatron_mcp.types import (
 
 # The conversation tools, hidden when the in-game setting is off.
 CONVERSATION_TOOLS = (
+    "register_agent",
     "conversation_poll",
     "conversation_claim",
     "conversation_release",
     "conversation_reply",
     "conversation_deliver_blueprint",
 )
+
+
+@register(scope=Scope.AGENT)
+async def register_agent(agent: str, players: list[str]) -> ConversationOkResult:
+    """
+    Register an agent and the players allowed to use it.
+
+    Merges one entry into the mod's agent registry, leaving other
+    agents untouched. An empty ``players`` list allows every player.
+    Also updates the MCP-side registry so the next
+    ``conversation_poll`` re-pushes the same list.
+
+    Returns
+    -------
+    ConversationOkResult
+        The tool result as a model.
+
+    """
+    _REGISTRY[agent] = players
+    return await invoke(
+        "register_agent", locals_to_params(locals()), ConversationOkResult
+    )  # type: ignore[return-value]
 
 
 @register(scope=Scope.AGENT)

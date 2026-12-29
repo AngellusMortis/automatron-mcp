@@ -116,6 +116,7 @@ local locale = require("lib.locale")
 ---@field text string?
 ---@field llm_ok boolean?
 ---@field agent string?
+---@field players string[]? -- allowed player usernames for register_agent
 ---@field registry table<string, string[]>? -- agent -> allowed player usernames, pushed by the MCP
 ---@field initiative boolean?
 

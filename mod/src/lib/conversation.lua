@@ -387,6 +387,19 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return ConversationOkResult
+local function register_agent(s, p)
+  if not scopes.enabled("agent") then return {ok = true} end
+  local conv = get_store(s)
+  local agent = assert(p.agent, "agent is required")
+  assert(type(p.players) == "table", "players is required")
+  conv.agent_players = conv.agent_players or {}
+  conv.agent_players[agent] = p.players
+  return {ok = true}
+end
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return ConversationOkResult
 local function release(s, p)
   if not scopes.enabled("agent") then error("agent scope is disabled") end
   local conv = get_store(s)
@@ -457,6 +470,7 @@ return {
   is_offline = is_offline_public,
   submit = submit,
   poll = poll,
+  register_agent = register_agent,
   claim = claim,
   release = release,
   reply = reply,

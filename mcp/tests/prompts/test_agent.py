@@ -28,6 +28,8 @@ def test_conversation_executor_prompt() -> None:
     assert "automatron_ping" in text
     assert "codemode" in text.lower()
     assert "spawn subagent" in text.lower()
+    assert "register_agent" in text
+    assert "register_agent(agent, players)" in text
     assert "MCP_AGENTS" not in text
     assert "MCP_AGENT" not in text
     assert "tools/list" in text

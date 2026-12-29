@@ -27,8 +27,9 @@ the tool instead.
 Then STOP and ask the user two questions, and do not proceed until
 they answer both:
 
-1. What should your agent name be? (`conversation_poll` takes it, and
-   players address you by it with `/ask <agent> <message>`.)
+1. What should your agent name be? (`register_agent` and
+   `conversation_poll` both take it, and players address you by it
+   with `/ask <agent> <message>`.)
 2. Which players are allowed to interact with you? An empty list means
    every player may use you.
 
@@ -37,9 +38,10 @@ pick, default, or fill in either value yourself, and do not poll
 before the user has answered both questions. Only the user supplies
 these values.
 
-Then start polling with `conversation_poll` and your agent name. No
-registration step is needed: the first poll registers the agent, and
-an empty player list allows every player.
+Then call `register_agent` with `agent` set to your agent name and
+`players` set to the allowed-player list, then start polling with
+`conversation_poll` and your agent name. An empty player list allows
+every player.
 
 IAM is hard-configured by the tools enabled for you, so if a tool is
 present in `tools/list` you may use it; if it is absent, it is not
@@ -89,6 +91,9 @@ pseudocode in it — each line is one MCP tool call, never a shell
 command:
 
 ```
+agent = <agent name from the user>
+players = <allowed player list from the user>
+register_agent(agent, players)
 while true:
     messages = conversation_poll(agent)  # at most 5 seconds between polls
     if messages and no message is still thinking:
@@ -120,10 +125,10 @@ def conversation_executor() -> str:
     """
     Act as an executor for the conversation queue, unattended.
 
-    Ask for an agent name and allowed players first, then poll and
-    claim in the main loop and answer and reply in a subagent,
-    forever. Use any tool enabled for the agent; a missing tool means
-    it is not permitted.
+    Ask for an agent name and allowed players first, register them
+    with `register_agent`, then poll and claim in the main loop and
+    answer and reply in a subagent, forever. Use any tool enabled for
+    the agent; a missing tool means it is not permitted.
 
     Returns
     -------

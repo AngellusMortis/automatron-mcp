@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server declares 53 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 54 tools. Every tool except `execute_lua` forwards to one
 operation of the mod. The mod answers with an envelope:
 
 ```json
@@ -120,6 +120,7 @@ engineer is dead.
 | [`set_tick_paused`](#set_tick_paused)         | `set_tick_paused`     | Pause or resume the game tick                             | admin  |
 | [`save_game`](#save_game)                     | `save_game`           | Save the game                                             | write  |
 | [`execute_lua`](#execute_lua)                 | none                  | Run arbitrary Lua                                         | admin  |
+| [`register_agent`](#register_agent)           | `register_agent`      | Register an agent and its allowed players                 | agent  |
 
 ## Connection and World
 
@@ -1162,6 +1163,25 @@ state directly, not through the AI engineer.
 Takes no parameters.
 
 Returns `ok`.
+
+## Conversation
+
+### `register_agent`
+
+**operation**: **register_agent**
+
+**scope**: **agent**
+
+Register an agent and the players allowed to use it. Merges one entry
+into the mod's agent registry, leaving other agents untouched. An
+empty `players` list allows every player.
+
+| Parameter | Type            | Default  | Description                        |
+| --------- | --------------- | -------- | ---------------------------------- |
+| `agent`   | string          | required | The agent name                     |
+| `players` | list of strings | required | Player usernames allowed to use it |
+
+Returns `{ok: true}`.
 
 ## Lua
 

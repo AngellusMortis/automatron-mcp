@@ -234,6 +234,12 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 | `set_tick_paused`     | [`set_tick_paused`](../mcp/tools.md#set_tick_paused)         | `tick_paused`       |                 |
 | `save_game`           | [`save_game`](../mcp/tools.md#save_game)                     | none                |                 |
 
+### Conversation
+
+| Operation        | MCP Tool                                           | Parameters         | Not in the Tool |
+| ---------------- | -------------------------------------------------- | ------------------ | --------------- |
+| `register_agent` | [`register_agent`](../mcp/tools.md#register_agent) | `agent`, `players` |                 |
+
 ### Camera
 
 | Operation     | MCP Tool                                                     | Parameters                                 | Not in the Tool |

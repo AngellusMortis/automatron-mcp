@@ -45,6 +45,39 @@ describe("conversation", function()
     assert.is_nil(player.gui.screen.automatron_conversation_frame)
   end)
 
+  test("register_agent sets only that agent's allowed players", function()
+    local player = game.get_player(1)
+    local registered = invoke("register_agent", {agent = "zed", players = {player.name}})
+    assert.is_true(registered.ok)
+    local other = invoke("register_agent", {agent = "other", players = {"someone-else"}})
+    assert.is_true(other.ok)
+    ask_command({player_index = 1, parameter = "gui"})
+    local frame = player.gui.screen.automatron_conversation_frame
+    assert.is_true(frame ~= nil and frame.valid)
+    local picker = frame.automatron_conversation_row.automatron_conversation_agent
+    assert.are.equal(#picker.items, 1)
+    assert.are.equal(picker.items[1], "zed")
+    gui.close(storage.automatron_mcp, 1)
+    -- Re-registering zed with an empty list allows every player; other
+    -- stays restricted, so only zed shows.
+    invoke("register_agent", {agent = "zed", players = {}})
+    ask_command({player_index = 1, parameter = "gui"})
+    frame = player.gui.screen.automatron_conversation_frame
+    picker = frame.automatron_conversation_row.automatron_conversation_agent
+    assert.are.equal(#picker.items, 1)
+    assert.are.equal(picker.items[1], "zed")
+    gui.close(storage.automatron_mcp, 1)
+    -- Re-registering other with an empty list too shows both.
+    invoke("register_agent", {agent = "other", players = {}})
+    ask_command({player_index = 1, parameter = "gui"})
+    frame = player.gui.screen.automatron_conversation_frame
+    picker = frame.automatron_conversation_row.automatron_conversation_agent
+    assert.are.equal(#picker.items, 2)
+    assert.are.equal(picker.items[1], "other")
+    assert.are.equal(picker.items[2], "zed")
+    gui.close(storage.automatron_mcp, 1)
+  end)
+
   test("toolbar button appears on join", function()
     -- on_player_joined_game already fired for player 1; the button must
     -- exist without a manual toolbar() call

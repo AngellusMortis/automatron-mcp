@@ -8,6 +8,11 @@ operations.conversation_poll = function(s, p) return conversation.poll(s, p) end
 
 ---@param s AutomatronState
 ---@param p OperationParams
+---@return ConversationOkResult
+operations.register_agent = function(s, p) return conversation.register_agent(s, p) end
+
+---@param s AutomatronState
+---@param p OperationParams
 ---@return ConversationClaimResult
 operations.conversation_claim = function(s, p) return conversation.claim(s, p) end
 

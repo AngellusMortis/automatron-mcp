@@ -41,20 +41,11 @@ Before polling anything, the agent asks the user two questions:
 2. Which players are allowed to interact with it? An empty list means
    every player may use it.
 
-The agent then tells the user to register the answers on the MCP server
-and restart it, so `conversation_poll` pushes the name and allowed
-players to the mod:
-
-- `MCP_AGENTS={"<agent>": ["<player>", ...]}` — who may use each agent.
-  An agent absent from the map, or mapped to an empty list, allows every
-  player.
-- Or the single-agent shorthand: `MCP_AGENT=<agent>` and
-  `MCP_AGENT_PLAYERS=<player>,<player>`.
-
-If the agent has permission to act unattended, it does not need to
-wait: it picks a name and a player list itself and proceeds. IAM is
-hard-configured by the tools enabled for the agent — a tool present in
-`tools/list` may be used, and a missing tool is not permitted.
+The agent then calls `register_agent` with the agent name and player
+list, then starts polling with `conversation_poll`. An empty list
+allows every player. IAM is hard-configured by the tools enabled for
+the agent — a tool present in `tools/list` may be used, and a missing
+tool is not permitted.
 
 ## The loop
 
