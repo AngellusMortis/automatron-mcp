@@ -178,11 +178,16 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
     task = asyncio.create_task(heartbeat(bridge))
     try:
         if transport == "stdio":
-            await server.run_stdio_async()
+            await server.run_stdio_async(show_banner=False)
         else:
             # Stateless: the bridge lock serializes RCON calls, so no
             # session state is needed to keep tool calls safe.
-            await server.run_http_async(host=host, port=port, stateless_http=True)
+            await server.run_http_async(
+                host=host,
+                port=port,
+                stateless_http=True,
+                show_banner=False,
+            )
     finally:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
