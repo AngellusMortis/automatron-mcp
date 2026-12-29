@@ -59,4 +59,26 @@ data:extend({
     localised_name = {"automatron-mcp.automatron-mcp-conversation-button"},
     localised_description = {"automatron-mcp.automatron-mcp-conversation-button-description"},
   },
+  -- Token issuing (Phase 3): which scopes a player may request, and
+  -- which players may request tokens. `read` is always granted, so
+  -- it is never listed here.
+  {
+    type = "string-setting",
+    name = "automatron-mcp-token-scopes",
+    setting_type = "runtime-global",
+    default_value = "admin,agent,player,write",
+    order = "g",
+    localised_name = {"automatron-mcp.automatron-mcp-token-scopes"},
+    localised_description = {"automatron-mcp.automatron-mcp-token-scopes-description"},
+  },
+  {
+    type = "string-setting",
+    name = "automatron-mcp-token-players",
+    setting_type = "runtime-global",
+    default_value = "",
+    allow_blank = true,
+    order = "h",
+    localised_name = {"automatron-mcp.automatron-mcp-token-players"},
+    localised_description = {"automatron-mcp.automatron-mcp-token-players-description"},
+  },
 })
