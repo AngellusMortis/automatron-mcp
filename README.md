@@ -68,6 +68,8 @@ and the mod is installed from the
   specific tools do not cover.
 - Turns each scope (`admin`, `player`, `write`, `agent`; `read` is always
   on) off in-game, hiding its tools and prompts from the MCP server.
+- Serves the `play-factorio` skill over the Skills extension, so clients
+  can discover and load it from the MCP server itself.
 
 ## Credits
 

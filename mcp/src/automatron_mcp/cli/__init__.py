@@ -25,7 +25,7 @@ from automatron_mcp.cli.camera import main as camera_main
 from automatron_mcp.cli.executor import main as executor_main
 from automatron_mcp.cli.probe import main as probe_main
 from automatron_mcp.registry import Scope
-from automatron_mcp.server import configure, invoke, server
+from automatron_mcp.server import configure, invoke, register_skills, server
 from automatron_mcp.types import (
     PollResult,
     QueueMessage,
@@ -309,6 +309,7 @@ def main() -> None:
     tools  # noqa: B018
     _configure_auth()
     configure(bridge)
+    register_skills()
     # Seed the agent registry the conversation tools read; the
     # heartbeat registers every scope once RCON answers a poll.
     agent_conversation._REGISTRY.update(agents_from_env())  # noqa: SLF001

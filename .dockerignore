@@ -3,10 +3,13 @@
 # the version from git tags at build time, and the Dockerfile reads .git
 # from the parent of /src.
 *
+!
 !mcp
 !mcp/**
 !test
 !test/**
+!.agents
+!.agents/**
 !.git
 !.git/**
 !.dockerignore

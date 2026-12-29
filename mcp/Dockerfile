@@ -42,6 +42,9 @@ COPY mcp/pyproject.toml mcp/uv.lock mcp/README.md ./
 RUN --mount=type=cache,id=uv,target=/root/.cache/uv \
     uv sync --frozen --all-groups --no-editable \
     && rm -rf /src
+# Dev: the repo is bind-mounted at runtime (see compose.yml), so the
+# skills live at /workspaces/automatron-mcp/.agents/skills.
+ENV MCP_SKILLS_DIR=/workspaces/automatron-mcp/.agents/skills
 WORKDIR /workspaces/automatron-mcp
 USER 845:845
 ENV PYTHONPATH=/workspaces/automatron-mcp/mcp/src
@@ -58,6 +61,10 @@ COPY mcp/src/automatron_mcp src/automatron_mcp
 RUN --mount=type=cache,id=uv,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable \
     && rm -rf /src
+
+# Prod: bake the skills into a fixed location and point the server at it.
+COPY .agents/skills /opt/skills
+ENV MCP_SKILLS_DIR=/opt/skills
 
 USER 845:845
 EXPOSE 8000

@@ -2,16 +2,31 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Any, overload
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
+from fastmcp.skills.provider import SkillsDirectoryProvider
 from pydantic import BaseModel, ValidationError
 
 from .bridge import Bridge, BridgeError
 from .types import Envelope, LuaResult
 
 server = FastMCP("Automatron MCP")
+
+
+def register_skills() -> None:
+    """
+    Serve the skills in ``MCP_SKILLS_DIR`` over the Skills extension.
+
+    ``MCP_SKILLS_DIR`` is a directory of skill folders, each with a
+    ``SKILL.md``; unset or missing, no skills are served.
+    """
+    skills_dir = os.environ.get("MCP_SKILLS_DIR")
+    if skills_dir is not None and Path(skills_dir).is_dir():
+        server.add_provider(SkillsDirectoryProvider(skills_dir))
 
 
 class _State:

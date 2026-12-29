@@ -35,30 +35,33 @@ holds all game logic and all state.
   `/silent-command`.
 
 It defines one prompt, `conversation_executor`
-([Conversation executor](conversation.md)), and no resources.
+([Conversation executor](conversation.md)), and serves skills over the
+Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) when
+`MCP_SKILLS_DIR` points at a directory of skill folders.
 [Architecture](../architecture.md) describes the protocol between the server and the
 mod.
 
 ## Configuration
 
-The server reads twelve environment variables and takes no command-line arguments.
+The server reads thirteen environment variables and takes no command-line arguments.
 The password can come from either `FACTORIO_RCON_PASSWORD` or
 `FACTORIO_RCON_PASSWORD_FILE`, but not both: setting both exits at startup.
 
-| Variable                         | Default     | Purpose                                                                                                                                                                                        |
-| -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FACTORIO_RCON_PASSWORD`         | none        | RCON password                                                                                                                                                                                  |
-| `FACTORIO_RCON_PASSWORD_FILE`    | none        | Path of a file that holds the password. Mutually exclusive with `FACTORIO_RCON_PASSWORD`. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed. |
-| `FACTORIO_RCON_HOST`             | `127.0.0.1` | RCON host.                                                                                                                                                                                     |
-| `FACTORIO_RCON_PORT`             | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                          |
-| `MCP_HOST`                       | `0.0.0.0`   | Address the Streamable HTTP server binds to                                                                                                                                                    |
-| `MCP_PORT`                       | `8000`      | Streamable HTTP port, an integer from 1 to 65535                                                                                                                                               |
-| `MCP_TRANSPORT`                  | `http`      | SDK transport: `http` (Streamable HTTP) or `stdio`                                                                                                                                             |
-| `MCP_AUTH_TOKEN`                 | none        | Bearer token with all scopes. At least one token is required unless `MCP_AUTH_DISABLED` is `true`.                                                                                             |
-| `MCP_READ_AUTH_TOKEN`            | none        | Bearer token with the `read` scope only.                                                                                                                                                       |
-| `MCP_AUTH_TOKENS`                | none        | JSON array of `{"name", "scopes", "token"}` entries, each token carrying its own scope set.                                                                                                    |
-| `MCP_AUTH_DISABLED`              | `false`     | `true` disables auth: every tool is visible and no `Authorization` header is required. Logs a startup warning.                                                                                 |
-| `MCP_USER_AUTH_TOKEN_EXPIRATION` | `8h`        | Lifetime of a user token minted from `/mcp token`. Seconds, or `<number><s\|m\|h\|d>` parts like `8h` or `1h30m`.                                                                              |
+| Variable                         | Default     | Purpose                                                                                                                                                                                                                                                                                                    |
+| -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FACTORIO_RCON_PASSWORD`         | none        | RCON password                                                                                                                                                                                                                                                                                              |
+| `FACTORIO_RCON_PASSWORD_FILE`    | none        | Path of a file that holds the password. Mutually exclusive with `FACTORIO_RCON_PASSWORD`. The file is read as UTF-8, with or without a byte order mark, and surrounding whitespace is removed.                                                                                                             |
+| `FACTORIO_RCON_HOST`             | `127.0.0.1` | RCON host.                                                                                                                                                                                                                                                                                                 |
+| `FACTORIO_RCON_PORT`             | `27075`     | RCON port, an integer from 1 to 65535                                                                                                                                                                                                                                                                      |
+| `MCP_HOST`                       | `0.0.0.0`   | Address the Streamable HTTP server binds to                                                                                                                                                                                                                                                                |
+| `MCP_PORT`                       | `8000`      | Streamable HTTP port, an integer from 1 to 65535                                                                                                                                                                                                                                                           |
+| `MCP_TRANSPORT`                  | `http`      | SDK transport: `http` (Streamable HTTP) or `stdio`                                                                                                                                                                                                                                                         |
+| `MCP_AUTH_TOKEN`                 | none        | Bearer token with all scopes. At least one token is required unless `MCP_AUTH_DISABLED` is `true`.                                                                                                                                                                                                         |
+| `MCP_READ_AUTH_TOKEN`            | none        | Bearer token with the `read` scope only.                                                                                                                                                                                                                                                                   |
+| `MCP_AUTH_TOKENS`                | none        | JSON array of `{"name", "scopes", "token"}` entries, each token carrying its own scope set.                                                                                                                                                                                                                |
+| `MCP_AUTH_DISABLED`              | `false`     | `true` disables auth: every tool is visible and no `Authorization` header is required. Logs a startup warning.                                                                                                                                                                                             |
+| `MCP_USER_AUTH_TOKEN_EXPIRATION` | `8h`        | Lifetime of a user token minted from `/mcp token`. Seconds, or `<number><s\|m\|h\|d>` parts like `8h` or `1h30m`.                                                                                                                                                                                          |
+| `MCP_SKILLS_DIR`                 | none        | Directory of skill folders (each with a `SKILL.md`) served over the Skills extension. Unset or missing, no skills are served. `just mcp` defaults it to `.agents/skills`; the dev container to `/workspaces/automatron-mcp/.agents/skills` and the prod container bakes `.agents/skills` at `/opt/skills`. |
 
 ## Authentication
 

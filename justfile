@@ -32,7 +32,7 @@ coverage:
 # Local dev default: the same test123 token compose.yml sets, so the
 # server starts with auth on and the client commands match it.
 mcp *ARGS:
-    MCP_AUTH_TOKEN="${MCP_AUTH_TOKEN:-test123}" uv run --project mcp --no-sync automatron mcp {{ ARGS }}
+    MCP_AUTH_TOKEN="${MCP_AUTH_TOKEN:-test123}" MCP_SKILLS_DIR="${MCP_SKILLS_DIR:-$PWD/.agents/skills}" uv run --project mcp --no-sync automatron mcp {{ ARGS }}
 
 # run the manual conversation executor (poll/claim/reply as an agent)
 executor *ARGS:

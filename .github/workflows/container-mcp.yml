@@ -5,6 +5,7 @@ name: 📦 MCP Container Image
     branches: [master]
     paths:
       - "mcp/**"
+      - ".agents/**"
       - "justfile"
       - ".bin/**"
       - ".github/workflows/container-mcp.yml"
@@ -24,6 +25,7 @@ name: 📦 MCP Container Image
     branches: [master]
     paths:
       - "mcp/**"
+      - ".agents/**"
       - "justfile"
       - ".bin/**"
       - ".github/workflows/container-mcp.yml"
