@@ -18,6 +18,7 @@ from typing import Any, Literal, TypeVar
 
 from fastmcp.prompts.function_prompt import PromptMeta
 from fastmcp.tools.function_tool import ToolMeta
+from fastmcp.utilities.docstring_parsing import parse_docstring
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -32,6 +33,34 @@ class Scope(StrEnum):
     WRITE = "write"
 
 
+def scoped_description(fn: Callable[..., Any], scope: Scope) -> str:
+    """
+    Prefix a function's docstring description with its scope.
+
+    The prefix is what an agent sees in ``tools/list``; without it a
+    prompt like "you cannot use admin scoped tools" names nothing.
+
+    Parameters
+    ----------
+    fn : Callable[..., Any]
+        The tool or prompt function.
+    scope : Scope
+        The scope the function belongs to.
+
+    Returns
+    -------
+    str
+        The parsed docstring description, prefixed with
+        ``Scope: <scope>.`` unless it already starts with it.
+
+    """
+    description = parse_docstring(fn).description or ""
+    prefix = f"Scope: {scope.value}."
+    if description.startswith(prefix):
+        return description
+    return f"{prefix}\n\n{description}" if description else prefix
+
+
 @dataclass
 class RegistryEntry[F: Callable[..., Any]]:
     """One registered tool or prompt, with its live visibility state."""
@@ -42,6 +71,7 @@ class RegistryEntry[F: Callable[..., Any]]:
     enabled: bool
     kind: Literal["tool", "prompt"]
     fn: F
+    description: str
 
 
 # Keyed by operation name (the function name). ``enabled`` starts
@@ -78,6 +108,7 @@ def register(
 
     def decorator(fn: F) -> F:
         name = fn.__name__  # type: ignore[ty:missing-attribute]  # F is a function
+        description = scoped_description(fn, scope)
         REGISTRY[name] = RegistryEntry(
             operation=name,
             scope=scope,
@@ -85,11 +116,15 @@ def register(
             enabled=False,
             kind=kind,
             fn=fn,
+            description=description,
         )
         # Default FastMCP metadata, so ``scopes.set_tools`` can add the
         # function even before ``auth.set_auth`` stamps a scope check.
+        # The description carries the scope, so ``tools/list`` names it.
         fn.__fastmcp__ = (  # type: ignore[ty:missing-attribute]
-            PromptMeta() if kind == "prompt" else ToolMeta()
+            PromptMeta(description=description)
+            if kind == "prompt"
+            else ToolMeta(description=description)
         )
         return fn
 

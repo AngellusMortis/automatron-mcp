@@ -19,7 +19,7 @@ async def execute_command(
     """
     Run a console command through the mod's command table.
 
-    Admin scope: any console command disables achievements.
+    Any console command disables achievements.
 
     Returns
     -------
@@ -37,7 +37,7 @@ async def set_game_speed(speed: float) -> SetGameSpeedResult:  # param name is t
     """
     Set the game speed, clamped to 0.01 to 1000.
 
-    Admin scope: speed changes disable achievements.
+    Speed changes disable achievements.
 
     Returns
     -------
@@ -55,7 +55,7 @@ async def set_tick_paused(*, tick_paused: bool) -> SetTickPausedResult:
     """
     Pause or resume the game tick.
 
-    Admin scope: pausing disables achievements.
+    Pausing disables achievements.
 
     Returns
     -------

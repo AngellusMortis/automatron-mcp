@@ -19,6 +19,7 @@ from automatron_mcp.auth import (
     UserTokenStore,
     auth_disabled,
     auth_from_env,
+    client_token_from_env,
     resolve,
     set_auth,
     user_token_expiration_from_env,
@@ -33,6 +34,12 @@ def _restore_server_auth() -> Any:  # noqa: ANN401
     yield
     set_auth(None)
     set_tools(scopes=set(Scope), connected=True)
+
+
+def test_client_token_from_env_defaults_to_test123() -> None:
+    assert client_token_from_env({}) == "test123"
+    assert client_token_from_env({"MCP_AUTH_TOKEN": ""}) == "test123"
+    assert client_token_from_env({"MCP_AUTH_TOKEN": "custom"}) == "custom"
 
 
 def test_auth_from_env_unset_and_empty() -> None:

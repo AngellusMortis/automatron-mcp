@@ -14,6 +14,10 @@ services:
       # DNS name, not the host gateway
       FACTORIO_RCON_HOST: server
       FACTORIO_RCON_PORT: "27015"
+      # local dev default: one full-perms token, so `docker compose up
+      # mcp` works out of the box (auth errors on startup with no
+      # token). Override with MCP_AUTH_TOKEN in .env or the shell env.
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-test123}
     # Streamable HTTP at /mcp, published on the host.
     ports:
       - "8000:8000"

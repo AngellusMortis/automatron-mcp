@@ -35,19 +35,46 @@ What they do not prove is everything in the sections below.
 
 ## Setup
 
-Start a Factorio client with the mod loaded and the MCP server running
-(`just server` and `just mcp`, or a local client with the mod in
-`mods/`). For the executor loop, also have an MCP client (for example Zed)
-connected to the same server, with an agent registered in `MCP_AGENTS`.
+Start both containers once and keep them running for the whole session:
 
-Two subcommands on the `automatron` CLI stand in for an MCP client and an
-executor, so the test plans below can run without Zed:
+```sh
+docker compose up -d mcp server
+```
+
+This starts the MCP server (Streamable HTTP on `http://127.0.0.1:8000/mcp`,
+auth token `test123`) and a Factorio server with the mod loaded (game port
+`34197/udp`, RCON on `27015`). The MCP server reaches the Factorio server
+over the compose network, so a tool call only works while both containers
+are up. Do not restart either container between test plans: a restart of
+`mcp` loses every user token minted by `/mcp token`, and a restart of
+`server` drops every connected player.
+
+Join the game from a Factorio client: Multiplayer → Join game → address
+`127.0.0.1:34197` (server name _Automatron MCP_). The save persists in
+`.runtime/server`; `just wipe-save` resets it.
+
+Agent registration is read from the environment when the `mcp` container
+starts, so set it before the first `up` — in a `.env` file or the shell:
+
+```sh
+MCP_AGENTS='{"zed": ["<player>"]}' docker compose up -d mcp server
+```
+
+`MCP_AGENTS` maps an agent name to the player usernames allowed to use it;
+an agent absent from the map, or mapped to an empty list, allows every
+player. Changing it recreates only the `mcp` container
+(`docker compose up -d mcp`); the Factorio server keeps running.
+
+Three subcommands on the `automatron` CLI stand in for an MCP client, so
+the test plans below can run without Zed. They all talk to
+`http://127.0.0.1:8000/mcp` and send the `test123` Bearer token, so they
+work against the compose `mcp` container as-is:
 
 - `just probe` (`automatron probe`) runs `initialize`, `tools/list`, then
   `tools/call` for `health` and `automatron_ping`. Use it to confirm the
   server is up before testing a panel.
 - `just executor` (`automatron executor`) polls as an agent, claims each
-  pending message, waits `-w` / `--wait` seconds (default 30) so the
+  pending message, waits `-w` / `--wait` seconds (default 2) so the
   message stays `thinking` (pending) while you test the queue length,
   then replies. One Streamable HTTP session is kept for the whole run;
   only a dropped session re-initializes. Options: `--agent` (default
@@ -177,8 +204,9 @@ executor, so the test plans below can run without Zed:
 
 ### Test plan
 
-1. With two agents registered for different players, ask each agent a
-   question. Expected: polling one agent returns only its own message.
+1. With two agents registered for different players (set `MCP_AGENTS`
+   before the first `up`, see **Setup**), ask each agent a question.
+   Expected: polling one agent returns only its own message.
 2. Run `just executor -w 30 --agent zed` and ask `zed` a question.
    Expected: the executor claims it, holds it 30s (the panel shows
    _thinking_), then replies and the answer appears in the player's chat
@@ -209,17 +237,45 @@ executor, so the test plans below can run without Zed:
 
 ### Test plan
 
-1. Run `just mcp` with a token set and the Factorio server with the mod.
-   Run `/mcp token`. Expected: a popup with a read-only token text box
-   and an expiration label within a few seconds.
+1. Run `/mcp token read` in the client. Expected: a popup with a
+   read-only token text box and an expiration label within a few seconds.
+
 2. Select the token text and press Ctrl+C, then paste it elsewhere.
    Expected: the pasted text is the token.
-3. Use the token as `Authorization: Bearer <token>` against the MCP
-   server. Expected: `tools/list` shows only the requested scopes.
-4. Run `/mcp token` again. Expected: the old token stops working and
-   the new one works.
 
-## Engineer camera (`/mcp camera` and `request_camera_shot`)
+3. Test the token with `curl`. Only the HTTP status matters: the body
+   is a `tools/list` response and is far too long to read by eye. Save
+   the token as `$TOKEN` first, then run each command and check the
+   single printed status number:
+
+    ```sh
+    # no token: 401
+    curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/mcp \
+      -H 'Content-Type: application/json' \
+      -H 'Accept: application/json, text/event-stream' \
+      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+
+    # wrong token: 401
+    curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/mcp \
+      -H 'Content-Type: application/json' \
+      -H 'Accept: application/json, text/event-stream' \
+      -H 'Authorization: Bearer bogus' \
+      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+
+    # the token from the popup: 200
+    curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8000/mcp \
+      -H 'Content-Type: application/json' \
+      -H 'Accept: application/json, text/event-stream' \
+      -H "Authorization: Bearer $TOKEN" \
+      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+    ```
+
+    Expected: `401`, `401`, then `200`.
+
+4. Run `/mcp token read` again. Expected: the old token prints `401`
+   and the new one prints `200` with the same `curl` commands.
+
+## Automatron camera (`/mcp camera` and `request_camera_shot`)
 
 ### Gaps
 
@@ -244,7 +300,7 @@ executor, so the test plans below can run without Zed:
   shows its pressed state while the panel is open, and is removed on
   leave. It sits in the top-center mod button bar, next to the
   _Conversation_ button.
-- The per-player _Engineer camera button_ setting (Mod settings →
+- The per-player _Automatron camera button_ setting (Mod settings →
   Player, per-player, default on): turning it off hides the button
   immediately, and `/mcp camera` still opens the panel.
 
@@ -262,7 +318,7 @@ executor, so the test plans below can run without Zed:
    Expected: the script prints `no-viewer` until you click _Allow remote
    shots_, then `queued`, and a screenshot appears in your client's
    `script-output/automatron_camera/latest.png`.
-5. Turn off _Engineer camera button_ in the Mod settings (Player
+5. Turn off _Automatron camera button_ in the Mod settings (Player
    section). Expected: the button disappears at once; `/mcp camera`
    still opens the panel. Turn it back on. Expected: the button returns
    at once.

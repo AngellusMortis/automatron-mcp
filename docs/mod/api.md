@@ -42,7 +42,7 @@ Any player opens the panel with this command, and closes it the same way:
 /mcp camera
 ```
 
-The panel is titled _Engineer camera_ and sits on the left of the screen.
+The panel is titled _Automatron camera_ and sits on the left of the screen.
 
 | Control                          | Effect                                                                                                                                                                                                                              |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

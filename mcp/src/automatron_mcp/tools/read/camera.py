@@ -19,7 +19,7 @@ async def request_camera_shot(
     """
     Take a consented remote screenshot through a human.
 
-    player's engineer camera.
+    player's Automatron camera.
 
     Returns
     -------

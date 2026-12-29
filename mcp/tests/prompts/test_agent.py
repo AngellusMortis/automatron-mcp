@@ -25,7 +25,13 @@ def test_conversation_executor_prompt() -> None:
     assert "conversation_deliver_blueprint" in text
     assert "agent name" in text.lower()
     assert "players are allowed" in text.lower()
+    assert "automatron_ping" in text
+    assert "codemode" in text.lower()
+    assert "spawn subagent" in text.lower()
     assert "MCP_AGENTS" in text
+    assert "MCP_AGENT" in text
     assert "tools/list" in text
     assert "foreground" in text.lower()
     assert "subagent" in text.lower()
+    assert "Automatron MCP" not in text
+    assert "Factorio MCP" not in text

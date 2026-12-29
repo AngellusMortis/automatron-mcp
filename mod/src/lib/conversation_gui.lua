@@ -110,7 +110,7 @@ local function render(frame, conv, player)
   for _, message in ipairs(conv.messages) do
     if message.player_index == player.index and allowed(conv, player, message.agent) then
       line(history, locale.t("conversation-you", message.text, state_label(shown_state(conv, message, message.agent))))
-      if message.reply then line(history, locale.t("conversation-agent", message.reply)) end
+      if message.reply then line(history, locale.t("conversation-agent", message.agent, message.reply)) end
     end
   end
   history.scroll_to_bottom()
@@ -246,7 +246,7 @@ local function format_log(conv, player)
     if message.player_index == player.index and allowed(conv, player, message.agent) then
       local shown = state_label(shown_state(conv, message, message.agent))
       lines[#lines + 1] = locale.t("conversation-you", message.text, shown)
-      if message.reply then lines[#lines + 1] = locale.t("conversation-agent", message.reply) end
+      if message.reply then lines[#lines + 1] = locale.t("conversation-agent", message.agent, message.reply) end
     end
   end
   return table.concat(lines, "\n")

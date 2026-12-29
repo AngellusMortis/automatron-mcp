@@ -16,7 +16,9 @@ import time
 from automatron_mcp.cli.executor import Session
 
 
-def run(url: str, interval: float, preset: str | None) -> None:
+def run(
+    url: str, interval: float, preset: str | None, token: str | None = None
+) -> None:
     """
     Call ``request_camera_shot`` every ``interval`` seconds.
 
@@ -28,9 +30,11 @@ def run(url: str, interval: float, preset: str | None) -> None:
         Seconds between shots.
     preset : str | None
         Preset to request; ``None`` uses the volunteer's saved settings.
+    token : str | None
+        Bearer token; ``MCP_AUTH_TOKEN`` or the local-dev default.
 
     """
-    session = Session(url)
+    session = Session(url, token=token)
     print("camera tester online", session.session_id, flush=True)
     while True:
         try:
@@ -52,6 +56,7 @@ def main(
     url: str = "http://127.0.0.1:8000/mcp",
     interval: float = 10.0,
     preset: str | None = None,
+    token: str | None = None,
 ) -> None:
     """
     Run the camera tester as a Cyclopts subcommand.
@@ -64,6 +69,8 @@ def main(
         Seconds between shots.
     preset : str | None
         Preset to request; unset uses the volunteer's saved settings.
+    token : str | None, optional
+        Bearer token; ``MCP_AUTH_TOKEN`` or the local-dev default.
 
     """
-    run(url=url, interval=interval, preset=preset)
+    run(url=url, interval=interval, preset=preset, token=token)

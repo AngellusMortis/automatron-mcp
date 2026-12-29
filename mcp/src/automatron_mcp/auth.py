@@ -23,6 +23,10 @@ log = logging.getLogger(__name__)
 
 ALL_SCOPES: frozenset[Scope] = frozenset(Scope)
 READ_ONLY: frozenset[Scope] = frozenset({Scope.READ})
+# Local-dev default: the compose `mcp` service and `just mcp` set this
+# as MCP_AUTH_TOKEN, and the client commands (executor, probe, camera)
+# send it as the Bearer token, so local development works out of the box.
+DEFAULT_TEST_TOKEN = "test123"  # noqa: S105  # local-dev default, not a secret
 AUTH_DISABLED_WARNING = (
     "AUTH DISABLED: Do not expose the MCP over the public Internet "
     "with no authentication."
@@ -264,6 +268,29 @@ def auth_from_env(
     return tokens
 
 
+def client_token_from_env(
+    environ: dict[str, str] | os._Environ[str] | None = None,
+) -> str:
+    """
+    Resolve the Bearer token the client commands send.
+
+    ``MCP_AUTH_TOKEN`` when set, else the local-dev default.
+
+    Parameters
+    ----------
+    environ : dict[str, str] | None, optional
+        Environment mapping to read; defaults to ``os.environ``.
+
+    Returns
+    -------
+    str
+        The token to send as ``Authorization: Bearer <token>``.
+
+    """
+    env = os.environ if environ is None else environ
+    return env.get("MCP_AUTH_TOKEN") or DEFAULT_TEST_TOKEN
+
+
 def auth_disabled(environ: dict[str, str] | os._Environ[str] | None = None) -> bool:
     """
     Whether ``MCP_AUTH_DISABLED`` is ``true`` (case-insensitive).
@@ -347,11 +374,13 @@ def set_auth(
             continue
         if entry.kind == "tool":
             entry.fn.__fastmcp__ = ToolMeta(  # type: ignore[ty:missing-attribute]
-                auth=_require_scope(entry.scope) if tokens is not None else None
+                auth=_require_scope(entry.scope) if tokens is not None else None,
+                description=entry.description,
             )
         else:
             entry.fn.__fastmcp__ = PromptMeta(  # type: ignore[ty:missing-attribute]
-                auth=_require_scope(entry.scope) if tokens is not None else None
+                auth=_require_scope(entry.scope) if tokens is not None else None,
+                description=entry.description,
             )
     # Force ``scopes.set_tools`` to re-add every entry with the new
     # metadata, even when the desired visibility did not change.

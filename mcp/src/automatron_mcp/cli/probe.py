@@ -11,14 +11,21 @@ import json
 import urllib.request
 from typing import Any
 
+from automatron_mcp.auth import client_token_from_env
 
-def _post(url: str, body: dict[str, Any]) -> tuple[int, dict[str, str], str]:
+
+def _post(
+    url: str, body: dict[str, Any], token: str | None = None
+) -> tuple[int, dict[str, str], str]:
+    if token is None:
+        token = client_token_from_env()
     req = urllib.request.Request(  # noqa: S310  # http(s) only
         url,
         data=json.dumps(body).encode(),
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json, text/event-stream",
+            "Authorization": f"Bearer {token}",
         },
         method="POST",
     )
@@ -36,7 +43,7 @@ def _parse(raw: str) -> dict[str, Any]:
     return json.loads(raw)
 
 
-def main(url: str = "http://127.0.0.1:8000/mcp") -> None:
+def main(url: str = "http://127.0.0.1:8000/mcp", token: str | None = None) -> None:
     """
     Probe the MCP server as a Cyclopts subcommand.
 
@@ -44,6 +51,8 @@ def main(url: str = "http://127.0.0.1:8000/mcp") -> None:
     ----------
     url : str
         The MCP Streamable HTTP endpoint.
+    token : str | None, optional
+        Bearer token; ``MCP_AUTH_TOKEN`` or the local-dev default.
 
     """
     status, headers, raw = _post(
@@ -58,6 +67,7 @@ def main(url: str = "http://127.0.0.1:8000/mcp") -> None:
                 "clientInfo": {"name": "automatron-probe", "version": "1"},
             },
         },
+        token=token,
     )
     print(
         "initialize:",
@@ -68,7 +78,9 @@ def main(url: str = "http://127.0.0.1:8000/mcp") -> None:
     print(json.dumps(_parse(raw), indent=2)[:600])
 
     status, _, raw = _post(
-        url, {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
+        url,
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+        token=token,
     )
     tools = _parse(raw)["result"]["tools"]
     print(f"\ntools/list: {status} -> {len(tools)} tools")
@@ -84,6 +96,7 @@ def main(url: str = "http://127.0.0.1:8000/mcp") -> None:
                 "method": "tools/call",
                 "params": {"name": name, "arguments": {}},
             },
+            token=token,
         )
         print(f"\ntools/call {name}: {status}")
         print(json.dumps(_parse(raw), indent=2)[:2000])

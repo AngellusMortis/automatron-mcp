@@ -17,12 +17,19 @@ from typing import Annotated, Any
 
 from cyclopts import Parameter
 
+from automatron_mcp.auth import client_token_from_env
+
+
+def _auth_headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
 
 class Session:
     """One persistent MCP session over Streamable HTTP."""
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, token: str | None = None) -> None:
         self.url = url
+        self.token = token if token is not None else client_token_from_env()
         self.session_id: str | None = None
         self._next_id = 0
         self._connect()
@@ -46,6 +53,7 @@ class Session:
             headers={
                 "Content-Type": "application/json",
                 "Accept": "application/json, text/event-stream",
+                **_auth_headers(self.token),
             },
             method="POST",
         )
@@ -62,6 +70,7 @@ class Session:
             headers={
                 "Content-Type": "application/json",
                 "Accept": "application/json, text/event-stream",
+                **_auth_headers(self.token),
                 **(
                     {"Mcp-Session-Id": self.session_id}
                     if self.session_id is not None
@@ -121,7 +130,11 @@ def run(
 
     """
     session = Session(url)
-    print("executor online as", agent, "session", session.session_id, flush=True)
+    print(
+        f"executor online as {agent} session {session.session_id} "
+        f"interval={interval:g}s wait={wait:g}s",
+        flush=True,
+    )
     while True:
         try:
             poll = session.call("conversation_poll", {"agent": agent})
@@ -134,7 +147,15 @@ def run(
                     flush=True,
                 )
                 print(f"holding #{msg['id']} for {wait:g}s before reply", flush=True)
-                time.sleep(wait)
+                # Keep polling while holding: the mod marks the agent
+                # offline after 10s without a poll, so a bare sleep
+                # would show it offline before the reply lands.
+                held = 0.0
+                while held < wait:
+                    step = min(interval, wait - held)
+                    time.sleep(step)
+                    held += step
+                    session.call("conversation_poll", {"agent": agent})
                 session.call(
                     "conversation_reply", {"id": msg["id"], "text": reply_text}
                 )
@@ -148,7 +169,7 @@ def run(
 def main(
     url: str = "http://127.0.0.1:8000/mcp",
     agent: str = "zed",
-    wait: Annotated[float, Parameter(name=["-w", "--wait"])] = 30.0,
+    wait: Annotated[float, Parameter(name=["-w", "--wait"])] = 2.0,
     interval: Annotated[float, Parameter(name=["-i", "--interval"])] = 2.0,
     reply: str = "Seen it. Working on it.",
 ) -> None:
@@ -162,7 +183,8 @@ def main(
     agent : str
         The agent name to poll and claim messages for.
     wait : float
-        Seconds to hold a claimed message before replying (``-w``).
+        Seconds to hold a claimed message before replying (``-w``). The
+        executor keeps polling during the hold so the agent stays online.
     interval : float
         Seconds between polls (``-i``).
     reply : str

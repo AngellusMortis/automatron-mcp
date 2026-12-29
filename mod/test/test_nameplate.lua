@@ -11,9 +11,9 @@ local function assert_color_255(actual, r, g, b)
 end
 
 describe("nameplate", function()
-  test("engineer spawns named Automatron engineer in dark gray", function()
+  test("engineer spawns named Automatron in dark gray", function()
     local a = agent()
-    assert.are.equal(a.name_tag, "Automatron engineer")
+    assert.are.equal(a.name_tag, "Automatron")
     assert_color_255(a.color, 38, 38, 38)
   end)
 

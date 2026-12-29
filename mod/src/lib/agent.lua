@@ -15,7 +15,7 @@ local function default_name()
   if type(text) == "table" then
     -- LocalisedString tables are resolved by the engine for GUI and
     -- print; name_tag needs the raw string.
-    text = "Automatron engineer"
+    text = "Automatron"
   end
   return text
 end
