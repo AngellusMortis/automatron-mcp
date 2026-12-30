@@ -1,6 +1,14 @@
 local planner = require("lib.planner")
 local operations = {}
 
+-- Sampled production flow: store one baseline per force/surface/item,
+-- then return the delta since the last sample, per surface and quality.
+local function window_ticks(window)
+  if type(window) == "number" then return math.max(1, math.floor(window)) end
+  local seconds = { ["5s"] = 5, ["1m"] = 60, ["5m"] = 300, ["1h"] = 3600, ["10h"] = 36000 }
+  return math.floor((seconds[window] or 60) * 60)
+end
+
 ---@class ProductionStatsResult
 ---@field item string
 ---@field surface string
@@ -31,15 +39,21 @@ operations.production_stats = function(s, p)
     tick = game.tick,
   }
   ---@diagnostic enable: assign-type-mismatch
+  if p.window then
+    -- Cumulative counts only: the delta is against the stored baseline,
+    -- rewritten on every call, so the second call in a window is the flow.
+    local key = force.name .. "/" .. surface_name .. "/" .. p.item
+    s.production_samples = s.production_samples or {}
+    local baseline = s.production_samples[key]
+    result.window = p.window
+    result.window_ticks = window_ticks(p.window)
+    result.baseline_tick = baseline and baseline.tick or nil
+    result.delta_produced = baseline and math.max(0, produced - baseline.produced) or produced
+    result.delta_consumed = baseline and math.max(0, consumed - baseline.consumed) or consumed
+    result.deficit = result.delta_consumed > result.delta_produced
+    s.production_samples[key] = {produced = produced, consumed = consumed, tick = game.tick}
+  end
   return result
-end
-
--- Sampled production flow: store one baseline per force/surface/item,
--- then return the delta since the last sample, per surface and quality.
-local function window_ticks(window)
-  if type(window) == "number" then return math.max(1, math.floor(window)) end
-  local seconds = { ["5s"] = 5, ["1m"] = 60, ["5m"] = 300, ["1h"] = 3600, ["10h"] = 36000 }
-  return math.floor((seconds[window] or 60) * 60)
 end
 
 ---@param s AutomatronState

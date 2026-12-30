@@ -596,6 +596,12 @@ class ProductionStatsResult(LuaEmptyTableAsList):
     produced: int = 0
     consumed: int = 0
     tick: int = 0
+    window: str | int | None = None
+    window_ticks: int | None = None
+    baseline_tick: int | None = None
+    delta_produced: int | None = None
+    delta_consumed: int | None = None
+    deficit: bool | None = None
 
 
 class PlanBlocker(LuaEmptyTableAsList):

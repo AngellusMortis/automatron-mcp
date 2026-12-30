@@ -66,6 +66,7 @@ async def production_stats(
     item: str,
     force: str | None = None,
     surface: str | None = None,
+    window: str | int | None = None,
 ) -> ProductionStatsResult:
     """
     Read per-surface production and consumption flow counts for an item.

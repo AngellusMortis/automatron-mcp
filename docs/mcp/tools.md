@@ -779,11 +779,12 @@ Returns `current`, `progress` (from 0 to 1), `queue` and `available`
 
 Reads per-surface production and consumption flow counts for one item.
 
-| Parameter | Type   | Default  | Description                                             |
-| --------- | ------ | -------- | ------------------------------------------------------- |
-| `item`    | string | required | Item name to measure                                    |
-| `force`   | string | unset    | Force to measure. Unset means the engineer's force.     |
-| `surface` | string | unset    | Surface to measure. Unset means the engineer's surface. |
+| Parameter | Type   | Default  | Description                                                                                                                                                                                                                                           |
+| --------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`    | string | required | Item name to measure                                                                                                                                                                                                                                  |
+| `force`   | string | unset    | Force to measure. Unset means the engineer's force.                                                                                                                                                                                                   |
+| `surface` | string | unset    | Surface to measure. Unset means the engineer's surface.                                                                                                                                                                                               |
+| `window`  | string | unset    | `5s`, `1m`, `5m`, `1h` or `10h` (or a tick count). With a window, the result also carries `delta_produced` / `delta_consumed` against the stored baseline, `window_ticks`, `baseline_tick` and `deficit` (consumed more than produced in the window). |
 
 Returns `produced` (the input count), `consumed` (the output count), the
 `item` and `surface`, and the current `tick`.

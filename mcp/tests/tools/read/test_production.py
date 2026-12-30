@@ -28,7 +28,10 @@ def test_production_stats_forwards() -> None:
     bridge = FakeBridge()
     run_tool(bridge, "production_stats", item="iron-plate")
     assert bridge.calls == [
-        ("production_stats", {"item": "iron-plate", "force": None, "surface": None})
+        (
+            "production_stats",
+            {"item": "iron-plate", "force": None, "surface": None, "window": None},
+        )
     ]
 
 
