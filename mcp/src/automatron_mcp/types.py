@@ -559,6 +559,35 @@ class GameReferenceResult(LuaEmptyTableAsList):
     next_offset: int | None = None
 
 
+class ResearchAvailableEntry(LuaEmptyTableAsList):
+    """One researchable technology in ``research_status``."""
+
+    name: str = ""
+    cost: float = 0.0
+
+
+class ResearchTechnology(LuaEmptyTableAsList):
+    """One technology's detail in ``research_status``."""
+
+    name: str = ""
+    researched: bool = False
+    enabled: bool = False
+    cost: ReferenceCost | None = None
+    prerequisites: list[str] = Field(default_factory=list)
+    unlocks: list[str] = Field(default_factory=list)
+    unmet: list[str] = Field(default_factory=list)
+
+
+class ResearchStatusResult(LuaEmptyTableAsList):
+    """Response to the ``research_status`` operation."""
+
+    current: str | None = None
+    progress: float = 0.0
+    queue: list[str] = Field(default_factory=list)
+    available: list[ResearchAvailableEntry] = Field(default_factory=list)
+    technology: ResearchTechnology | None = None
+
+
 class ProductionStatsResult(LuaEmptyTableAsList):
     """Response to the ``production_stats`` operation."""
 

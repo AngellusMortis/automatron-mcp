@@ -79,10 +79,10 @@ engineer is dead.
 | [`observe`](#observe)                                 | `observe`                 | List the entities in an area                              | read   |
 | [`inspect_entity`](#inspect_entity)                   | `inspect_entity`          | Read one entity in detail                                 | read   |
 | [`inspect_flow`](#inspect_flow)                       | `inspect_flow`            | Read the belt lanes and fluid ports of one entity         | read   |
-| [`get_player_status`](#get_player_status)               | `player_status`            | Read the engineer                                         | player |
-| [`respawn_player`](#respawn_player)                     | `respawn_player`           | Replace a dead engineer                                   | player |
-| [`rename_player`](#rename_player)                       | `rename_player`            | Rename the engineer                                       | player |
-| [`set_player_color`](#set_player_color)                 | `set_player_color`         | Set the engineer's color                                  | player |
+| [`get_player_status`](#get_player_status)             | `player_status`           | Read the engineer                                         | player |
+| [`respawn_player`](#respawn_player)                   | `respawn_player`          | Replace a dead engineer                                   | player |
+| [`rename_player`](#rename_player)                     | `rename_player`           | Rename the engineer                                       | player |
+| [`set_player_color`](#set_player_color)               | `set_player_color`        | Set the engineer's color                                  | player |
 | [`move_to`](#move_to)                                 | `move_to`                 | Walk to a position                                        | player |
 | [`craft`](#craft)                                     | `craft`                   | Queue hand crafting                                       | player |
 | [`shoot_at`](#shoot_at)                               | `shoot_at`                | Shoot toward a position                                   | player |
@@ -751,6 +751,25 @@ Returns `current` (the technology being researched), `progress` (from 0 to 1) an
 have every prerequisite researched).
 
 Errors: `Research could not be queued`.
+
+### `research_status`
+
+**operation**: **research_status**
+
+**scope**: **read**
+
+Reports what is being researched, the research queue, and what can
+be researched now. `available` lists researchable technologies
+worst-first by cost. When `technology` is given, returns that
+technology's cost, prerequisites, unlocks and unmet blockers.
+
+| Parameter    | Type   | Default | Description                                       |
+| ------------ | ------ | ------- | ------------------------------------------------- |
+| `force`      | string | unset   | Force to read. Unset means the engineer's force.  |
+| `technology` | string | unset   | One technology's cost, prerequisites and blockers |
+
+Returns `current`, `progress` (from 0 to 1), `queue` and `available`
+(and `technology` when given).
 
 ### `production_stats`
 

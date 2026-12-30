@@ -15,6 +15,7 @@ from . import (
     recipes,
     reference,
     regions,
+    research,
     snapshots,
     world,
 )
@@ -32,6 +33,7 @@ __all__ = [
     "recipes",
     "reference",
     "regions",
+    "research",
     "snapshots",
     "world",
 ]
