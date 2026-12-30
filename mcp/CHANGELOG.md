@@ -1,3 +1,44 @@
+### Features
+
+- [mcp] Add play-factorio skill
+- [mod,mcp] Add register agent tool for converation executor
+- [mod,mcp] minor fixes from testing
+- [mod,mcp] Add command for users to make their own MCP tokens
+- [mcp] Add bearer token auth to MCP
+- [mod,mcp] chat context and per player toolbar settings
+- [mod,mcp] Use message queue/polling for heartbeat
+- [mod,mcp] add toggle to enable/disable scopes
+- [mcp] hide tools for disabled scopes
+- [mcp] conversation_executor prompt in the agent scope
+- [mod] mod button bar button for the engineer camera
+- [mod] conversation panel and agent-named chat tags
+- [mod,mcp] conversation queue and /ask command
+- [mcp,mod] add metrics and utility tools
+- [mcp] Add HTTP support for MCP
+- [mod,mcp] Add command/tool to change AI engineer's name and color
+- [mod,mcp] Add status filters for observe
+- [mod] plan_production operation
+- [mod] attention operation
+- [mod] production_stats operation
+- [mod] deconstruct_entity operation
+
+### Chores
+
+- [mcp] Fix race condition in tests
+- [mcp] Disable FastMCP banner
+- [mcp] Tone down the reponse logging
+- [mcp] Fix e2e leaving behind stray processes
+- [mcp,mod] Rename console command from /automatron-mcp to /mcp
+
+### Performance
+
+- [mcp] Reuse connections for RCON
+- [mcp] Rewrite the RCON bridge to be asyncio native
+
+### Refactoring
+
+- [mcp] Refactor MCP tools into their own modules
+
 # Changelog
 
 All notable changes to the MCP server are documented here. The format is
