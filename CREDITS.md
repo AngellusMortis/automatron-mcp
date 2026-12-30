@@ -85,3 +85,17 @@ Advisor 0.1.0 by Seadhaler.
 | Author     | Seadhaler                                    |
 | Mod Portal | https://mods.factorio.com/mod/mcp-advisor    |
 | License    | MIT                                          |
+
+## Factorio MCP (Diagnostics)
+
+Diagnostics (`inspect_power`, `inspect_threats`, `inspect_pollution`,
+`inspect_defenses`, `logistic_networks`, `inspect_transport`,
+`inspect_resources`, `list_trains`) are ported from Factorio MCP 0.3.0
+by OLDIN_.
+
+| Item       | Value                                       |
+| ---------- | ------------------------------------------- |
+| Author     | OLDIN_                                      |
+| Mod Portal | https://mods.factorio.com/mod/factorio-mcp  |
+| Source     | https://github.com/OLDIN/factorio-mcp       |
+| License    | MIT                                         |

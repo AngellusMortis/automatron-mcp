@@ -1,0 +1,62 @@
+local helpers = require("test.helpers")
+local invoke = helpers.invoke
+
+describe("diagnostics", function()
+  test("inspect_power returns networks and starved", function()
+    local result = invoke("inspect_power", {})
+    assert.is_table(result.networks)
+    assert.is_table(result.starved)
+    assert.is_number(result.tick)
+  end)
+
+  test("inspect_threats returns counts and nearest", function()
+    local result = invoke("inspect_threats", {})
+    assert.is_table(result.counts)
+    assert.is_table(result.nearest)
+  end)
+
+  test("inspect_pollution returns chunks and polluters", function()
+    local result = invoke("inspect_pollution", {})
+    assert.is_table(result.chunks)
+    assert.is_table(result.polluters)
+  end)
+
+  test("inspect_defenses returns defenses", function()
+    local result = invoke("inspect_defenses", {})
+    assert.is_table(result.defenses)
+    assert.is_table(result.counts)
+  end)
+
+  test("logistic_networks returns networks", function()
+    local result = invoke("logistic_networks", {})
+    assert.is_table(result.networks)
+  end)
+
+  test("inspect_transport returns stuck inserters", function()
+    local result = invoke("inspect_transport", {})
+    assert.is_table(result.stuck)
+    assert.is_table(result.belts)
+  end)
+
+  test("inspect_resources returns patches", function()
+    local result = invoke("inspect_resources", {})
+    assert.is_table(result.patches)
+  end)
+
+  test("list_trains returns trains", function()
+    local result = invoke("list_trains", {})
+    assert.is_table(result.trains)
+  end)
+
+  test("inspect_area returns problems and power", function()
+    local result = invoke("inspect_area", {})
+    assert.is_table(result.problems)
+    assert.is_table(result.power)
+  end)
+
+  test("aliases return the same shape", function()
+    assert.is_table(invoke("base_power_overview", {}).networks)
+    assert.is_table(invoke("base_defenses_overview", {}).defenses)
+    assert.is_table(invoke("base_resources_overview", {}).patches)
+  end)
+end)

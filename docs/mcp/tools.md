@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server declares 57 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 69 tools. Every tool except `execute_lua` forwards to one
 operation of the mod. The mod answers with an envelope:
 
 ```json
@@ -1257,3 +1257,114 @@ live capture, which is stored as an automatic snapshot.
 Returns `from_id`, `to_id`, `tick_delta`, `minutes_elapsed`, per-surface
 `entities_added`/`entities_removed` by name, `research_completed` and
 `top_produced` (amount and `per_min`, capped at 30).
+
+## Diagnostics
+
+Every diagnostic returns worst-first: the worst problem, not the first
+entity found. Positions carry both `x`/`y` and a `[gps=...]` string.
+
+### `inspect_area`
+
+**operation**: **inspect_area**
+
+**scope**: **read**
+
+Diagnoses an area: problem entities plus the power summary.
+
+Takes `surface` (default `nauvis`), optional `position`, `radius`
+(default 64) and `limit` (default 20).
+
+Returns `problems` and `power`.
+
+### `inspect_power`
+
+**operation**: **inspect_power**
+
+**scope**: **read**
+
+Reports electric networks, starved networks first, then lowest
+accumulator charge. Includes production/consumption in kW and the
+biggest producers and consumers.
+
+### `base_power_overview`
+
+**operation**: **base_power_overview**
+
+**scope**: **read**
+
+Alias of `inspect_power`.
+
+### `inspect_threats`
+
+**operation**: **inspect_threats**
+
+**scope**: **read**
+
+Reports enemy nests, worms and demolishers, nearest first, with
+distance, compass direction and `[gps]`.
+
+### `inspect_pollution`
+
+**operation**: **inspect_pollution**
+
+**scope**: **read**
+
+Reports smoke, spores, most polluted chunks and biggest polluters.
+
+### `inspect_defenses`
+
+**operation**: **inspect_defenses**
+
+**scope**: **read**
+
+Reports turrets, walls, gates, mines and radars, worst problems first.
+
+### `base_defenses_overview`
+
+**operation**: **base_defenses_overview**
+
+**scope**: **read**
+
+Alias of `inspect_defenses`.
+
+### `logistic_networks`
+
+**operation**: **logistic_networks**
+
+**scope**: **read**
+
+Reports roboport networks: robots, charging queues and biggest stocks.
+Optional `item` lists that item across networks.
+
+### `inspect_transport`
+
+**operation**: **inspect_transport**
+
+**scope**: **read**
+
+Reports belts, inserters and pipes, stuck inserters first.
+
+### `inspect_resources`
+
+**operation**: **inspect_resources**
+
+**scope**: **read**
+
+Reports resource patches, largest first, with `[gps]` centres.
+
+### `base_resources_overview`
+
+**operation**: **base_resources_overview**
+
+**scope**: **read**
+
+Alias of `inspect_resources`.
+
+### `list_trains`
+
+**operation**: **list_trains**
+
+**scope**: **read**
+
+Lists trains, problem trains first: no path, destination full, no
+schedule, long waits.

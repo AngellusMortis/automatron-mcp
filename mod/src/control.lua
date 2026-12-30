@@ -14,6 +14,7 @@ local read_production = require("tools.read.production")
 local read_metrics = require("tools.read.metrics")
 local read_health = require("tools.read.health")
 local read_snapshots = require("tools.read.snapshots")
+local read_diagnostics = require("tools.read.diagnostics")
 local snapshots = require("lib.snapshots")
 local admin_control = require("tools.admin.control")
 local write_control = require("tools.write.control")
@@ -247,6 +248,7 @@ if script.active_mods["factorio-test"] then
     "tools/read/plans.lua", read_plans, "tools/read/production.lua", read_production,
     "tools/read/metrics.lua", read_metrics, "tools/read/health.lua", read_health,
     "tools/read/snapshots.lua", read_snapshots,
+    "tools/read/diagnostics.lua", read_diagnostics,
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
@@ -262,6 +264,7 @@ local operation_groups = {
   player_configuration.operations, read_world.operations, read_attention.operations,
   read_blueprints.operations, read_plans.operations, read_production.operations,
   read_metrics.operations, read_health.operations, read_snapshots.operations,
+  read_diagnostics.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
   write_trains.operations, admin_control.operations, write_control.operations,
   agent_conversation.operations}

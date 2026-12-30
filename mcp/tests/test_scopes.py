@@ -13,7 +13,7 @@ from automatron_mcp.server import server
 
 ALL_SCOPES = set(Scope)
 ALWAYS_ON = {"automatron_ping", "server_status", "health"}
-TOOL_COUNT = 57
+TOOL_COUNT = 69
 
 
 @pytest.fixture(autouse=True)

@@ -1159,3 +1159,35 @@ class SnapshotDiffResult(LuaEmptyTableAsList):
     entities_removed: dict[str, dict[str, int]] = Field(default_factory=dict)
     research_completed: list[str] = Field(default_factory=list)
     top_produced: list[TopProduced] = Field(default_factory=list)
+
+
+class DiagnosticsResult(LuaEmptyTableAsList):
+    """Response to a diagnostics operation: worst-first entries."""
+
+    surface: str = ""
+    tick: int = 0
+    networks: list[dict[str, Any]] = Field(default_factory=list)
+    starved: list[dict[str, Any]] = Field(default_factory=list)
+    total_produced_kw: float = 0.0
+    total_consumed_kw: float = 0.0
+    center: dict[str, Any] = Field(default_factory=dict)
+    radius: float = 0.0
+    total: int = 0
+    counts: list[dict[str, Any]] = Field(default_factory=list)
+    nearest: list[dict[str, Any]] = Field(default_factory=list)
+    pollution_reaching: float = 0.0
+    smoke: int = 0
+    spores: int = 0
+    chunks: list[dict[str, Any]] = Field(default_factory=list)
+    polluters: list[dict[str, Any]] = Field(default_factory=list)
+    defenses: list[dict[str, Any]] = Field(default_factory=list)
+    stuck: list[dict[str, Any]] = Field(default_factory=list)
+    inserters: list[dict[str, Any]] = Field(default_factory=list)
+    belts: list[dict[str, Any]] = Field(default_factory=list)
+    fluids: list[dict[str, Any]] = Field(default_factory=list)
+    patches: list[dict[str, Any]] = Field(default_factory=list)
+    trains: list[dict[str, Any]] = Field(default_factory=list)
+    problems: list[dict[str, Any]] = Field(default_factory=list)
+    power: dict[str, Any] = Field(default_factory=dict)
+    item: str | None = None
+    item_across: list[dict[str, Any]] = Field(default_factory=list)

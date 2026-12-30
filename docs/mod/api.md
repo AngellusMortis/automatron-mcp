@@ -135,7 +135,7 @@ exact positions, nearest first.
 
 An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns
 a result, or fails with an error whose message becomes the `error` of the response.
-The mod has 54 operations, three of them internal-only (`poll`, `ack`,
+The mod has 66 operations, three of them internal-only (`poll`, `ack`,
 `return_user_token`). `ping` lists them all as `capabilities`.
 
 [MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
@@ -233,6 +233,23 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 | `set_game_speed`      | [`set_game_speed`](../mcp/tools.md#set_game_speed)           | `speed`             |                 |
 | `set_tick_paused`     | [`set_tick_paused`](../mcp/tools.md#set_tick_paused)         | `tick_paused`       |                 |
 | `save_game`           | [`save_game`](../mcp/tools.md#save_game)                     | none                |                 |
+
+### Diagnostics
+
+| Operation                  | MCP Tool                                             | Parameters                                        |
+| -------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
+| `inspect_area`             | [`inspect_area`](../mcp/tools.md#inspect_area)       | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_power`            | [`inspect_power`](../mcp/tools.md#inspect_power)     | `surface`, `limit` (20)                           |
+| `base_power_overview`      | [`base_power_overview`](../mcp/tools.md#base_power_overview) | `surface`, `limit` (20)                  |
+| `inspect_threats`          | [`inspect_threats`](../mcp/tools.md#inspect_threats) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_pollution`        | [`inspect_pollution`](../mcp/tools.md#inspect_pollution) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_defenses`         | [`inspect_defenses`](../mcp/tools.md#inspect_defenses) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `base_defenses_overview`   | [`base_defenses_overview`](../mcp/tools.md#base_defenses_overview) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `logistic_networks`        | [`logistic_networks`](../mcp/tools.md#logistic_networks) | `surface`, `item`, `limit` (20)        |
+| `inspect_transport`        | [`inspect_transport`](../mcp/tools.md#inspect_transport) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_resources`        | [`inspect_resources`](../mcp/tools.md#inspect_resources) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `base_resources_overview`  | [`base_resources_overview`](../mcp/tools.md#base_resources_overview) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `list_trains`              | [`list_trains`](../mcp/tools.md#list_trains)         | `surface`                                        |
 
 ### Conversation
 
