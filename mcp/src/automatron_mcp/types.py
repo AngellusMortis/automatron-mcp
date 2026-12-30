@@ -55,6 +55,48 @@ class LuaResult(LuaEmptyTableAsList):
     text: str
 
 
+class PromptEntry(LuaEmptyTableAsList):
+    """One prompt listed by ``list_prompts``."""
+
+    name: str = ""
+    scope: str = ""
+    description: str = ""
+
+
+class PromptsResult(LuaEmptyTableAsList):
+    """Response to the ``list_prompts`` tool."""
+
+    prompts: list[PromptEntry] = Field(default_factory=list)
+
+
+class PromptResult(LuaEmptyTableAsList):
+    """Response to the ``get_prompt`` tool."""
+
+    name: str = ""
+    text: str = ""
+
+
+class SkillEntry(LuaEmptyTableAsList):
+    """One skill listed by ``list_skills``."""
+
+    name: str = ""
+    description: str = ""
+
+
+class SkillsResult(LuaEmptyTableAsList):
+    """Response to the ``list_skills`` tool."""
+
+    skills: list[SkillEntry] = Field(default_factory=list)
+
+
+class SkillResult(LuaEmptyTableAsList):
+    """Response to the ``get_skill`` tool."""
+
+    name: str = ""
+    path: str = ""
+    text: str = ""
+
+
 class Position(LuaEmptyTableAsList):
     """A tile position in the game world."""
 

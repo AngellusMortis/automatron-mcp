@@ -14,7 +14,19 @@ from pydantic import BaseModel, ValidationError
 from .bridge import Bridge, BridgeError
 from .types import Envelope, LuaResult
 
-server = FastMCP("Automatron MCP")
+server = FastMCP(
+    "Automatron MCP",
+    instructions=(
+        "Call `list_prompts` and `list_skills` first: prompts and "
+        "skills are not always exposed directly to the agent harness, "
+        "and those tools are how an agent discovers them."
+    ),
+)
+
+# Captured once at ``register_skills`` time, so the discovery tools
+# read files from disk on each call and edits show up without a
+# restart. ``None`` when ``MCP_SKILLS_DIR`` is unset or missing.
+_SKILLS_DIR: Path | None = None
 
 
 def register_skills() -> None:
@@ -24,9 +36,25 @@ def register_skills() -> None:
     ``MCP_SKILLS_DIR`` is a directory of skill folders, each with a
     ``SKILL.md``; unset or missing, no skills are served.
     """
+    global _SKILLS_DIR  # noqa: PLW0603
     skills_dir = os.environ.get("MCP_SKILLS_DIR")
     if skills_dir is not None and Path(skills_dir).is_dir():
+        _SKILLS_DIR = Path(skills_dir)
         server.add_provider(SkillsDirectoryProvider(skills_dir))
+
+
+def skills_dir() -> Path | None:
+    """
+    Return the skills directory captured by ``register_skills``.
+
+    Returns
+    -------
+    Path | None
+        The ``MCP_SKILLS_DIR`` directory, or ``None`` when unset or
+        missing.
+
+    """
+    return _SKILLS_DIR
 
 
 class _State:

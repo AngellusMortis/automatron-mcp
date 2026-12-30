@@ -138,6 +138,53 @@ engineer is dead.
 | [`regional_route`](#regional_route)                   | `regional_route`          | Route between two points                                  | read   |
 | [`simulate_line`](#simulate_line)                     | `simulate_line`           | Simulate a production line                                | read   |
 | [`prepare_validated_line`](#prepare_validated_line)   | `prepare_validated_line`  | Prepare a validated line for placement                    | read   |
+| [`list_prompts`](#list_prompts)                      | none                      | List every prompt, with scope and description            | read   |
+| [`get_prompt`](#get_prompt)                          | none                      | Return one prompt's static text                          | read   |
+| [`list_skills`](#list_skills)                        | none                      | List every skill, with its description                   | read   |
+| [`get_skill`](#get_skill)                            | none                      | Return one file from a skill                             | read   |
+
+## Discovery
+
+### `list_prompts`
+
+**operation**: none
+
+**scope**: **read**
+
+Lists every prompt, sorted by name: `name`, `scope` and `description`
+(the `Scope: …` prefixed text). Reads the Python registry only, so it
+works with the game offline. Takes no parameters.
+
+### `get_prompt`
+
+**operation**: none
+
+**scope**: **read**
+
+Returns one prompt's static text, by `name`. Unknown name → error
+listing the known prompts. Reads the Python registry only.
+
+### `list_skills`
+
+**operation**: none
+
+**scope**: **read**
+
+Lists every skill in `MCP_SKILLS_DIR`, with its frontmatter
+`description`. Unset or missing directory → empty list. Reads files
+from disk on each call, so edits show up without a restart.
+
+### `get_skill`
+
+**operation**: none
+
+**scope**: **read**
+
+Returns one file from a skill: `SKILL.md`, `tool_rules/<tool>.md` or
+`task_optimizations/<name>.md`, by `name` and `path` (default
+`SKILL.md`). `..` segments are rejected: `path` must stay inside the
+skill directory. Unknown skill or file → error listing the known
+ones.
 
 ## Connection and World
 
