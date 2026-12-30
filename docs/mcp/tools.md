@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server declares 69 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 71 tools. Every tool except `execute_lua` forwards to one
 operation of the mod. The mod answers with an envelope:
 
 ```json
@@ -1368,3 +1368,31 @@ Alias of `inspect_resources`.
 
 Lists trains, problem trains first: no path, destination full, no
 schedule, long waits.
+
+## Chat
+
+### `announce`
+
+**operation**: **chat_announce**
+
+**scope**: **chat**
+
+Broadcast a message to everyone in-game. Sanitized in the mod: 300
+chars, control characters stripped, rate-limited.
+
+Takes `text`.
+
+Returns `ok` and the sanitized `text`.
+
+### `say`
+
+**operation**: **chat_say**
+
+**scope**: **chat**
+
+Say a message to one player (`player`), or to everyone when `player`
+is omitted. Same sanitization as `announce`.
+
+Takes `text` and optional `player`.
+
+Returns `ok`, the sanitized `text` and the `player` name when set.

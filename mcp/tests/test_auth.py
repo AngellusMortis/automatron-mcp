@@ -122,7 +122,7 @@ def test_auth_from_env_allows_duplicate_with_same_scopes() -> None:
         {
             "MCP_AUTH_TOKEN": "same",
             "MCP_AUTH_TOKENS": (
-                '[{"scopes": ["admin", "agent", "player", "read", "write"],'
+                '[{"scopes": ["admin", "agent", "chat", "player", "read", "write"],'
                 ' "token": "same"}]'
             ),
         }
@@ -176,7 +176,7 @@ def test_set_auth_none_shows_everything() -> None:
     set_auth(None)
     set_tools(scopes=set(Scope), connected=True)
     names = asyncio.run(_tool_names())
-    assert len(names) == 69  # noqa: PLR2004
+    assert len(names) == 71  # noqa: PLR2004
     assert asyncio.run(_prompt_names()) == {"conversation_executor"}
 
 
@@ -185,7 +185,7 @@ def test_set_auth_none_is_idempotent_after_set_auth() -> None:
     set_tools(scopes=set(Scope), connected=True)
     set_auth(None)
     set_tools(scopes=set(Scope), connected=True)
-    assert len(asyncio.run(_tool_names())) == 69  # noqa: PLR2004
+    assert len(asyncio.run(_tool_names())) == 71  # noqa: PLR2004
 
 
 def _main_env(monkeypatch: pytest.MonkeyPatch, **env: str) -> list[Any]:

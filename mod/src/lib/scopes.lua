@@ -8,6 +8,7 @@ local SETTINGS = {
   player = "automatron-mcp-player-enabled",
   write = "automatron-mcp-write-enabled",
   agent = "automatron-mcp-conversation-enabled",
+  chat = "automatron-mcp-chat-enabled",
 }
 
 local SETTING_SCOPES = {}
@@ -23,6 +24,8 @@ end
 ---@return boolean
 local function enabled(scope)
   if scope == "read" then return true end
+  -- agent requires chat: the conversation queue is chat.
+  if scope == "agent" and not enabled("chat") then return false end
   local name = SETTINGS[scope]
   return name == nil or settings.global[name].value ~= false
 end
@@ -30,9 +33,9 @@ end
 -- The operations table: probes report their scope, so the MCP can hide
 -- tools and prompts without knowing the setting names.
 local operations = {}
-for scope, name in pairs(SETTINGS) do
+for scope in pairs(SETTINGS) do
   operations[scope .. "_enabled"] = function()
-    return {enabled = settings.global[name].value ~= false}
+    return {enabled = enabled(scope)}
   end
 end
 

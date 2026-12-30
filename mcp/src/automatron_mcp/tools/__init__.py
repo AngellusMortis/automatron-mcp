@@ -8,6 +8,6 @@ Leaf modules define plain functions decorated with
 
 from __future__ import annotations
 
-from . import admin, agent, player, read, write
+from . import admin, agent, chat, player, read, write
 
-__all__ = ["admin", "agent", "player", "read", "write"]
+__all__ = ["admin", "agent", "chat", "player", "read", "write"]

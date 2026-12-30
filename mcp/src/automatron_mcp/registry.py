@@ -28,6 +28,7 @@ class Scope(StrEnum):
 
     ADMIN = "admin"
     AGENT = "agent"
+    CHAT = "chat"
     PLAYER = "player"
     READ = "read"
     WRITE = "write"

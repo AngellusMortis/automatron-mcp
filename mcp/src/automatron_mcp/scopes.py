@@ -39,6 +39,8 @@ def _should_be_enabled(
         return True
     if entry.scope is Scope.READ:
         return connected
+    if entry.scope is Scope.AGENT and Scope.CHAT not in scopes:
+        return False
     return connected and entry.scope in scopes
 
 

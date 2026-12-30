@@ -15,6 +15,7 @@ local read_metrics = require("tools.read.metrics")
 local read_health = require("tools.read.health")
 local read_snapshots = require("tools.read.snapshots")
 local read_diagnostics = require("tools.read.diagnostics")
+local chat_tools = require("tools.chat")
 local snapshots = require("lib.snapshots")
 local admin_control = require("tools.admin.control")
 local write_control = require("tools.write.control")
@@ -115,6 +116,7 @@ local locale = require("lib.locale")
 ---@field id string?
 ---@field other_id string?
 ---@field username string?
+---@field player string?
 ---@field token string?
 ---@field expiration string?
 ---@field text string?
@@ -219,6 +221,7 @@ local locale = require("lib.locale")
 ---@field conversation? ConversationStore
 ---@field built? table<integer, boolean> -- unit_number -> placed by the synthetic (place_entity)
 ---@field snapshots? table<string, SnapshotRecord[]>
+---@field chat_last? table<string, integer>
 ---@field snapshot_counter? integer
 ---@return AutomatronState
 local function state()
@@ -249,6 +252,7 @@ if script.active_mods["factorio-test"] then
     "tools/read/metrics.lua", read_metrics, "tools/read/health.lua", read_health,
     "tools/read/snapshots.lua", read_snapshots,
     "tools/read/diagnostics.lua", read_diagnostics,
+    "tools/chat.lua", chat_tools,
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
@@ -265,6 +269,7 @@ local operation_groups = {
   read_blueprints.operations, read_plans.operations, read_production.operations,
   read_metrics.operations, read_health.operations, read_snapshots.operations,
   read_diagnostics.operations,
+  chat_tools.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
   write_trains.operations, admin_control.operations, write_control.operations,
   agent_conversation.operations}

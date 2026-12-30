@@ -77,8 +77,8 @@ Both parts are snapshots of published artifacts and carry no upstream git histor
 
 ## MCP Advisor
 
-Snapshots (`snapshot_create`, `snapshot_list`, `snapshot_diff`) are ported from MCP
-Advisor 0.1.0 by Seadhaler.
+Snapshots (`snapshot_create`, `snapshot_list`, `snapshot_diff`) and chat
+(`chat_announce`, `chat_say`) are ported from MCP Advisor 0.1.0 by Seadhaler.
 
 | Item       | Value                                        |
 | ---------- | -------------------------------------------- |

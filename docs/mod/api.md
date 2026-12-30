@@ -135,7 +135,7 @@ exact positions, nearest first.
 
 An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns
 a result, or fails with an error whose message becomes the `error` of the response.
-The mod has 66 operations, three of them internal-only (`poll`, `ack`,
+The mod has 69 operations, three of them internal-only (`poll`, `ack`,
 `return_user_token`). `ping` lists them all as `capabilities`.
 
 [MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
@@ -233,6 +233,17 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 | `set_game_speed`      | [`set_game_speed`](../mcp/tools.md#set_game_speed)           | `speed`             |                 |
 | `set_tick_paused`     | [`set_tick_paused`](../mcp/tools.md#set_tick_paused)         | `tick_paused`       |                 |
 | `save_game`           | [`save_game`](../mcp/tools.md#save_game)                     | none                |                 |
+
+### Chat
+
+| Operation        | MCP Tool                                             | Parameters            |
+| ---------------- | ---------------------------------------------------- | --------------------- |
+| `chat_announce`  | [`announce`](../mcp/tools.md#announce)               | `text`                |
+| `chat_say`       | [`say`](../mcp/tools.md#say)                         | `text`, `player`      |
+
+The `chat` scope is `automatron-mcp-chat-enabled` (default on). The
+`agent` scope requires `chat`: when chat is off, the agent scope is
+off too, in the mod and on the MCP server.
 
 ### Diagnostics
 

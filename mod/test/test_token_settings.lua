@@ -6,14 +6,14 @@ end
 
 describe("token issuing settings", function()
   after_each(function()
-    toggle("automatron-mcp-token-scopes", "admin,agent,player,write")
+    toggle("automatron-mcp-token-scopes", "admin,agent,chat,player,write")
     toggle("automatron-mcp-token-players", "")
   end)
 
   test("token-scopes defaults to all non-read scopes", function()
     assert.are.equal(
       settings.global["automatron-mcp-token-scopes"].value,
-      "admin,agent,player,write"
+      "admin,agent,chat,player,write"
     )
   end)
 

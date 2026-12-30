@@ -13,7 +13,7 @@ from automatron_mcp.server import server
 
 ALL_SCOPES = set(Scope)
 ALWAYS_ON = {"automatron_ping", "server_status", "health"}
-TOOL_COUNT = 69
+TOOL_COUNT = 71
 
 
 @pytest.fixture(autouse=True)
@@ -57,6 +57,15 @@ def test_read_is_added_inside_set_tools() -> None:
     assert not _scope_names(Scope.AGENT) & names
     assert not _scope_names(Scope.PLAYER) & names
     assert not _scope_names(Scope.WRITE) & names
+
+
+def test_agent_requires_chat() -> None:
+    set_tools(scopes={Scope.AGENT, Scope.READ}, connected=True)
+    names = asyncio.run(_names())
+    assert not _scope_names(Scope.AGENT) & names
+    set_tools(scopes={Scope.AGENT, Scope.CHAT, Scope.READ}, connected=True)
+    names = asyncio.run(_names())
+    assert _scope_names(Scope.AGENT) <= names
 
 
 def test_disabled_scope_is_skipped() -> None:

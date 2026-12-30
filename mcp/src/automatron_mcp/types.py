@@ -1191,3 +1191,11 @@ class DiagnosticsResult(LuaEmptyTableAsList):
     power: dict[str, Any] = Field(default_factory=dict)
     item: str | None = None
     item_across: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ChatResult(LuaEmptyTableAsList):
+    """Response to ``chat_announce`` / ``chat_say``."""
+
+    ok: bool = False
+    text: str = ""
+    player: str | None = None
