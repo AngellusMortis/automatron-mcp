@@ -23,6 +23,6 @@ time.** Chain `move_to` → `mine_entity` → next poll-free, but **never** in p
 `mine_entity` checks reach immediately and fails if the move has not finished.
 
 If `progress.last_progress_tick` hasn't changed on two polls of `get_action_status`,
-`cancel_action`, check `get_agent_status` — if within 2 tiles of the box edge,
+`cancel_action`, check `get_player_status` — if within 2 tiles of the box edge,
 transfer/mine from there; otherwise retry offset by ~1 tile. `last_progress_tick` only
 appears inside `progress` on move actions; mine/craft actions return `progress: null`.

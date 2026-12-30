@@ -39,7 +39,7 @@ local function is_alive(s)
 end
 
 local function alive(s)
-  assert(is_alive(s), "AI character is absent or dead; waiting for respawn or use respawn_agent")
+  assert(is_alive(s), "AI character is absent or dead; waiting for respawn or use respawn_player")
   return s.agent
 end
 

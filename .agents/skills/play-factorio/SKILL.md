@@ -140,7 +140,7 @@ just walk in and change something you were planning on interacting with.
   `capture_blueprint`, `import_blueprint`, `create_plan`, `apply_plan`, `inspect_plan`,
   `preview_plan`, `find_sites`): do not use or document them in this skill yet.
 - **`save_game`** (`Scope: write`): forbidden — never save the game.
-- **Player name / color tools** (`rename_agent`, `set_agent_color`, `Scope: player`):
+- **Player name / color tools** (`rename_player`, `set_player_color`, `Scope: player`):
   only used when explicitly asked to.
 - **`shoot_at`**: do not use unless explicitly asked to and a weapon is in inventory.
 - You may use the Factorio wiki as a resource whenever you want
@@ -189,7 +189,7 @@ Your player has a fixed inventory size. Certain tool actions (`mine_entity`, `cr
 
 **Depositing is an estimate, not a schedule.** Do not return to storage per chunk or per
 batch by default — travel time dominates clearing tasks. Deposit only when you estimate
-the _next_ batch will fill the inventory: current item count (one `get_agent_status`) +
+the _next_ batch will fill the inventory: current item count (one `get_player_status`) +
 expected yield of the next batch (from `mine_times.md`, workspace directory) exceeds the
 measured capacity. Otherwise carry items across batches and deposit once, at the end of
 the task or when you pass within reach of a storage chest on the way to the next batch.
@@ -322,13 +322,13 @@ Below are a list of commonly used tools and why you would need them.
   `tool_rules/plan_production.md`.
 - `production_stats` - per-item production/consumption flow. See
   `tool_rules/production_stats.md`.
-- `rename_agent` - rename the AI character. **By request only.** See
-  `tool_rules/rename_agent.md`.
-- `respawn_agent` - respawn if dead/absent. See `tool_rules/respawn_agent.md`.
+- `rename_player` - rename the AI character. **By request only.** See
+  `tool_rules/rename_player.md`.
+- `respawn_player` - respawn if dead/absent. See `tool_rules/respawn_player.md`.
 - `server_status` - tick, pause, speed, players, mods, evolution. See
   `tool_rules/server_status.md`.
-- `set_agent_color` - set the AI character's color. **By request only.** See
-  `tool_rules/set_agent_color.md`.
+- `set_player_color` - set the AI character's color. **By request only.** See
+  `tool_rules/set_player_color.md`.
 - `cancel_action` - stop the current action. See `tool_rules/cancel_action.md`.
 - `configure_entity` - configure a nearby machine/station. See
   `tool_rules/configure_entity.md`.
@@ -337,8 +337,8 @@ Below are a list of commonly used tools and why you would need them.
   `tool_rules/deconstruct_entity.md`.
 - `get_action_status` - poll an action's `started_tick`/`finished_tick`/`progress`. See
   `tool_rules/get_action_status.md`.
-- `get_agent_status` - read-only: inventory, position, current action. See
-  `tool_rules/get_agent_status.md`.
+- `get_player_status` - read-only: inventory, position, current action. See
+  `tool_rules/get_player_status.md`.
 - `get_world` - surfaces, players, forces, game speed. See `tool_rules/get_world.md`.
 - `inspect_entity` - one entity's inventories, rails, health, status. See
   `tool_rules/inspect_entity.md`.
@@ -401,7 +401,7 @@ and schema as authoritative. Do not guess a filename.
 | `export_blueprint`               | —                                   |
 | `find_sites`                     | —                                   |
 | `get_action_status`              | `tool_rules/get_action_status.md`   |
-| `get_agent_status`               | `tool_rules/get_agent_status.md`    |
+| `get_player_status`               | `tool_rules/get_player_status.md`    |
 | `get_world`                      | `tool_rules/get_world.md`           |
 | `health`                         | `tool_rules/health.md`              |
 | `import_blueprint`               | —                                   |
@@ -432,14 +432,14 @@ and schema as authoritative. Do not guess a filename.
 | `preview_plan`                   | —                                   |
 | `production_stats`               | `tool_rules/production_stats.md`    |
 | `register_agent`                 | —                                   |
-| `rename_agent`                   | `tool_rules/rename_agent.md`        |
+| `rename_player`                   | `tool_rules/rename_player.md`        |
 | `request_camera_shot`            | `tool_rules/request_camera_shot.md` |
 | `research`                       | `tool_rules/research.md`            |
-| `respawn_agent`                  | `tool_rules/respawn_agent.md`       |
+| `respawn_player`                  | `tool_rules/respawn_player.md`       |
 | `save_game`                      | —                                   |
 | `say`                            | —                                   |
 | `server_status`                  | `tool_rules/server_status.md`       |
-| `set_agent_color`                | `tool_rules/set_agent_color.md`     |
+| `set_player_color`                | `tool_rules/set_player_color.md`     |
 | `set_game_speed`                 | —                                   |
 | `set_tick_paused`                | —                                   |
 | `shoot_at`                       | —                                   |

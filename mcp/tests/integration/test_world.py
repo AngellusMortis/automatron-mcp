@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from automatron_mcp.types import (
-    AgentStatusResult,
     ObserveResult,
+    PlayerStatusResult,
     PrototypesResult,
     RecipesResult,
     ResearchResult,
@@ -18,8 +18,8 @@ if TYPE_CHECKING:
 
 
 def test_observe_finds_the_engineer(mcp: Session) -> None:
-    status = mcp.call("get_agent_status")
-    assert isinstance(status, AgentStatusResult)
+    status = mcp.call("get_player_status")
+    assert isinstance(status, PlayerStatusResult)
     observed = mcp.call("observe", position=status.position.model_dump(), radius=2)
     assert isinstance(observed, ObserveResult)
     assert observed.surface == "nauvis"

@@ -1,12 +1,12 @@
-"""E2E: MCP discovery, ping, world and agent_status."""
+"""E2E: MCP discovery, ping, world and player_status."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from automatron_mcp.types import (
-    AgentStatusResult,
     PingResult,
+    PlayerStatusResult,
     WorldResult,
 )
 
@@ -45,9 +45,9 @@ def test_get_world_lists_nauvis(mcp: Session) -> None:
     assert isinstance(world.game_speed, float)
 
 
-def test_get_agent_status_reports_live_engineer(mcp: Session) -> None:
-    status = mcp.call("get_agent_status")
-    assert isinstance(status, AgentStatusResult)
+def test_get_player_status_reports_live_engineer(mcp: Session) -> None:
+    status = mcp.call("get_player_status")
+    assert isinstance(status, PlayerStatusResult)
     assert isinstance(status.unit_number, int)
     assert status.surface == "nauvis"
     assert isinstance(status.position.x, float)

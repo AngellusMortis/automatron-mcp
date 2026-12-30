@@ -1,4 +1,4 @@
-# `get_agent_status` Rules
+# `get_player_status` Rules
 
 Read-only: the player character's inventory, position, health,
 crafting queue, current action, and `last_action`.

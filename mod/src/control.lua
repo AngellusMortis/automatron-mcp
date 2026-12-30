@@ -429,11 +429,11 @@ local function dispatch(command)
         return
       end
       if args[1] == "name" then
-        local ok, result = pcall(player_state.operations.rename_agent, state(), {name = table.concat(args, " ", 2)})
+        local ok, result = pcall(player_state.operations.rename_player, state(), {name = table.concat(args, " ", 2)})
         player.print(ok and locale.t("mcp-renamed", result.name)
           or locale.t("mcp-could-not-rename", tostring(result)))
       else
-        local ok, result = pcall(player_state.operations.set_agent_color, state(),
+        local ok, result = pcall(player_state.operations.set_player_color, state(),
           {r = tonumber(args[2]), g = tonumber(args[3]), b = tonumber(args[4])})
         player.print(ok and locale.t("mcp-color-updated")
           or locale.t("mcp-could-not-color", tostring(result)))

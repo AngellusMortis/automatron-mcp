@@ -67,7 +67,7 @@ until `status` is no longer `running`, or stop the action with `cancel_action`.
 [Actions](../mod/api.md#actions).
 
 Most engineer tools fail with
-`AI character is absent or dead; waiting for respawn or use respawn_agent` while the
+`AI character is absent or dead; waiting for respawn or use respawn_player` while the
 engineer is dead.
 
 ## Tool Index
@@ -79,10 +79,10 @@ engineer is dead.
 | [`observe`](#observe)                                 | `observe`                 | List the entities in an area                              | read   |
 | [`inspect_entity`](#inspect_entity)                   | `inspect_entity`          | Read one entity in detail                                 | read   |
 | [`inspect_flow`](#inspect_flow)                       | `inspect_flow`            | Read the belt lanes and fluid ports of one entity         | read   |
-| [`get_agent_status`](#get_agent_status)               | `agent_status`            | Read the engineer                                         | player |
-| [`respawn_agent`](#respawn_agent)                     | `respawn_agent`           | Replace a dead engineer                                   | player |
-| [`rename_agent`](#rename_agent)                       | `rename_agent`            | Rename the engineer                                       | player |
-| [`set_agent_color`](#set_agent_color)                 | `set_agent_color`         | Set the engineer's color                                  | player |
+| [`get_player_status`](#get_player_status)               | `player_status`            | Read the engineer                                         | player |
+| [`respawn_player`](#respawn_player)                     | `respawn_player`           | Replace a dead engineer                                   | player |
+| [`rename_player`](#rename_player)                       | `rename_player`            | Rename the engineer                                       | player |
+| [`set_player_color`](#set_player_color)                 | `set_player_color`         | Set the engineer's color                                  | player |
 | [`move_to`](#move_to)                                 | `move_to`                 | Walk to a position                                        | player |
 | [`craft`](#craft)                                     | `craft`                   | Queue hand crafting                                       | player |
 | [`shoot_at`](#shoot_at)                               | `shoot_at`                | Shoot toward a position                                   | player |
@@ -314,9 +314,9 @@ errors of `inspect_entity`.
 
 ## Engineer
 
-### `get_agent_status`
+### `get_player_status`
 
-**operation**: **agent_status**
+**operation**: **player_status**
 
 **scope**: **player**
 
@@ -332,9 +332,9 @@ Returns `unit_number`, `surface`, `position`, `name_tag`, `color`, `health`, `in
 - `last_action` is the action that finished last, with `id`, `type`, `status` and
   `detail`.
 
-### `respawn_agent`
+### `respawn_player`
 
-**operation**: **respawn_agent**
+**operation**: **respawn_player**
 
 **scope**: **player**
 
@@ -353,9 +353,9 @@ Errors: `Player force or spawn surface is unavailable`,
 `No free space for the AI character near spawn` or `Could not create AI character`, each
 followed by `; automatic retry in 60 game ticks`.
 
-### `rename_agent`
+### `rename_player`
 
-**operation**: **rename_agent**
+**operation**: **rename_player**
 
 **scope**: **player**
 
@@ -368,9 +368,9 @@ Returns `name`.
 
 The same rename is available in-game as `/mcp name <name>`.
 
-### `set_agent_color`
+### `set_player_color`
 
-**operation**: **set_agent_color**
+**operation**: **set_player_color**
 
 **scope**: **player**
 
@@ -434,7 +434,7 @@ lower than `count` when the ingredients run short.
 - The action succeeds when the crafting queue is empty.
 - The tool has no `timeout`, so the action fails with the detail `Action time elapsed`
   after 120 seconds of game time. The crafts that are queued keep running. For a long
-  job, watch `crafting_queue` in `get_agent_status`.
+  job, watch `crafting_queue` in `get_player_status`.
 - While the craft action runs, `cancel_action` empties the queue and returns the
   ingredients.
 

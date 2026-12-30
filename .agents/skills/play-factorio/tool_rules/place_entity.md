@@ -16,4 +16,4 @@ Note the returned position is the entity centre (e.g. placed at
 
 Tested: placed a wooden chest from inventory after `move_to`
 into reach. Always move first, sequentially; check inventory
-with `get_agent_status` first.
+with `get_player_status` first.

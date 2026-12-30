@@ -1,4 +1,4 @@
-# `respawn_agent` Rules
+# `respawn_player` Rules
 
 `Scope: player.` Respawn the AI character if it is dead or absent.
 No params.

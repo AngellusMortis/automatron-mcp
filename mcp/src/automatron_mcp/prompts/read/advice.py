@@ -84,7 +84,7 @@ Brief a new player on the factory, from live game state only.
 ## 1. Read the state first
 
 - `get_world` — surfaces, players, forces, game speed.
-- `get_agent_status` — the engineer: position, health, inventory,
+- `get_player_status` — the engineer: position, health, inventory,
   current action.
 - `attention` — base status: machines, power, ghosts, deconstruction.
 - `production_stats` — what the base produces and consumes.
@@ -95,7 +95,7 @@ Brief a new player on the factory, from live game state only.
 Four short sections, in this order:
 
 1. **Where you are** — surface, position, health, and what the
-   engineer is doing (`get_agent_status`).
+   engineer is doing (`get_player_status`).
 2. **What the base does** — the top producers and consumers from
    `production_stats`, and the state of power and machines from
    `attention`.
@@ -155,7 +155,7 @@ def brief_for_new_player() -> str:
     """
     Brief a new player on the factory, from live game state.
 
-    Read `get_world`, `get_agent_status`, `attention`,
+    Read `get_world`, `get_player_status`, `attention`,
     `production_stats`, and `research` first, then write a
     four-section brief. No live data: the prompt tells the LLM
     which tools to call.

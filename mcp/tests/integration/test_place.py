@@ -10,10 +10,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from automatron_mcp.types import (
-    AgentStatusResult,
     Entity,
     InspectFlowResult,
     PlaceEntityResult,
+    PlayerStatusResult,
     PreflightResult,
 )
 
@@ -31,8 +31,8 @@ PLACEMENT_TOLERANCE = 1.5
 
 
 def test_preflight_rejects_a_placement_with_no_stock(mcp: Session) -> None:
-    agent = mcp.call("get_agent_status")
-    assert isinstance(agent, AgentStatusResult)
+    agent = mcp.call("get_player_status")
+    assert isinstance(agent, PlayerStatusResult)
     result = mcp.call(
         "preflight_action",
         kind="place",
@@ -46,8 +46,8 @@ def test_preflight_rejects_a_placement_with_no_stock(mcp: Session) -> None:
 
 def test_preflight_approves_a_stocked_placement(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = mcp.call("get_agent_status")
-    assert isinstance(agent, AgentStatusResult)
+    agent = mcp.call("get_player_status")
+    assert isinstance(agent, PlayerStatusResult)
     # a distinct offset from the place tests, which leave furnaces behind
     result = mcp.call(
         "preflight_action",
@@ -64,8 +64,8 @@ def test_preflight_approves_a_stocked_placement(mcp: Session) -> None:
 
 def test_place_entity_places_a_furnace(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = mcp.call("get_agent_status")
-    assert isinstance(agent, AgentStatusResult)
+    agent = mcp.call("get_player_status")
+    assert isinstance(agent, PlayerStatusResult)
     position = {"x": agent.position.x - 4, "y": agent.position.y}
     placed = mcp.call("place_entity", item="stone-furnace", position=position)
     assert isinstance(placed, PlaceEntityResult)
@@ -77,8 +77,8 @@ def test_place_entity_places_a_furnace(mcp: Session) -> None:
 
 def test_inspect_entity_returns_detailed_data(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = mcp.call("get_agent_status")
-    assert isinstance(agent, AgentStatusResult)
+    agent = mcp.call("get_player_status")
+    assert isinstance(agent, PlayerStatusResult)
     placed = mcp.call(
         "place_entity",
         item="stone-furnace",
@@ -95,8 +95,8 @@ def test_inspect_entity_returns_detailed_data(mcp: Session) -> None:
 
 def test_inspect_flow_reports_no_transport_for_a_furnace(mcp: Session) -> None:
     mcp.call("execute_lua", code=GIVE)
-    agent = mcp.call("get_agent_status")
-    assert isinstance(agent, AgentStatusResult)
+    agent = mcp.call("get_player_status")
+    assert isinstance(agent, PlayerStatusResult)
     placed = mcp.call(
         "place_entity",
         item="stone-furnace",

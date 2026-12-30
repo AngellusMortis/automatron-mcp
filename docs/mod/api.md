@@ -31,7 +31,7 @@ The mod registers `/mcp`. Its handler runs on the mod's state.
 A raw request from an RCON client:
 
 ```text
-/mcp {"id":"status-1","operation":"agent_status","params":{}}
+/mcp {"id":"status-1","operation":"player_status","params":{}}
 ```
 
 ## Camera Panel
@@ -179,10 +179,10 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 
 | Operation          | MCP Tool                                                 | Parameters                                                                                                                                                          | Not in the Tool      |
 | ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `agent_status`     | [`get_agent_status`](../mcp/tools.md#get_agent_status)   | none                                                                                                                                                                |                      |
-| `respawn_agent`    | [`respawn_agent`](../mcp/tools.md#respawn_agent)         | none                                                                                                                                                                |                      |
-| `rename_agent`     | [`rename_agent`](../mcp/tools.md#rename_agent)           | `name`                                                                                                                                                              |                      |
-| `set_agent_color`  | [`set_agent_color`](../mcp/tools.md#set_agent_color)     | `r`, `g`, `b`                                                                                                                                                       |                      |
+| `player_status`     | [`get_player_status`](../mcp/tools.md#get_player_status)   | none                                                                                                                                                                |                      |
+| `respawn_player`    | [`respawn_player`](../mcp/tools.md#respawn_player)         | none                                                                                                                                                                |                      |
+| `rename_player`     | [`rename_player`](../mcp/tools.md#rename_player)           | `name`                                                                                                                                                              |                      |
+| `set_player_color`  | [`set_player_color`](../mcp/tools.md#set_player_color)     | `r`, `g`, `b`                                                                                                                                                       |                      |
 | `move_to`          | [`move_to`](../mcp/tools.md#move_to)                     | `x`, `y`, `surface`, `within` (0.5), `timeout` (120)                                                                                                                |                      |
 | `mine_entity`      | [`mine_entity`](../mcp/tools.md#mine_entity)             | `unit_number`, `name`, `position`, `surface`, `count` (1), `timeout` (120)                                                                                          |                      |
 | `craft`            | [`craft`](../mcp/tools.md#craft)                         | `recipe`, `count` (1), `quality`, `timeout` (120)                                                                                                                   | `timeout`            |

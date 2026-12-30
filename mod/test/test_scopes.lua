@@ -64,8 +64,8 @@ describe("scope settings", function()
   test("player off blocks player operations and the engineer respawn", function()
     toggle("automatron-mcp-player-enabled", false)
     assert.is_false(invoke("player_enabled", {}).enabled)
-    assert.is_false(pcall(invoke, "rename_agent", {name = "Nope"}))
-    assert.is_false(pcall(invoke, "respawn_agent", {}))
+    assert.is_false(pcall(invoke, "rename_player", {name = "Nope"}))
+    assert.is_false(pcall(invoke, "respawn_player", {}))
     local old_unit = agent().unit_number
     agent().die()
     -- Wait past the 300-tick respawn delay: no replacement may appear.

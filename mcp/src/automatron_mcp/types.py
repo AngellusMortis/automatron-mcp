@@ -854,7 +854,7 @@ class CancelActionResult(LuaEmptyTableAsList):
 
 
 class AgentAction(LuaEmptyTableAsList):
-    """The AI engineer's current or last action, in ``agent_status``."""
+    """The AI engineer's current or last action, in ``player_status``."""
 
     id: str = ""
     type: str = ""
@@ -863,7 +863,7 @@ class AgentAction(LuaEmptyTableAsList):
 
 
 class EquipmentEntry(LuaEmptyTableAsList):
-    """One occupied equipment-grid slot in ``get_agent_status``."""
+    """One occupied equipment-grid slot in ``get_player_status``."""
 
     name: str = ""
     quality: str | None = None
@@ -873,7 +873,7 @@ class EquipmentEntry(LuaEmptyTableAsList):
 
 
 class AlertExample(LuaEmptyTableAsList):
-    """One example alert of a type in ``get_agent_status``."""
+    """One example alert of a type in ``get_player_status``."""
 
     entity: str | None = None
     position: Position | None = None
@@ -881,15 +881,15 @@ class AlertExample(LuaEmptyTableAsList):
 
 
 class AlertGroup(LuaEmptyTableAsList):
-    """Alerts grouped by type in ``get_agent_status``."""
+    """Alerts grouped by type in ``get_player_status``."""
 
     type: str = ""
     count: int = 0
     example: AlertExample = AlertExample()
 
 
-class AgentStatusResult(LuaEmptyTableAsList):
-    """Response to the ``agent_status`` operation."""
+class PlayerStatusResult(LuaEmptyTableAsList):
+    """Response to the ``player_status`` operation."""
 
     unit_number: int = 0
     surface: str = ""
@@ -908,8 +908,8 @@ class AgentStatusResult(LuaEmptyTableAsList):
     last_action: AgentAction | None = None
 
 
-class RespawnAgentResult(LuaEmptyTableAsList):
-    """Response to the ``respawn_agent`` operation."""
+class RespawnPlayerResult(LuaEmptyTableAsList):
+    """Response to the ``respawn_player`` operation."""
 
     respawned: bool = False
     unit_number: int = 0
@@ -917,14 +917,14 @@ class RespawnAgentResult(LuaEmptyTableAsList):
     position: Position = Position(x=0.0, y=0.0)
 
 
-class RenameAgentResult(LuaEmptyTableAsList):
-    """Response to the ``rename_agent`` operation."""
+class RenamePlayerResult(LuaEmptyTableAsList):
+    """Response to the ``rename_player`` operation."""
 
     name: str = ""
 
 
-class SetAgentColorResult(LuaEmptyTableAsList):
-    """Response to the ``set_agent_color`` operation."""
+class SetPlayerColorResult(LuaEmptyTableAsList):
+    """Response to the ``set_player_color`` operation."""
 
     color: dict[str, int] = Field(default_factory=dict)
 

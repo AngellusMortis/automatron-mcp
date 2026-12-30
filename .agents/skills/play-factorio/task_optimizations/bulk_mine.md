@@ -58,7 +58,7 @@ the whole batch in one script:
   `mine_entity` with `timeout_seconds: ttm + 30`. Never run
   `move_to` and `mine_entity` in parallel — mine checks reach
   before a parallel move finishes. `wait()` caps at 1000 polls.
-- Every **10 mines**, call `get_agent_status`. If
+- Every **10 mines**, call `get_player_status`. If
   `current + expected yield of the next 10 (from `mine_times.md`)
   > capacity`, exit the script and return the unmined list.
   Main agent deposits, then re-runs the script with only the
@@ -75,7 +75,7 @@ Do **not** deposit per chunk or per batch by default. Carry
 across batches. Deposit only when the script exits on the
 inventory check above, when you pass within reach of a storage
 chest on the way to the next batch, or at the end of the whole
-task. When depositing, one `get_agent_status` then one transfer
+task. When depositing, one `get_player_status` then one transfer
 per item type. **Chest selection: match by contents first** —
 one `observe` (`types: ["container"], detailed: true`) over the
 storage area, put each type in a chest already containing it

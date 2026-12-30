@@ -18,7 +18,7 @@ describe("ping and help", function()
     for _, name in ipairs(names) do sorted[#sorted + 1] = name end
     table.sort(sorted)
     assert.are.same(sorted, names)
-    for _, expected in ipairs({"ping", "help", "agent_status", "respawn_agent", "move_to",
+    for _, expected in ipairs({"ping", "help", "player_status", "respawn_player", "move_to",
       "mine_entity", "craft", "place_entity", "transfer_items", "entity_inventory",
       "configure_entity", "world"}) do
       local found = false

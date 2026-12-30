@@ -17,7 +17,7 @@ deposit only when you estimate the next batch will fill the
 inventory (current count + expected yield > measured capacity),
 when you pass within reach of a chest on the way to the next
 batch, or at task end. Carry across batches otherwise. When
-depositing, use one `get_agent_status` then one transfer per item
+depositing, use one `get_player_status` then one transfer per item
 type.
 
 **Chest selection: match by contents first.** Before depositing,

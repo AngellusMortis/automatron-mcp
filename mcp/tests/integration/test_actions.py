@@ -1,4 +1,4 @@
-"""E2E: action tools — move_to, cancel_action, shoot_at, respawn_agent."""
+"""E2E: action tools — move_to, cancel_action, shoot_at, respawn_player."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 from automatron_mcp.types import (
     ActionStatusResult,
-    AgentStatusResult,
     CancelActionResult,
     MoveToResult,
-    RespawnAgentResult,
+    PlayerStatusResult,
+    RespawnPlayerResult,
     ShootAtResult,
 )
 
@@ -21,8 +21,8 @@ DISTANCE = 8
 
 
 def test_move_to_walks_the_engineer_to_the_goal(mcp: Session) -> None:
-    start = mcp.call("get_agent_status")
-    assert isinstance(start, AgentStatusResult)
+    start = mcp.call("get_player_status")
+    assert isinstance(start, PlayerStatusResult)
     goal_x = start.position.x + DISTANCE
     goal_y = start.position.y
     started = mcp.call(
@@ -38,15 +38,15 @@ def test_move_to_walks_the_engineer_to_the_goal(mcp: Session) -> None:
         if status.status == "succeeded":
             break
         mcp.pause(0.5)
-    after = mcp.call("get_agent_status")
-    assert isinstance(after, AgentStatusResult)
+    after = mcp.call("get_player_status")
+    assert isinstance(after, PlayerStatusResult)
     assert abs(after.position.x - goal_x) <= WITHIN
     assert abs(after.position.y - goal_y) <= WITHIN
 
 
 def test_cancel_action_stops_a_move(mcp: Session) -> None:
-    start = mcp.call("get_agent_status")
-    assert isinstance(start, AgentStatusResult)
+    start = mcp.call("get_player_status")
+    assert isinstance(start, PlayerStatusResult)
     started = mcp.call(
         "move_to",
         x=start.position.x + DISTANCE,
@@ -67,8 +67,8 @@ def test_cancel_action_stops_a_move(mcp: Session) -> None:
 
 
 def test_shoot_at_completes_and_succeeds(mcp: Session) -> None:
-    start = mcp.call("get_agent_status")
-    assert isinstance(start, AgentStatusResult)
+    start = mcp.call("get_player_status")
+    assert isinstance(start, PlayerStatusResult)
     started = mcp.call(
         "shoot_at",
         position={"x": start.position.x + 4, "y": start.position.y},
@@ -85,8 +85,8 @@ def test_shoot_at_completes_and_succeeds(mcp: Session) -> None:
         mcp.pause(0.5)
 
 
-def test_respawn_agent_is_a_no_op_while_alive(mcp: Session) -> None:
-    result = mcp.call("respawn_agent")
-    assert isinstance(result, RespawnAgentResult)
+def test_respawn_player_is_a_no_op_while_alive(mcp: Session) -> None:
+    result = mcp.call("respawn_player")
+    assert isinstance(result, RespawnPlayerResult)
     assert result.respawned is False
     assert isinstance(result.unit_number, int)

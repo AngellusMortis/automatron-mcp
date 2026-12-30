@@ -71,7 +71,7 @@ local function alerts_of(a)
   return out
 end
 
----@class AgentStatusResult
+---@class PlayerStatusResult
 ---@field unit_number integer
 ---@field surface string
 ---@field position MapPosition
@@ -96,8 +96,8 @@ end
 ---@field detail string?
 
 ---@param s AutomatronState
----@return AgentStatusResult
-operations.agent_status = function(s)
+---@return PlayerStatusResult
+operations.player_status = function(s)
   local a = agent.alive(s)
   return {unit_number = a.unit_number, surface = a.surface.name, position = a.position,
           name_tag = a.name_tag, color = a.color,
@@ -113,15 +113,15 @@ operations.agent_status = function(s)
                           status = s.last_action.status, detail = s.last_action.detail} or nil}
 end
 
----@class RespawnAgentResult
+---@class RespawnPlayerResult
 ---@field respawned boolean
 ---@field unit_number uint64?
 ---@field surface string
 ---@field position MapPosition
 
 ---@param s AutomatronState
----@return RespawnAgentResult
-operations.respawn_agent = function(s)
+---@return RespawnPlayerResult
+operations.respawn_player = function(s)
   if not scopes.enabled("player") then error("player scope is disabled") end
   if agent.is_alive(s) then
     ---@diagnostic disable: need-check-nil, assign-type-mismatch
@@ -143,13 +143,13 @@ operations.respawn_agent = function(s)
   return result
 end
 
----@class RenameAgentResult
+---@class RenamePlayerResult
 ---@field name string
 
 ---@param s AutomatronState
 ---@param p OperationParams
----@return RenameAgentResult
-operations.rename_agent = function(s, p)
+---@return RenamePlayerResult
+operations.rename_player = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local name = type(p.name) == "string" and p.name:match("^%s*(.-)%s*$") or nil
   assert(name and name ~= "" and #name <= agent.MAX_NAME_LENGTH,
@@ -160,13 +160,13 @@ operations.rename_agent = function(s, p)
   return {name = name}
 end
 
----@class SetAgentColorResult
+---@class SetPlayerColorResult
 ---@field color Color
 
 ---@param s AutomatronState
 ---@param p OperationParams
----@return SetAgentColorResult
-operations.set_agent_color = function(s, p)
+---@return SetPlayerColorResult
+operations.set_player_color = function(s, p)
   if not scopes.enabled("player") then error("player scope is disabled") end
   local function channel(key)
     local value = p[key]

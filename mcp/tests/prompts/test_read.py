@@ -46,7 +46,7 @@ def test_what_to_build_next_prompt() -> None:
 def test_brief_for_new_player_prompt() -> None:
     text = _render("brief_for_new_player")
     assert "get_world" in text
-    assert "get_agent_status" in text
+    assert "get_player_status" in text
     assert "attention" in text
     assert "production_stats" in text
     assert "research" in text
