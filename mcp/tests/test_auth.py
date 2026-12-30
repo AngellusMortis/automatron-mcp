@@ -177,7 +177,12 @@ def test_set_auth_none_shows_everything() -> None:
     set_tools(scopes=set(Scope), connected=True)
     names = asyncio.run(_tool_names())
     assert len(names) == 71  # noqa: PLR2004
-    assert asyncio.run(_prompt_names()) == {"conversation_executor"}
+    assert asyncio.run(_prompt_names()) == {
+        "conversation_executor",
+        "recommend_research",
+        "what_to_build_next",
+        "brief_for_new_player",
+    }
 
 
 def test_set_auth_none_is_idempotent_after_set_auth() -> None:

@@ -38,7 +38,7 @@ def test_connected_enables_every_scope() -> None:
     names = asyncio.run(_names())
     for scope in ALL_SCOPES:
         assert _scope_names(scope) <= names
-    assert len(names) == TOOL_COUNT + 1  # + the conversation_executor prompt
+    assert len(names) == TOOL_COUNT + 4  # + the four prompts
 
 
 def test_disconnected_keeps_only_always_enabled() -> None:
@@ -79,13 +79,21 @@ def test_disabled_scope_is_skipped() -> None:
 
 def test_agent_prompt_follows_the_agent_scope() -> None:
     set_tools(scopes=ALL_SCOPES, connected=True)
-    assert [p.name for p in asyncio.run(server.list_prompts())] == [
-        "conversation_executor"
-    ]
+    assert {p.name for p in asyncio.run(server.list_prompts())} == {
+        "conversation_executor",
+        "recommend_research",
+        "what_to_build_next",
+        "brief_for_new_player",
+    }
     set_tools(
         scopes={Scope.ADMIN, Scope.PLAYER, Scope.READ, Scope.WRITE}, connected=True
     )
-    assert asyncio.run(server.list_prompts()) == []
+    # The read prompts stay on: ``read`` cannot be disabled.
+    assert {p.name for p in asyncio.run(server.list_prompts())} == {
+        "recommend_research",
+        "what_to_build_next",
+        "brief_for_new_player",
+    }
 
 
 def test_set_tools_is_idempotent() -> None:

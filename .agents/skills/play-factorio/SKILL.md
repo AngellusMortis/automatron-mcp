@@ -349,9 +349,10 @@ Below are a list of commonly used tools and why you would need them.
 - `list_recipes` - real recipe ingredients, products, energy. See
   `tool_rules/list_recipes.md`.
 - `mine_entity` - when you want to harvest or destroy an entity. Applies to both mining
-  (harvesting ore patches) and destroying entities.
-- `move_to` - when you need to move your player in game from one location to another
-- `observe` - when you need to find things!
+  (harvesting ore patches) and destroying entities. See `tool_rules/mine_entity.md`.
+- `move_to` - when you need to move your player in game from one location to another.
+  See `tool_rules/move_to.md`.
+- `observe` - when you need to find things! See `tool_rules/observe.md`.
 - `place_entity` - build one entity from inventory. See `tool_rules/place_entity.md`.
 - `preflight_action` - preview a place/pickup without moving or spending. See
   `tool_rules/preflight_action.md`.
@@ -360,12 +361,90 @@ Below are a list of commonly used tools and why you would need them.
 - `research` - read research, or queue a technology. See `tool_rules/research.md`.
 - `trains` - inspect/modify one train. See `tool_rules/trains.md`.
 - `transfer_items` - when you need to transfer items from between your inventory or
-  container entities (chests)
+  container entities (chests). See `tool_rules/transfer_items.md`.
 
 You can find tool specific rules in `tool_rules/{tool_name}.md`. If these specific rules
 are not in your head/context when you go to use the tool, you must go look for the rules
 and load them before hand. Remembering "there are no specific rules" is an acceptable
 result to remember so you do not need to load the rules again.
+
+Every tool has a rule file or not — the index below is the single source of truth.
+A `—` means there is no rule file: load nothing, and treat the tool's own description
+and schema as authoritative. Do not guess a filename.
+
+| Tool                             | Rule file                           |
+| -------------------------------- | ----------------------------------- |
+| `announce`                       | —                                   |
+| `apply_plan`                     | —                                   |
+| `attention`                      | `tool_rules/attention.md`           |
+| `automatron_ping`                | `tool_rules/automatron_ping.md`     |
+| `base_defenses_overview`         | —                                   |
+| `base_power_overview`            | —                                   |
+| `base_resources_overview`        | —                                   |
+| `blueprint_catalog`              | —                                   |
+| `cancel_action`                  | `tool_rules/cancel_action.md`       |
+| `capture_blueprint`              | —                                   |
+| `configure_entity`               | `tool_rules/configure_entity.md`    |
+| `conversation_claim`             | —                                   |
+| `conversation_deliver_blueprint` | —                                   |
+| `conversation_poll`              | —                                   |
+| `conversation_release`           | —                                   |
+| `conversation_reply`             | —                                   |
+| `craft`                          | `tool_rules/craft.md`               |
+| `create_plan`                    | —                                   |
+| `create_snapshot`                | —                                   |
+| `deconstruct_entity`             | `tool_rules/deconstruct_entity.md`  |
+| `diff_snapshots`                 | —                                   |
+| `entity_metrics`                 | `tool_rules/entity_metrics.md`      |
+| `execute_command`                | —                                   |
+| `execute_lua`                    | —                                   |
+| `export_blueprint`               | —                                   |
+| `find_sites`                     | —                                   |
+| `get_action_status`              | `tool_rules/get_action_status.md`   |
+| `get_agent_status`               | `tool_rules/get_agent_status.md`    |
+| `get_world`                      | `tool_rules/get_world.md`           |
+| `health`                         | `tool_rules/health.md`              |
+| `import_blueprint`               | —                                   |
+| `inspect_area`                   | —                                   |
+| `inspect_blueprint`              | —                                   |
+| `inspect_defenses`               | —                                   |
+| `inspect_entity`                 | `tool_rules/inspect_entity.md`      |
+| `inspect_flow`                   | `tool_rules/inspect_flow.md`        |
+| `inspect_plan`                   | —                                   |
+| `inspect_pollution`              | —                                   |
+| `inspect_power`                  | —                                   |
+| `inspect_resources`              | —                                   |
+| `inspect_threats`                | —                                   |
+| `inspect_transport`              | —                                   |
+| `list_prototypes`                | `tool_rules/list_prototypes.md`     |
+| `list_recipes`                   | `tool_rules/list_recipes.md`        |
+| `list_snapshots`                 | —                                   |
+| `list_trains`                    | —                                   |
+| `logistic_networks`              | —                                   |
+| `memory_metrics`                 | `tool_rules/memory_metrics.md`      |
+| `mine_entity`                    | `tool_rules/mine_entity.md`         |
+| `move_to`                        | `tool_rules/move_to.md`             |
+| `observe`                        | `tool_rules/observe.md`             |
+| `performance_metrics`            | `tool_rules/performance_metrics.md` |
+| `place_entity`                   | `tool_rules/place_entity.md`        |
+| `plan_production`                | `tool_rules/plan_production.md`     |
+| `preflight_action`               | `tool_rules/preflight_action.md`    |
+| `preview_plan`                   | —                                   |
+| `production_stats`               | `tool_rules/production_stats.md`    |
+| `register_agent`                 | —                                   |
+| `rename_agent`                   | `tool_rules/rename_agent.md`        |
+| `request_camera_shot`            | `tool_rules/request_camera_shot.md` |
+| `research`                       | `tool_rules/research.md`            |
+| `respawn_agent`                  | `tool_rules/respawn_agent.md`       |
+| `save_game`                      | —                                   |
+| `say`                            | —                                   |
+| `server_status`                  | `tool_rules/server_status.md`       |
+| `set_agent_color`                | `tool_rules/set_agent_color.md`     |
+| `set_game_speed`                 | —                                   |
+| `set_tick_paused`                | —                                   |
+| `shoot_at`                       | —                                   |
+| `trains`                         | `tool_rules/trains.md`              |
+| `transfer_items`                 | `tool_rules/transfer_items.md`      |
 
 ##### Reporting New MCP Tools
 

@@ -306,6 +306,7 @@ def main() -> None:
     # Touch the lazy imports so the tool and prompt leaf modules
     # register in REGISTRY before the heartbeat calls set_tools.
     prompts.agent  # noqa: B018  # noqa: F401
+    prompts.read  # noqa: B018  # noqa: F401
     tools  # noqa: B018
     _configure_auth()
     configure(bridge)

@@ -34,8 +34,11 @@ holds all game logic and all state.
 - Offers `execute_lua`, which bypasses the operations and runs arbitrary Lua through
   `/silent-command`.
 
-It defines one prompt, `conversation_executor`
-([Conversation executor](conversation.md)), and serves skills over the
+It defines four prompts: `conversation_executor`
+([Conversation executor](conversation.md)) and three read-scope advice
+prompts — `recommend_research`, `what_to_build_next` and
+`brief_for_new_player` — which are static instruction text telling the
+LLM which tools to call, with no live data. It serves skills over the
 Skills extension (`io.modelcontextprotocol/skills`, SEP-2640) when
 `MCP_SKILLS_DIR` points at a directory of skill folders.
 [Architecture](../architecture.md) describes the protocol between the server and the

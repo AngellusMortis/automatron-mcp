@@ -44,7 +44,9 @@ no-ops. See [Scope Toggles](../mod/api.md#scope-toggles).
 
 - **read** — reads game information, without the AI engineer and without mutating
   save state: the inspection tools, `research` when it only reads, and the read-only
-  blueprint and plan tools. Always enabled.
+  blueprint and plan tools. Always enabled. Also the three advice prompts
+  `recommend_research`, `what_to_build_next` and `brief_for_new_player`, which
+  hold static instruction text and make no tool calls themselves.
 - **write** — modifies save state directly, not through the AI engineer:
   `capture_blueprint`, `import_blueprint`, `research` when it queues a technology,
   `trains`, `create_plan` and `apply_plan`.

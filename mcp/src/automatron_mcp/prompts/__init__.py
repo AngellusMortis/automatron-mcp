@@ -8,6 +8,6 @@ server until ``scopes.set_tools`` runs.
 
 from __future__ import annotations
 
-from . import agent
+from . import agent, read
 
-__all__ = ["agent"]
+__all__ = ["agent", "read"]
