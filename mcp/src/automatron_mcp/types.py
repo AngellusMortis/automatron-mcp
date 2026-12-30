@@ -1108,3 +1108,54 @@ class EntityInventoryResult(LuaEmptyTableAsList):
     empty_slots: int = 0
     bar: int = 0
     free_slots: int = 0
+
+
+class SnapshotResult(LuaEmptyTableAsList):
+    """Response to ``snapshot_create``: one stored snapshot."""
+
+    id: int = 0
+    label: str = ""
+    kind: str = ""
+    tick: int = 0
+    config: dict[str, Any] = Field(default_factory=dict)
+    entities: dict[str, dict[str, int]] = Field(default_factory=dict)
+    researched: list[str] = Field(default_factory=list)
+    produced: dict[str, dict[str, float]] = Field(default_factory=dict)
+    consumed: dict[str, dict[str, float]] = Field(default_factory=dict)
+
+
+class SnapshotSummary(LuaEmptyTableAsList):
+    """One entry in ``snapshot_list``."""
+
+    id: int = 0
+    label: str = ""
+    kind: str = ""
+    tick: int = 0
+
+
+class SnapshotListResult(LuaEmptyTableAsList):
+    """Response to ``snapshot_list``: stored summaries, newest first."""
+
+    snapshots: list[SnapshotSummary] = Field(default_factory=list)
+
+
+class TopProduced(LuaEmptyTableAsList):
+    """One top-produced entry in a diff."""
+
+    surface: str = ""
+    name: str = ""
+    amount: float = 0.0
+    per_min: float = 0.0
+
+
+class SnapshotDiffResult(LuaEmptyTableAsList):
+    """Response to ``snapshot_diff``."""
+
+    from_id: int = 0
+    to_id: int = 0
+    tick_delta: int = 0
+    minutes_elapsed: float = 0.0
+    entities_added: dict[str, dict[str, int]] = Field(default_factory=dict)
+    entities_removed: dict[str, dict[str, int]] = Field(default_factory=dict)
+    research_completed: list[str] = Field(default_factory=list)
+    top_produced: list[TopProduced] = Field(default_factory=list)

@@ -4,6 +4,15 @@
 data:extend({
   {
     type = "bool-setting",
+    name = "automatron-snapshots",
+    setting_type = "runtime-global",
+    default_value = false,
+    order = "z",
+    localised_name = {"automatron-mcp.automatron-snapshots"},
+    localised_description = {"automatron-mcp.automatron-snapshots-description"},
+  },
+  {
+    type = "bool-setting",
     name = "automatron-mcp-admin-enabled",
     setting_type = "runtime-global",
     default_value = true,

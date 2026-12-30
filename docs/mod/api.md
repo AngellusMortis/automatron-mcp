@@ -135,7 +135,7 @@ exact positions, nearest first.
 
 An operation runs when `/mcp <json>` names it. It takes a set of parameters and returns
 a result, or fails with an error whose message becomes the `error` of the response.
-The mod has 51 operations, three of them internal-only (`poll`, `ack`,
+The mod has 54 operations, three of them internal-only (`poll`, `ack`,
 `return_user_token`). `ping` lists them all as `capabilities`.
 
 [MCP Tools](../mcp/tools.md) describes what each operation does, its parameters and its
@@ -472,3 +472,8 @@ A reference names one blueprint or book.
 A component has `ref` (the stored copy), `source_ref` (the reference the caller gave),
 `position`, `direction`, `bounds` (the footprint on the map), `entity_count` and
 `label`. Plans stay in the save and are never removed.
+
+## Snapshots
+
+When the `automatron-snapshots` runtime-global setting is on (default off), the mod
+stores an automatic snapshot every 3600*60 ticks (manual cap 50, automatic cap 200).

@@ -9,7 +9,7 @@ follows the normal rules of the game. It is two parts that only work together:
 
 - The **mod** (`automatron-mcp`) adds the engineer, runs its actions inside the
   game and answers JSON requests that arrive over RCON.
-- The **MCP server** (`automatron-mcp`) exposes 54 tools over Streamable
+- The **MCP server** (`automatron-mcp`) exposes 57 tools over Streamable
   HTTP and forwards each call to the mod.
 
 ## How It Works
@@ -22,6 +22,7 @@ mining, crafting and shooting are actions that the mod advances on every game
 tick, so they take real game time and respect reach, inventory and recipes.
 Everything the mod knows is stored in the save.
 
+- Snapshots: store world state and diff it later.
 - Watching: the read tools report the world as it is — entities, belt lanes
   and fluid ports, production flow, UPS, memory and entity counts, and a
   camera panel that follows the engineer live and saves screenshots. Nothing

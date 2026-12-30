@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server declares 54 tools. Every tool except `execute_lua` forwards to one
+The MCP server declares 57 tools. Every tool except `execute_lua` forwards to one
 operation of the mod. The mod answers with an envelope:
 
 ```json
@@ -1213,3 +1213,47 @@ Returns the raw text that the command prints, without an envelope.
 local engineer = remote.call("automatron-mcp", "get_agent")
 rcon.print(helpers.table_to_json({surface = engineer.surface.name, position = engineer.position}))
 ```
+
+## Snapshots
+
+### `create_snapshot`
+
+**operation**: **snapshot_create**
+
+**scope**: **read**
+
+Stores a snapshot of the world: label, kind, tick, server config allowlist,
+per-surface entity counts, researched technologies and production totals
+(items and fluids). Snapshots live in `storage` (surviving save/load); manual
+snapshots are capped at 50 and automatic ones at 200.
+
+Takes `label` (required, 1-80 printable characters).
+
+Returns the stored snapshot.
+
+### `list_snapshots`
+
+**operation**: **snapshot_list**
+
+**scope**: **read**
+
+Lists stored snapshots, newest first.
+
+Takes `limit` (default 50, maximum 250).
+
+Returns `snapshots`, each with `id`, `label`, `kind` and `tick`.
+
+### `diff_snapshots`
+
+**operation**: **snapshot_diff**
+
+**scope**: **read**
+
+Diffs a snapshot against another, or against now when `other_id` is omitted.
+
+Takes `id` and optional `other_id`. Without `other_id` the diff is against a
+live capture, which is stored as an automatic snapshot.
+
+Returns `from_id`, `to_id`, `tick_delta`, `minutes_elapsed`, per-surface
+`entities_added`/`entities_removed` by name, `research_completed` and
+`top_produced` (amount and `per_min`, capped at 30).

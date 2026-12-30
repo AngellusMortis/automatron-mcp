@@ -74,3 +74,14 @@ field names were copied.
 | `mcp/pyproject.toml`, `mcp/uv.lock` | Factorio LLM Use at the same commit, unchanged                                                                                                                                                                         |
 
 Both parts are snapshots of published artifacts and carry no upstream git history.
+
+## MCP Advisor
+
+Snapshots (`snapshot_create`, `snapshot_list`, `snapshot_diff`) are ported from MCP
+Advisor 0.1.0 by Seadhaler.
+
+| Item       | Value                                        |
+| ---------- | -------------------------------------------- |
+| Author     | Seadhaler                                    |
+| Mod Portal | https://mods.factorio.com/mod/mcp-advisor    |
+| License    | MIT                                          |

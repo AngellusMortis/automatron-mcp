@@ -9,6 +9,7 @@ from . import (
     metrics,
     plans,
     production,
+    snapshots,
     world,
 )
 
@@ -19,5 +20,6 @@ __all__ = [
     "metrics",
     "plans",
     "production",
+    "snapshots",
     "world",
 ]

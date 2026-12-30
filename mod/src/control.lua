@@ -13,6 +13,8 @@ local read_plans = require("tools.read.plans")
 local read_production = require("tools.read.production")
 local read_metrics = require("tools.read.metrics")
 local read_health = require("tools.read.health")
+local read_snapshots = require("tools.read.snapshots")
+local snapshots = require("lib.snapshots")
 local admin_control = require("tools.admin.control")
 local write_control = require("tools.write.control")
 local write_blueprints = require("tools.write.blueprints")
@@ -110,6 +112,7 @@ local locale = require("lib.locale")
 ---@field tick_paused boolean?
 ---@field parameter string?
 ---@field id string?
+---@field other_id string?
 ---@field username string?
 ---@field token string?
 ---@field expiration string?
@@ -214,6 +217,8 @@ local locale = require("lib.locale")
 ---@field perf_window? PerfWindowEntry[]
 ---@field conversation? ConversationStore
 ---@field built? table<integer, boolean> -- unit_number -> placed by the synthetic (place_entity)
+---@field snapshots? table<string, SnapshotRecord[]>
+---@field snapshot_counter? integer
 ---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {
@@ -241,6 +246,7 @@ if script.active_mods["factorio-test"] then
     "tools/read/attention.lua", read_attention, "tools/read/blueprints.lua", read_blueprints,
     "tools/read/plans.lua", read_plans, "tools/read/production.lua", read_production,
     "tools/read/metrics.lua", read_metrics, "tools/read/health.lua", read_health,
+    "tools/read/snapshots.lua", read_snapshots,
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
@@ -255,7 +261,7 @@ local operation_groups = {
   player_mining.operations, player_placement.operations, player_transfer.operations,
   player_configuration.operations, read_world.operations, read_attention.operations,
   read_blueprints.operations, read_plans.operations, read_production.operations,
-  read_metrics.operations, read_health.operations,
+  read_metrics.operations, read_health.operations, read_snapshots.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
   write_trains.operations, admin_control.operations, write_control.operations,
   agent_conversation.operations}
@@ -461,6 +467,12 @@ end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_nth_tick(60, function()
   conversation_gui.on_nth_tick(state())
+end)
+-- ---@diagnostic disable-next-line: param-type-mismatch
+script.on_nth_tick(3600 * 60, function()
+  if settings.global["automatron-snapshots"].value then
+    snapshots.capture(state(), "auto", "auto")
+  end
 end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_entity_died, function(event)
