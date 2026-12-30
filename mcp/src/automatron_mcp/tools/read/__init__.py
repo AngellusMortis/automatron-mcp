@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from . import (
     blueprints,
-    camera,
     chemistry,
     connection,
     diagnostics,
@@ -18,7 +17,6 @@ from . import (
 
 __all__ = [
     "blueprints",
-    "camera",
     "chemistry",
     "connection",
     "diagnostics",

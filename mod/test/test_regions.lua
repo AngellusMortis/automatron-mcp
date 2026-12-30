@@ -14,9 +14,9 @@ describe("regions", function()
     assert.is_true(found)
   end)
 
-  test("world_memory writes and reads a key", function()
-    invoke("world_memory", {key = "note", value = "gears done"})
-    local result = invoke("world_memory", {key = "note"})
+  test("write_memory writes and read_memory reads a key", function()
+    invoke("write_memory", {key = "note", value = "gears done"})
+    local result = invoke("read_memory", {key = "note"})
     assert.are.equal(result.value, "gears done")
   end)
 

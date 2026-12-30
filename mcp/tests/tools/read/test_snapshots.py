@@ -5,15 +5,8 @@ from __future__ import annotations
 from automatron_mcp.types import (
     SnapshotDiffResult,
     SnapshotListResult,
-    SnapshotResult,
 )
 from tests.conftest import FakeBridge, run_tool
-
-
-def test_create_snapshot_forwards_label() -> None:
-    bridge = FakeBridge()
-    assert run_tool(bridge, "create_snapshot", label="before") == SnapshotResult()
-    assert bridge.calls == [("snapshot_create", {"label": "before"})]
 
 
 def test_list_snapshots_forwards_limit() -> None:

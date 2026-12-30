@@ -26,30 +26,6 @@ async def fluid_ports(recipe: str, machine: str) -> FluidPortsResult:
 
 
 @register(scope=Scope.READ)
-async def compile_chemical_cell(
-    recipe: str,
-    machine: str,
-    product: str,
-    rate: float = 60,
-    sinks: dict[str, str] | None = None,
-) -> ChemicalCellResult:
-    """
-    Compile a rate-sized chemical cell for a fluid recipe.
-
-    Returns the cell record: machine count and byproduct sinks.
-
-    Returns
-    -------
-    ChemicalCellResult
-        The compiled cell.
-
-    """
-    return await invoke(
-        "compile_chemical_cell", locals_to_params(locals()), ChemicalCellResult
-    )  # type: ignore[return-value]
-
-
-@register(scope=Scope.READ)
 async def test_chemical_cell(cell_id: int, seconds: float) -> ChemicalCellTestResult:
     """
     Test a compiled chemical cell for unlocked recipes and sinks.

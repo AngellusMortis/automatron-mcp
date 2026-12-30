@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from . import actions, interaction, state
+from . import actions, camera, interaction, state
 
-__all__ = ["actions", "interaction", "state"]
+__all__ = ["actions", "camera", "interaction", "state"]

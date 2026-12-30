@@ -9,7 +9,7 @@ from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import CameraShotResult
 
 
-@register(scope=Scope.READ)
+@register(scope=Scope.PLAYER)
 async def request_camera_shot(
     preset: Literal["detail", "work", "overview", "survey"] | None = None,
     resolution: str | None = None,

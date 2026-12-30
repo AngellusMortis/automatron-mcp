@@ -34,16 +34,23 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return table<string, any>
-local function world_memory(s, p)
+local function read_memory(s, p)
   local memory = store(s).memory
   if p.key == nil then
     return {memory = memory}
   end
-  if p.value ~= nil then
-    memory[p.key] = p.value
-    return {key = p.key, value = p.value}
-  end
   return {key = p.key, value = memory[p.key]}
+end
+
+---@param s AutomatronState
+---@param p OperationParams
+---@return table<string, any>
+local function write_memory(s, p)
+  local memory = store(s).memory
+  local key = assert(p.key, "key is required")
+  assert(p.value ~= nil, "value is required")
+  memory[key] = p.value
+  return {key = key, value = p.value}
 end
 
 ---@param s AutomatronState
@@ -165,7 +172,8 @@ end
 
 return {
   register_region = register_region,
-  world_memory = world_memory,
+  read_memory = read_memory,
+  write_memory = write_memory,
   world_overview = world_overview,
   region_scan = region_scan,
   events_since = events_since,

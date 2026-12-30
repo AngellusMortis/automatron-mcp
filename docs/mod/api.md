@@ -73,8 +73,8 @@ The panel is titled _Automatron camera_ and sits on the left of the screen.
 
 ### Remote Shots
 
-`camera_shot` is the operation behind the `request_camera_shot` tool. It takes a
-screenshot through the client of one volunteer.
+`camera_shot` is the operation behind the `request_camera_shot` tool (player
+scope). It takes a screenshot through the client of one volunteer.
 
 - A player volunteers by clicking _Allow remote shots_. The button then reads
   _Stop allowing remote shots_.
@@ -271,7 +271,8 @@ off too, in the mod and on the MCP server.
 | `test_chemical_cell`      | [`test_chemical_cell`](../mcp/tools.md#test_chemical_cell)           | `cell_id`, `seconds` (60)                            |
 | `prepare_chemical_cell`   | [`prepare_chemical_cell`](../mcp/tools.md#prepare_chemical_cell)     | `cell_id`, `trial_id`, `seconds` (60), `offset`      |
 | `register_region`         | [`register_region`](../mcp/tools.md#register_region)                 | `name`, `area`, `targets`                            |
-| `world_memory`            | [`world_memory`](../mcp/tools.md#world_memory)                       | `key`, `value`                                       |
+| `read_memory`             | [`read_memory`](../mcp/tools.md#read_memory)                         | `key`                                                |
+| `write_memory`            | [`write_memory`](../mcp/tools.md#write_memory)                       | `key`, `value`                                       |
 | `world_overview`          | [`world_overview`](../mcp/tools.md#world_overview)                   | none                                                 |
 | `region_scan`             | [`region_scan`](../mcp/tools.md#region_scan)                         | `name`, `surface`                                    |
 | `events_since`            | [`events_since`](../mcp/tools.md#events_since)                       | `after` (0)                                          |
@@ -522,5 +523,7 @@ A component has `ref` (the stored copy), `source_ref` (the reference the caller 
 
 ## Snapshots
 
-When the `automatron-snapshots` runtime-global setting is on (default off), the mod
+Manual snapshots are created by the write-scope `snapshot_create` operation
+(and read by the read-scope `snapshot_list` / `snapshot_diff`). When the
+`automatron-snapshots` runtime-global setting is on (default off), the mod
 stores an automatic snapshot every 3600*60 ticks (manual cap 50, automatic cap 200).

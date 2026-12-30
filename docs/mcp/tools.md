@@ -111,7 +111,7 @@ engineer is dead.
 | [`inspect_plan`](#inspect_plan)                       | `plan_inspect`            | Read a plan                                               | read   |
 | [`preview_plan`](#preview_plan)                       | `plan_preview`            | Draw the footprints of a plan                             | read   |
 | [`apply_plan`](#apply_plan)                           | `plan_apply`              | Place a plan as ghosts                                    | write  |
-| [`request_camera_shot`](#request_camera_shot)         | `camera_shot`             | Ask a player's client for a screenshot                    | read   |
+| [`request_camera_shot`](#request_camera_shot)         | `camera_shot`             | Ask a player's client for a screenshot                    | player |
 | [`server_status`](#server_status)                     | `server_status`           | Read server status and difficulty                         | read   |
 | [`performance_metrics`](#performance_metrics)         | `performance_metrics`     | Read UPS, game speed and tick pause state                 | read   |
 | [`memory_metrics`](#memory_metrics)                   | `memory_metrics`          | Read surface chunks, research queues and host RSS         | read   |
@@ -124,16 +124,17 @@ engineer is dead.
 | [`execute_lua`](#execute_lua)                         | none                      | Run arbitrary Lua                                         | admin  |
 | [`register_agent`](#register_agent)                   | `register_agent`          | Register an agent and its allowed players                 | agent  |
 | [`fluid_ports`](#fluid_ports)                         | `fluid_ports`             | Read a fluid recipe's ports and a machine's fluidbox      | read   |
-| [`compile_chemical_cell`](#compile_chemical_cell)     | `compile_chemical_cell`   | Compile a rate-sized chemical cell                        | read   |
+| [`compile_chemical_cell`](#compile_chemical_cell)     | `compile_chemical_cell`   | Compile a rate-sized chemical cell                        | write  |
 | [`test_chemical_cell`](#test_chemical_cell)           | `test_chemical_cell`      | Test a chemical cell for unlocks and sinks                | read   |
 | [`prepare_chemical_cell`](#prepare_chemical_cell)     | `prepare_chemical_cell`   | Prepare a tested chemical cell for placement              | read   |
-| [`register_region`](#register_region)                 | `register_region`         | Register a named region with targets                      | read   |
-| [`world_memory`](#world_memory)                       | `world_memory`            | Read or write the world memory store                      | read   |
+| [`register_region`](#register_region)                 | `register_region`         | Register a named region with targets                      | write  |
+| [`read_memory`](#read_memory)                         | `read_memory`             | Read the world memory store                               | read   |
+| [`write_memory`](#write_memory)                       | `write_memory`            | Write one world memory entry                              | write  |
 | [`world_overview`](#world_overview)                   | `world_overview`          | List registered regions                                   | read   |
 | [`region_scan`](#region_scan)                         | `region_scan`             | Scan a region: counts and target production               | read   |
 | [`events_since`](#events_since)                       | `events_since`            | List recorded events after an id                          | read   |
 | [`trace_shortage`](#trace_shortage)                   | `trace_shortage`          | Trace a shortage in a region                              | read   |
-| [`compile_production_line`](#compile_production_line) | `compile_production_line` | Compile a production line record                          | read   |
+| [`compile_production_line`](#compile_production_line) | `compile_production_line` | Compile a production line record                          | write  |
 | [`regional_route`](#regional_route)                   | `regional_route`          | Route between two points                                  | read   |
 | [`simulate_line`](#simulate_line)                     | `simulate_line`           | Simulate a production line                                | read   |
 | [`prepare_validated_line`](#prepare_validated_line)   | `prepare_validated_line`  | Prepare a validated line for placement                    | read   |
@@ -1021,7 +1022,7 @@ Errors: `Unknown plan`,
 
 **operation**: **camera_shot**
 
-**scope**: **read**
+**scope**: **player**
 
 Asks the game client of a volunteering player to save a screenshot centred on
 the engineer.
@@ -1032,8 +1033,9 @@ the engineer.
 | `resolution`       | string  | unset   | `WIDTHxHEIGHT`, from `320x180` to `1920x1080`                                           |
 | `show_entity_info` | boolean | unset   | Show the Alt-mode icons. Unset means on for `detail` and `work` and off for the others. |
 
-Returns `status` and `tick`. `status` is `queued`, `invalid`, `no-viewer`, `cooldown` or
-`not-visible`. See [Remote Shots](../mod/api.md#remote-shots).
+Returns `status` and `tick`. `status` is `queued`, `invalid`, `no-viewer`, `cooldown`,
+`not-visible` or `disabled` (player scope off). See
+[Remote Shots](../mod/api.md#remote-shots).
 
 - A player must first click _Allow remote shots_ in the
   [camera panel](../mod/api.md#camera-panel). Without a volunteer the status is
@@ -1236,7 +1238,7 @@ rcon.print(helpers.table_to_json({surface = engineer.surface.name, position = en
 
 **operation**: **snapshot_create**
 
-**scope**: **read**
+**scope**: **write**
 
 Stores a snapshot of the world: label, kind, tick, server config allowlist,
 per-surface entity counts, researched technologies and production totals
@@ -1268,7 +1270,8 @@ Returns `snapshots`, each with `id`, `label`, `kind` and `tick`.
 Diffs a snapshot against another, or against now when `other_id` is omitted.
 
 Takes `id` and optional `other_id`. Without `other_id` the diff is against a
-live capture, which is stored as an automatic snapshot.
+live capture, which is stored as an automatic snapshot (read scope: the
+capture is a side effect of the diff, not a manual snapshot).
 
 Returns `from_id`, `to_id`, `tick_delta`, `minutes_elapsed`, per-surface
 `entities_added`/`entities_removed` by name, `research_completed` and
@@ -1402,7 +1405,7 @@ Takes `recipe` and `machine`.
 
 **operation**: **compile_chemical_cell**
 
-**scope**: **read**
+**scope**: **write**
 
 Compile a rate-sized chemical cell: machine count and byproduct
 sinks for a fluid recipe.
@@ -1436,20 +1439,29 @@ Takes `cell_id`, `trial_id`, `seconds` (60) and optional `offset`.
 
 **operation**: **register_region**
 
-**scope**: **read**
+**scope**: **write**
 
 Register a named region with an area and production targets.
 
 Takes `name`, `area` and optional `targets`.
 
-### `world_memory`
+### `read_memory`
 
-**operation**: **world_memory**
+**operation**: **read_memory**
 
 **scope**: **read**
 
-Read or write the world memory key/value store. No key returns
-the whole store; a key with no value reads it; both write it.
+Read the world memory key/value store. No key returns the whole
+store; a key reads one entry.
+
+### `write_memory`
+
+**operation**: **write_memory**
+
+**scope**: **write**
+
+Write one entry in the world memory key/value store. Takes `key`
+and `value`.
 
 ### `world_overview`
 
@@ -1493,7 +1505,7 @@ Takes `region` and `recipe`.
 
 **operation**: **compile_production_line**
 
-**scope**: **read**
+**scope**: **write**
 
 Compile a production line record for a recipe. Takes `recipe`
 and optional `plan_id`.

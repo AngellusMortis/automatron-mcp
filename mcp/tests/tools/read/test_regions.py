@@ -11,36 +11,10 @@ from automatron_mcp.types import (
 from tests.conftest import FakeBridge, run_tool
 
 
-def test_register_region_forwards_params() -> None:
+def test_read_memory_forwards_key() -> None:
     bridge = FakeBridge()
-    result = run_tool(
-        bridge,
-        "register_region",
-        name="gears",
-        area=[0.0, 0.0, 32.0, 32.0],
-        targets={"iron-gear-wheel": 60},
-    )
-    assert result == RegionResult()
-    assert bridge.calls == [
-        (
-            "register_region",
-            {
-                "name": "gears",
-                "area": [0.0, 0.0, 32.0, 32.0],
-                "targets": {"iron-gear-wheel": 60},
-                "surface": None,
-            },
-        )
-    ]
-
-
-def test_world_memory_forwards_key_and_value() -> None:
-    bridge = FakeBridge()
-    assert (
-        run_tool(bridge, "world_memory", key="note", value="done")
-        == WorldMemoryResult()
-    )
-    assert bridge.calls == [("world_memory", {"key": "note", "value": "done"})]
+    assert run_tool(bridge, "read_memory", key="note") == WorldMemoryResult()
+    assert bridge.calls == [("read_memory", {"key": "note"})]
 
 
 def test_world_overview_forwards_no_params() -> None:
@@ -69,17 +43,6 @@ def test_trace_shortage_forwards_params() -> None:
     )
     assert bridge.calls == [
         ("trace_shortage", {"region": "gears", "recipe": "iron-plate"})
-    ]
-
-
-def test_compile_production_line_forwards_params() -> None:
-    bridge = FakeBridge()
-    result = run_tool(
-        bridge, "compile_production_line", recipe="iron-gear-wheel", plan_id=1
-    )
-    assert result == ProductionLineResult()
-    assert bridge.calls == [
-        ("compile_production_line", {"recipe": "iron-gear-wheel", "plan_id": 1})
     ]
 
 

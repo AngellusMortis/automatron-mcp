@@ -4,15 +4,8 @@ local operations = {}
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return table<string, any>
-operations.register_region = function(s, p)
-  return regions.register_region(s, p)
-end
-
----@param s AutomatronState
----@param p OperationParams
----@return table<string, any>
-operations.world_memory = function(s, p)
-  return regions.world_memory(s, p)
+operations.read_memory = function(s, p)
+  return regions.read_memory(s, p)
 end
 
 ---@param s AutomatronState
@@ -43,12 +36,6 @@ operations.trace_shortage = function(s, p)
   return regions.trace_shortage(s, p)
 end
 
----@param s AutomatronState
----@param p OperationParams
----@return table<string, any>
-operations.compile_production_line = function(s, p)
-  return regions.compile_production_line(s, p)
-end
 
 ---@param s AutomatronState
 ---@param p OperationParams

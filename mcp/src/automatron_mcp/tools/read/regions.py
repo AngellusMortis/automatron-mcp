@@ -13,33 +13,11 @@ from automatron_mcp.types import (
 
 
 @register(scope=Scope.READ)
-async def register_region(
-    name: str,
-    area: list[float],
-    targets: dict[str, float] | None = None,
-    surface: str | None = None,
-) -> RegionResult:
+async def read_memory(key: str | None = None) -> WorldMemoryResult:
     """
-    Register a named region with an area and production targets.
+    Read the world memory key/value store.
 
-    Returns
-    -------
-    RegionResult
-        The stored region.
-
-    """
-    return await invoke("register_region", locals_to_params(locals()), RegionResult)  # type: ignore[return-value]
-
-
-@register(scope=Scope.READ)
-async def world_memory(
-    key: str | None = None, value: str | float | None = None
-) -> WorldMemoryResult:
-    """
-    Read or write the world memory key/value store.
-
-    With no key, return the whole store. With a key and no value,
-    read it. With both, write it.
+    With no key, return the whole store. With a key, read one entry.
 
     Returns
     -------
@@ -47,7 +25,7 @@ async def world_memory(
         The store, or the one entry.
 
     """
-    return await invoke("world_memory", locals_to_params(locals()), WorldMemoryResult)  # type: ignore[return-value]
+    return await invoke("read_memory", locals_to_params(locals()), WorldMemoryResult)  # type: ignore[return-value]
 
 
 @register(scope=Scope.READ)
@@ -106,24 +84,6 @@ async def trace_shortage(region: str, recipe: str) -> RegionResult:
 
     """
     return await invoke("trace_shortage", locals_to_params(locals()), RegionResult)  # type: ignore[return-value]
-
-
-@register(scope=Scope.READ)
-async def compile_production_line(
-    recipe: str, plan_id: int = 0
-) -> ProductionLineResult:
-    """
-    Compile a production line record for a recipe.
-
-    Returns
-    -------
-    ProductionLineResult
-        The line record.
-
-    """
-    return await invoke(
-        "compile_production_line", locals_to_params(locals()), ProductionLineResult
-    )  # type: ignore[return-value]
 
 
 @register(scope=Scope.READ)

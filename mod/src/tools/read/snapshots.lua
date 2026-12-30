@@ -3,13 +3,6 @@ local operations = {}
 
 ---@param s AutomatronState
 ---@param p OperationParams
----@return SnapshotRecord
-operations.snapshot_create = function(s, p)
-  return snapshots.capture(s, p.label, "manual")
-end
-
----@param s AutomatronState
----@param p OperationParams
 ---@return table<string, any>
 operations.snapshot_list = function(s, p)
   local limit = tonumber(p.limit) or 50

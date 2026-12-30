@@ -25,6 +25,9 @@ local write_blueprints = require("tools.write.blueprints")
 local write_plans = require("tools.write.plans")
 local write_production = require("tools.write.production")
 local write_trains = require("tools.write.trains")
+local write_snapshots = require("tools.write.snapshots")
+local write_chemistry = require("tools.write.chemistry")
+local write_regions = require("tools.write.regions")
 local agent_conversation = require("tools.agent.conversation")
 local conversation = require("lib.conversation")
 local conversation_gui = require("lib.conversation_gui")
@@ -278,6 +281,9 @@ if script.active_mods["factorio-test"] then
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
     "tools/write/production.lua", write_production, "tools/write/trains.lua", write_trains,
+    "tools/write/snapshots.lua", write_snapshots,
+    "tools/write/chemistry.lua", write_chemistry,
+    "tools/write/regions.lua", write_regions,
     "tools/agent/conversation.lua", agent_conversation, "lib/conversation.lua", conversation,
     "lib/scopes.lua", scopes,
     "lib/conversation_gui.lua", conversation_gui, "lib/camera.lua", camera,
@@ -293,7 +299,8 @@ local operation_groups = {
   read_diagnostics.operations, read_chemistry.operations, read_regions.operations,
   chat_tools.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
-  write_trains.operations, admin_control.operations, write_control.operations,
+  write_trains.operations, write_snapshots.operations, write_chemistry.operations,
+  write_regions.operations, admin_control.operations, write_control.operations,
   agent_conversation.operations}
 for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end

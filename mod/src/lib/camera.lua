@@ -490,6 +490,7 @@ end
 ---@param params OperationParams
 ---@return CameraShotResult
 local function shot(s, params)
+  if not scopes.enabled("player") then return {status = "disabled", tick = game.tick} end
   local shot_tick = game.tick
   local valid, preset, width, height, show_entity_info = parse_request(params)
   if not valid then return {status = "invalid", tick = shot_tick} end
