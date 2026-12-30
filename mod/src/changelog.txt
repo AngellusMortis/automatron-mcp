@@ -1,4 +1,28 @@
-
+---------------------------------------------------------------------------------------------------
+Version: 0.4.0
+Date: 2026-12-30
+  Features:
+    - [mod,mcp] Add register agent tool for converation executor
+    - [mod,mcp] minor fixes from testing
+    - [mod,mcp] Add command for users to make their own MCP tokens
+    - [mod] Add settings to control player generated tokens
+    - [mod,mcp] chat context and per player toolbar settings
+    - [mod,mcp] Use message queue/polling for heartbeat
+    - [mod,mcp] add toggle to enable/disable scopes
+    - [mod] localise player-visible text
+    - [mod] scope settings
+    - [mod] mod button bar button for the engineer camera
+    - [mod] mod button bar button with custom conversation icon
+    - [mod] conversation panel and agent-named chat tags
+    - [mod,mcp] conversation queue and /ask command
+    - [mcp,mod] add metrics and utility tools
+    - [mod,mcp] Add command/tool to change AI engineer's name and color
+    - [mod,mcp] Add status filters for observe
+  Bugfixes:
+    - [mod] Fixes locale string for real
+    - [mod] Fixes from scope toggle
+  Control:
+    - [mcp,mod] Rename console command from /automatron-mcp to /mcp
 Version: 0.3.0
 Date: 2026-12-27
   Features:
