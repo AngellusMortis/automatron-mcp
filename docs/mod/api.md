@@ -197,13 +197,23 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 
 ### Prototypes, Recipes, Research and Trains
 
-| Operation    | MCP Tool                                             | Parameters                                                                                      | Not in the Tool |
-| ------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- |
-| `prototypes` | [`list_prototypes`](../mcp/tools.md#list_prototypes) | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                                         |                 |
-| `attention`  | [`attention`](../mcp/tools.md#attention)             | `surface`, `force`, `position`, `radius`, `limit` (20), `scan_cap` (2500), `initiative` (false) |                 |
-| `recipes`    | [`list_recipes`](../mcp/tools.md#list_recipes)       | `query`, `include_locked`, `force`, `offset` (0), `limit` (50)                                  | `force`         |
-| `research`   | [`research`](../mcp/tools.md#research)               | `start`, `force`                                                                                |                 |
-| `trains`     | [`trains`](../mcp/tools.md#trains)                   | `train_id`, `surface`, `force` (`player`), `manual_mode`, `schedule`, `go_to_station`           | `force`         |
+| Operation           | MCP Tool                                                 | Parameters                                                                                      | Not in the Tool |
+| ------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- |
+| `prototypes`        | [`list_prototypes`](../mcp/tools.md#list_prototypes)     | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                                         |                 |
+| `attention`         | [`attention`](../mcp/tools.md#attention)                 | `surface`, `force`, `position`, `radius`, `limit` (20), `scan_cap` (2500), `initiative` (false) |                 |
+| `recipes`           | [`list_recipes`](../mcp/tools.md#list_recipes)           | `query`, `include_locked`, `force`, `offset` (0), `limit` (50)                                  | `force`         |
+| `find_recipes`      | [`find_recipes`](../mcp/tools.md#find_recipes)           | `query`, `category`, `force`, `include_locked`, `offset` (0), `limit` (50)                      |                 |
+| `recipe_machines`   | [`recipe_machines`](../mcp/tools.md#recipe_machines)     | `recipe`, `force`                                                                               |                 |
+| `recipe_details`    | [`recipe_details`](../mcp/tools.md#recipe_details)       | `recipe`, `force`                                                                               |                 |
+| `production_sample` | [`production_sample`](../mcp/tools.md#production_sample) | `item`, `force`, `surface`, `window`                                                            |                 |
+| `belt_route`        | [`belt_route`](../mcp/tools.md#belt_route)               | `from_position`, `to_position`, `surface`                                                       |                 |
+| `make_blueprint`    | [`make_blueprint`](../mcp/tools.md#make_blueprint)       | `name`, `entities`, `surface`, `position`                                                       |                 |
+| `prepare_blueprint` | [`prepare_blueprint`](../mcp/tools.md#prepare_blueprint) | `job_id`, `ref`                                                                                 |                 |
+| `deploy_ghosts`     | [`deploy_ghosts`](../mcp/tools.md#deploy_ghosts)         | `job_id`, `surface`, `position`                                                                 |                 |
+| `inspect_job`       | [`inspect_job`](../mcp/tools.md#inspect_job)             | `job_id`                                                                                        |                 |
+| `factory_history`   | [`factory_history`](../mcp/tools.md#factory_history)     | `force`, `limit` (20)                                                                           |                 |
+| `research`          | [`research`](../mcp/tools.md#research)                   | `start`, `force`                                                                                |                 |
+| `trains`            | [`trains`](../mcp/tools.md#trains)                       | `train_id`, `surface`, `force` (`player`), `manual_mode`, `schedule`, `go_to_station`           | `force`         |
 
 ### Blueprints and Plans
 

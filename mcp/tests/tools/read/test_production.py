@@ -70,6 +70,37 @@ def test_attention_initiative_forwards() -> None:
     ]
 
 
+def test_production_sample_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(bridge, "production_sample", item="iron-plate")
+    assert bridge.calls == [
+        (
+            "production_sample",
+            {"item": "iron-plate", "force": None, "surface": None, "window": None},
+        )
+    ]
+
+
+def test_belt_route_forwards() -> None:
+    bridge = FakeBridge()
+    run_tool(
+        bridge,
+        "belt_route",
+        from_position={"x": 0, "y": 0},
+        to_position={"x": 4, "y": 0},
+    )
+    assert bridge.calls == [
+        (
+            "belt_route",
+            {
+                "from_position": {"x": 0, "y": 0},
+                "to_position": {"x": 4, "y": 0},
+                "surface": None,
+            },
+        )
+    ]
+
+
 def test_plan_production_forwards() -> None:
     bridge = FakeBridge()
     run_tool(bridge, "plan_production", item="iron-plate")

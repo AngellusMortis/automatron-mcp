@@ -1322,6 +1322,138 @@ class ProductionLineResult(LuaEmptyTableAsList):
     offset: dict[str, float] = Field(default_factory=dict)
 
 
+class FindRecipeEntry(LuaEmptyTableAsList):
+    """One recipe found by ``find_recipes``."""
+
+    name: str = ""
+    enabled: bool = False
+    categories: list[str] = Field(default_factory=list)
+    energy: float = 0.0
+    ingredients: list[Ingredient] = Field(default_factory=list)
+    products: list[Product] = Field(default_factory=list)
+
+
+class FindRecipesResult(LuaEmptyTableAsList):
+    """Response to the ``find_recipes`` operation."""
+
+    recipes: list[FindRecipeEntry] = Field(default_factory=list)
+    total: int = 0
+    next_offset: int | None = None
+
+
+class MachineEntry(LuaEmptyTableAsList):
+    """One machine that can run a recipe."""
+
+    name: str = ""
+    crafting_speed: float = 0.0
+    module_slots: int = 0
+    researched: bool = False
+    category: str = ""
+
+
+class RecipeMachinesResult(LuaEmptyTableAsList):
+    """Response to the ``recipe_machines`` operation."""
+
+    recipe: str = ""
+    category: str | None = None
+    machines: list[MachineEntry] = Field(default_factory=list)
+
+
+class RateEntry(LuaEmptyTableAsList):
+    """One ingredient or product with its per-minute rate."""
+
+    name: str = ""
+    type: str = ""
+    count: float = 0.0
+    per_minute: float = 0.0
+
+
+class RecipeDetailsResult(LuaEmptyTableAsList):
+    """Response to the ``recipe_details`` operation."""
+
+    name: str = ""
+    enabled: bool = False
+    categories: list[str] = Field(default_factory=list)
+    energy: float = 0.0
+    main_product: str | None = None
+    hidden: bool = False
+    requester: bool = False
+    ingredients: list[RateEntry] = Field(default_factory=list)
+    products: list[RateEntry] = Field(default_factory=list)
+
+
+class ProductionSampleResult(LuaEmptyTableAsList):
+    """Response to the ``production_sample`` operation."""
+
+    item: str = ""
+    surface: str = ""
+    produced: int = 0
+    consumed: int = 0
+    window_ticks: int = 0
+    baseline_tick: int | None = None
+    tick: int = 0
+
+
+class BeltSegment(LuaEmptyTableAsList):
+    """One belt segment of a ``belt_route`` result."""
+
+    position: Position = Position(x=0.0, y=0.0)
+
+
+class BeltGap(LuaEmptyTableAsList):
+    """One gap in a ``belt_route`` result."""
+
+    position: Position = Position(x=0.0, y=0.0)
+    size: float = 0.0
+    type: str = ""
+
+
+class BeltRouteResult(LuaEmptyTableAsList):
+    """Response to the ``belt_route`` operation."""
+
+    from_position: Position = Position(x=0.0, y=0.0)
+    to_position: Position = Position(x=0.0, y=0.0)
+    length: float = 0.0
+    segments: list[BeltSegment] = Field(default_factory=list)
+    gaps: list[BeltGap] = Field(default_factory=list)
+
+
+class JobResult(LuaEmptyTableAsList):
+    """Response to a blueprint job operation."""
+
+    id: int = 0
+    kind: str = ""
+    state: str = ""
+    name: str = ""
+    ref: str = ""
+
+
+class JobInspectResult(LuaEmptyTableAsList):
+    """Response to the ``inspect_job`` operation."""
+
+    id: int = 0
+    kind: str = ""
+    state: str = ""
+    tick: int = 0
+    steps: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+
+
+class FactoryHistoryEntry(LuaEmptyTableAsList):
+    """One job in ``factory_history``."""
+
+    id: int = 0
+    kind: str = ""
+    state: str = ""
+    tick: int = 0
+
+
+class FactoryHistoryResult(LuaEmptyTableAsList):
+    """Response to the ``factory_history`` operation."""
+
+    jobs: list[FactoryHistoryEntry] = Field(default_factory=list)
+
+
 class ChatResult(LuaEmptyTableAsList):
     """Response to ``chat_announce`` / ``chat_say``."""
 

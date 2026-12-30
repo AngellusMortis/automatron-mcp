@@ -16,6 +16,8 @@ local read_health = require("tools.read.health")
 local read_snapshots = require("tools.read.snapshots")
 local read_diagnostics = require("tools.read.diagnostics")
 local read_chemistry = require("tools.read.chemistry")
+local read_recipes = require("tools.read.recipes")
+local read_jobs = require("tools.read.jobs")
 local read_regions = require("tools.read.regions")
 local chat_tools = require("tools.chat")
 local snapshots = require("lib.snapshots")
@@ -28,6 +30,7 @@ local write_trains = require("tools.write.trains")
 local write_snapshots = require("tools.write.snapshots")
 local write_chemistry = require("tools.write.chemistry")
 local write_regions = require("tools.write.regions")
+local write_jobs = require("tools.write.jobs")
 local agent_conversation = require("tools.agent.conversation")
 local conversation = require("lib.conversation")
 local conversation_gui = require("lib.conversation_gui")
@@ -120,6 +123,12 @@ local locale = require("lib.locale")
 ---@field product string?
 ---@field sinks table<string, string>?
 ---@field cell_id integer?
+---@field from_position MapPosition?
+---@field to_position MapPosition?
+---@field window string?
+---@field category string?
+---@field job_id integer?
+---@field entities table[]?
 ---@field trial_id integer?
 ---@field targets table<string, number>?
 ---@field key string?
@@ -246,6 +255,9 @@ local locale = require("lib.locale")
 ---@field regions? table<string, any>
 ---@field production_line_counter? integer
 ---@field snapshot_counter? integer
+---@field production_samples? table<string, table<string, any>>
+---@field jobs? table<integer, table<string, any>>
+---@field job_counter? integer
 ---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {
@@ -276,6 +288,8 @@ if script.active_mods["factorio-test"] then
     "tools/read/snapshots.lua", read_snapshots,
     "tools/read/diagnostics.lua", read_diagnostics,
     "tools/read/chemistry.lua", read_chemistry,
+    "tools/read/recipes.lua", read_recipes,
+    "tools/read/jobs.lua", read_jobs,
     "tools/read/regions.lua", read_regions,
     "tools/chat.lua", chat_tools,
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
@@ -284,6 +298,7 @@ if script.active_mods["factorio-test"] then
     "tools/write/snapshots.lua", write_snapshots,
     "tools/write/chemistry.lua", write_chemistry,
     "tools/write/regions.lua", write_regions,
+    "tools/write/jobs.lua", write_jobs,
     "tools/agent/conversation.lua", agent_conversation, "lib/conversation.lua", conversation,
     "lib/scopes.lua", scopes,
     "lib/conversation_gui.lua", conversation_gui, "lib/camera.lua", camera,
@@ -297,10 +312,11 @@ local operation_groups = {
   read_blueprints.operations, read_plans.operations, read_production.operations,
   read_metrics.operations, read_health.operations, read_snapshots.operations,
   read_diagnostics.operations, read_chemistry.operations, read_regions.operations,
+  read_recipes.operations, read_jobs.operations,
   chat_tools.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
   write_trains.operations, write_snapshots.operations, write_chemistry.operations,
-  write_regions.operations, admin_control.operations, write_control.operations,
+  write_regions.operations, write_jobs.operations, admin_control.operations, write_control.operations,
   agent_conversation.operations}
 for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end

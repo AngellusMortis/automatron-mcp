@@ -8,8 +8,10 @@ from automatron_mcp.registry import Scope, register
 from automatron_mcp.server import invoke, locals_to_params
 from automatron_mcp.types import (
     AttentionResult,
+    BeltRouteResult,
     PlanProductionResult,
     Position,
+    ProductionSampleResult,
     ProductionStatsResult,
     PrototypesResult,
     RecipesResult,
@@ -105,6 +107,47 @@ async def attention(
 
     """
     return await invoke("attention", locals_to_params(locals()), AttentionResult)  # type: ignore[return-value]
+
+
+@register(scope=Scope.READ)
+async def production_sample(
+    item: str,
+    force: str | None = None,
+    surface: str | None = None,
+    window: str | None = None,
+) -> ProductionSampleResult:
+    """
+    Sample production/consumption flow for an item over a window.
+
+    Returns the delta since the last sample, stored as a baseline.
+
+    Returns
+    -------
+    ProductionSampleResult
+        The sampled delta.
+
+    """
+    return await invoke(
+        "production_sample", locals_to_params(locals()), ProductionSampleResult
+    )  # type: ignore[return-value]
+
+
+@register(scope=Scope.READ)
+async def belt_route(
+    from_position: Position,
+    to_position: Position,
+    surface: str | None = None,
+) -> BeltRouteResult:
+    """
+    Return a straight-line belt route between two positions, read-only.
+
+    Returns
+    -------
+    BeltRouteResult
+        The belt segments and gaps.
+
+    """
+    return await invoke("belt_route", locals_to_params(locals()), BeltRouteResult)  # type: ignore[return-value]
 
 
 @register(scope=Scope.READ)

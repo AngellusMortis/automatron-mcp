@@ -100,6 +100,16 @@ engineer is dead.
 | [`production_stats`](#production_stats)               | `production_stats`        | Read per-surface production and consumption flow counts   | read   |
 | [`attention`](#attention)                             | `attention`               | Compact, attention-focused perception of the base         | read   |
 | [`plan_production`](#plan_production)                 | `plan_production`         | Plan production of an item at a rate, read-only           | read   |
+| [`find_recipes`](#find_recipes)                       | `find_recipes`            | Find recipes by name, product or ingredient               | read   |
+| [`recipe_machines`](#recipe_machines)                 | `recipe_machines`         | Machines that can run a recipe                            | read   |
+| [`recipe_details`](#recipe_details)                   | `recipe_details`          | One recipe's full data, with per-minute rates             | read   |
+| [`production_sample`](#production_sample)             | `production_sample`       | Sample production/consumption flow over a window          | read   |
+| [`belt_route`](#belt_route)                           | `belt_route`              | A straight-line belt route between two positions          | read   |
+| [`make_blueprint`](#make_blueprint)                   | `make_blueprint`          | Create a blueprint job                                    | write  |
+| [`prepare_blueprint`](#prepare_blueprint)             | `prepare_blueprint`       | Resolve a blueprint job into a ready record               | write  |
+| [`deploy_ghosts`](#deploy_ghosts)                     | `deploy_ghosts`           | Place a prepared blueprint job as ghosts                  | write  |
+| [`inspect_job`](#inspect_job)                         | `inspect_job`             | Inspect a blueprint job's state                           | read   |
+| [`factory_history`](#factory_history)                 | `factory_history`         | The last blueprint jobs, newest first                     | read   |
 | [`trains`](#trains)                                   | `trains`                  | List trains and change one                                | write  |
 | [`blueprint_catalog`](#blueprint_catalog)             | `blueprint_catalog`       | List blueprints and books                                 | read   |
 | [`capture_blueprint`](#capture_blueprint)             | `blueprint_capture`       | Make a blueprint of an area                               | write  |
@@ -138,10 +148,10 @@ engineer is dead.
 | [`regional_route`](#regional_route)                   | `regional_route`          | Route between two points                                  | read   |
 | [`simulate_line`](#simulate_line)                     | `simulate_line`           | Simulate a production line                                | read   |
 | [`prepare_validated_line`](#prepare_validated_line)   | `prepare_validated_line`  | Prepare a validated line for placement                    | read   |
-| [`list_prompts`](#list_prompts)                      | none                      | List every prompt, with scope and description            | read   |
-| [`get_prompt`](#get_prompt)                          | none                      | Return one prompt's static text                          | read   |
-| [`list_skills`](#list_skills)                        | none                      | List every skill, with its description                   | read   |
-| [`get_skill`](#get_skill)                            | none                      | Return one file from a skill                             | read   |
+| [`list_prompts`](#list_prompts)                       | none                      | List every prompt, with scope and description             | read   |
+| [`get_prompt`](#get_prompt)                           | none                      | Return one prompt's static text                           | read   |
+| [`list_skills`](#list_skills)                         | none                      | List every skill, with its description                    | read   |
+| [`get_skill`](#get_skill)                             | none                      | Return one file from a skill                              | read   |
 
 ## Discovery
 
@@ -799,6 +809,174 @@ Read-only in-mod production planner.
 
 Returns a dependency `tree` (recipes, machines and rate-based machine counts),
 the `research` path that is still missing, any `blockers`, and `feasible`.
+
+### `find_recipes`
+
+**operation**: **find_recipes**
+
+**scope**: **read**
+
+Finds recipes whose name, product or ingredient matches `query`, optionally
+filtered by `category`. Locked recipes stay hidden unless `include_locked`
+is set.
+
+| Parameter        | Type    | Default | Description                                         |
+| ---------------- | ------- | ------- | --------------------------------------------------- |
+| `query`          | string  | unset   | Substring of the recipe name, product or ingredient |
+| `category`       | string  | unset   | Only recipes in this category                       |
+| `force`          | string  | unset   | Force to read. Unset means the engineer's force.    |
+| `include_locked` | boolean | `false` | Include recipes that are not enabled for the force  |
+| `offset`         | integer | `0`     | Recipes to skip                                     |
+| `limit`          | integer | `50`    | Page size, at most 500                              |
+
+Returns `recipes`, `total` and `next_offset`, sorted by name.
+
+### `recipe_machines`
+
+**operation**: **recipe_machines**
+
+**scope**: **read**
+
+Lists the machines that can run a recipe, slowest first.
+
+| Parameter | Type   | Default  | Description                                      |
+| --------- | ------ | -------- | ------------------------------------------------ |
+| `recipe`  | string | required | Recipe name                                      |
+| `force`   | string | unset    | Force to read. Unset means the engineer's force. |
+
+Returns `recipe`, `category` and `machines` (each with `name`, `crafting_speed`,
+`module_slots`, `researched` and `category`).
+
+### `recipe_details`
+
+**operation**: **recipe_details**
+
+**scope**: **read**
+
+Returns one recipe's full data, with per-minute ingredient and product rates.
+
+| Parameter | Type   | Default  | Description                                      |
+| --------- | ------ | -------- | ------------------------------------------------ |
+| `recipe`  | string | required | Recipe name                                      |
+| `force`   | string | unset    | Force to read. Unset means the engineer's force. |
+
+Returns `name`, `enabled`, `categories`, `energy`, `main_product`, `hidden`,
+`requester`, and `ingredients` and `products` (each with `name`, `type`,
+`count` and `per_minute`).
+
+### `production_sample`
+
+**operation**: **production_sample**
+
+**scope**: **read**
+
+Samples production/consumption flow for an item over a window, returning the
+delta since the last sample (stored as a baseline per force/surface/item).
+
+| Parameter | Type   | Default  | Description                                             |
+| --------- | ------ | -------- | ------------------------------------------------------- |
+| `item`    | string | required | Item name to measure                                    |
+| `force`   | string | unset    | Force to measure. Unset means the engineer's force.     |
+| `surface` | string | unset    | Surface to measure. Unset means the engineer's surface. |
+| `window`  | string | unset    | `5s`, `1m`, `5m`, `1h` or `10h`                         |
+
+Returns `item`, `surface`, `produced`, `consumed`, `window_ticks`,
+`baseline_tick` and `tick`.
+
+### `belt_route`
+
+**operation**: **belt_route**
+
+**scope**: **read**
+
+Returns a straight-line belt route between two positions, read-only: belt
+segments and the underground-belt gaps needed to cross long stretches.
+
+| Parameter       | Type   | Default  | Description                                  |
+| --------------- | ------ | -------- | -------------------------------------------- |
+| `from_position` | object | required | Start position                               |
+| `to_position`   | object | required | End position                                 |
+| `surface`       | string | unset    | Surface. Unset means the engineer's surface. |
+
+Returns `from_position`, `to_position`, `length`, `segments` and `gaps`
+(worst-first by gap size).
+
+### `make_blueprint`
+
+**operation**: **make_blueprint**
+
+**scope**: **write**
+
+Creates a blueprint job from a list of entity placements, stored in `storage`.
+
+| Parameter  | Type   | Default  | Description          |
+| ---------- | ------ | -------- | -------------------- |
+| `name`     | string | required | Job name             |
+| `entities` | array  | required | Entity placements    |
+| `surface`  | string | unset    | Surface for the job  |
+| `position` | object | unset    | Position for the job |
+
+Returns `id`, `kind` and `state`.
+
+### `prepare_blueprint`
+
+**operation**: **prepare_blueprint**
+
+**scope**: **write**
+
+Resolves a blueprint job into a ready-to-deploy record.
+
+| Parameter | Type    | Default  | Description   |
+| --------- | ------- | -------- | ------------- |
+| `job_id`  | integer | required | Job id        |
+| `ref`     | string  | unset    | Blueprint ref |
+
+Returns `id`, `kind`, `state` and `ref`.
+
+### `deploy_ghosts`
+
+**operation**: **deploy_ghosts**
+
+**scope**: **write**
+
+Places a prepared blueprint job as ghosts.
+
+| Parameter  | Type    | Default  | Description          |
+| ---------- | ------- | -------- | -------------------- |
+| `job_id`   | integer | required | Job id               |
+| `surface`  | string  | unset    | Surface to place on  |
+| `position` | object  | unset    | Position to place at |
+
+Returns `id`, `kind` and `state`.
+
+### `inspect_job`
+
+**operation**: **inspect_job**
+
+**scope**: **read**
+
+Inspects one blueprint job's state, steps and errors.
+
+| Parameter | Type    | Default  | Description |
+| --------- | ------- | -------- | ----------- |
+| `job_id`  | integer | required | Job id      |
+
+Returns `id`, `kind`, `state`, `tick`, `steps` and `errors`.
+
+### `factory_history`
+
+**operation**: **factory_history**
+
+**scope**: **read**
+
+Lists the last blueprint jobs, newest first.
+
+| Parameter | Type    | Default | Description            |
+| --------- | ------- | ------- | ---------------------- |
+| `force`   | string  | unset   | Force to list for      |
+| `limit`   | integer | `20`    | Maximum jobs to return |
+
+Returns `jobs` (each with `id`, `kind`, `state` and `tick`).
 
 ## Trains
 
