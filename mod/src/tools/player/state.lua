@@ -2,6 +2,75 @@ local agent = require("lib.agent")
 local scopes = require("lib.scopes")
 local operations = {}
 
+---@param fn fun(): any
+---@return any
+local function safe(fn)
+  local ok, value = pcall(fn)
+  return ok and value or nil
+end
+
+---@param a LuaEntity
+---@param id defines.inventory
+---@return (ItemWithQualityCount)[]?
+local function contents_of(a, id)
+  return safe(function()
+    local inv = a.get_inventory(id)
+    return inv and inv.get_contents() or nil
+  end)
+end
+
+---@param a LuaEntity
+---@return table<string, any>[]?
+local function equipment_of(a)
+  local armor = safe(function()
+    local inv = a.get_inventory(defines.inventory.character_armor)
+    return inv and inv[1]
+  end)
+  local grid = armor and safe(function() return armor.grid end)
+  if not grid then return nil end
+  local out = {}
+  for _, eq in ipairs(safe(function() return grid.equipment end) or {}) do
+    out[#out + 1] = {name = eq.name, quality = safe(function() return eq.quality.name end),
+      energy = safe(function() return eq.energy end),
+      shape = safe(function() return eq.shape end),
+      position = safe(function() return eq.position end)}
+  end
+  return out
+end
+
+---@param a LuaEntity
+---@return table<string, any>[]
+local function alerts_of(a)
+  local groups = {}
+  local player = nil
+  for _, candidate in pairs(game.players) do
+    if candidate.connected and candidate.force == a.force then player = candidate break end
+  end
+  if not player then return {} end
+  local by_surface = safe(function() return player.get_alerts() end) or {}
+  for _, by_type in pairs(by_surface) do
+    for type_name, list in pairs(by_type) do
+      local first = list[1]
+      if first then
+        local key = type_name
+        if not groups[key] then
+          groups[key] = {type = type_name, count = 0,
+            example = {entity = safe(function() return first.target and first.target.name end),
+              position = first.position, tick = first.tick}}
+        end
+        groups[key].count = groups[key].count + #list
+      end
+    end
+  end
+  local out = {}
+  for _, group in pairs(groups) do out[#out + 1] = group end
+  table.sort(out, function(x, y)
+    if x.count ~= y.count then return x.count > y.count end
+    return x.example.tick < y.example.tick
+  end)
+  return out
+end
+
 ---@class AgentStatusResult
 ---@field unit_number integer
 ---@field surface string
@@ -14,6 +83,11 @@ local operations = {}
 ---@field action AgentAction?
 ---@field last_action AgentAction?
 ---@field detail string?
+---@field armor (ItemWithQualityCount)[]?
+---@field equipment table<string, any>[]?
+---@field guns (ItemWithQualityCount)[]?
+---@field ammo (ItemWithQualityCount)[]?
+---@field alerts table<string, any>[]
 
 ---@class AgentAction
 ---@field id string
@@ -29,6 +103,11 @@ operations.agent_status = function(s)
           name_tag = a.name_tag, color = a.color,
           health = a.health, inventory = a.get_main_inventory().get_contents(),
           crafting_queue = a.crafting_queue,
+          armor = contents_of(a, defines.inventory.character_armor),
+          equipment = equipment_of(a),
+          guns = contents_of(a, defines.inventory.character_guns),
+          ammo = contents_of(a, defines.inventory.character_ammo),
+          alerts = alerts_of(a),
           action = s.action and {id = s.action.id, type = s.action.type, status = s.action.status} or nil,
           last_action = s.last_action and {id = s.last_action.id, type = s.last_action.type,
                           status = s.last_action.status, detail = s.last_action.detail} or nil}

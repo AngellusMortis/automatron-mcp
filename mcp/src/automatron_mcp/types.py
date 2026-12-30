@@ -862,6 +862,32 @@ class AgentAction(LuaEmptyTableAsList):
     detail: str | None = None
 
 
+class EquipmentEntry(LuaEmptyTableAsList):
+    """One occupied equipment-grid slot in ``get_agent_status``."""
+
+    name: str = ""
+    quality: str | None = None
+    energy: float | None = None
+    shape: dict[str, int] | None = None
+    position: Position | None = None
+
+
+class AlertExample(LuaEmptyTableAsList):
+    """One example alert of a type in ``get_agent_status``."""
+
+    entity: str | None = None
+    position: Position | None = None
+    tick: int = 0
+
+
+class AlertGroup(LuaEmptyTableAsList):
+    """Alerts grouped by type in ``get_agent_status``."""
+
+    type: str = ""
+    count: int = 0
+    example: AlertExample = AlertExample()
+
+
 class AgentStatusResult(LuaEmptyTableAsList):
     """Response to the ``agent_status`` operation."""
 
@@ -873,6 +899,11 @@ class AgentStatusResult(LuaEmptyTableAsList):
     health: float = 0.0
     inventory: list[InventoryStack] = Field(default_factory=list)
     crafting_queue: list[CraftingQueueItem] = Field(default_factory=list)
+    armor: list[InventoryStack] | None = None
+    equipment: list[EquipmentEntry] | None = None
+    guns: list[InventoryStack] | None = None
+    ammo: list[InventoryStack] | None = None
+    alerts: list[AlertGroup] = Field(default_factory=list)
     action: AgentAction | None = None
     last_action: AgentAction | None = None
 
