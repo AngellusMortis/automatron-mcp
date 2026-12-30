@@ -4,7 +4,16 @@
     ],
     "tagFormat": "test-v${version}",
     "plugins": [
-        "./.release-notes",
+        [
+            "../mcp/.release",
+            {
+                "paths": [
+                    "test/"
+                ]
+            }
+        ],
+        "@semantic-release/changelog",
+        "@semantic-release/git",
         "@semantic-release/github"
     ]
 }

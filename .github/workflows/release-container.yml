@@ -33,20 +33,20 @@ jobs:
       - name: 📦 Install release dependencies
         working-directory: ${{ inputs.container }}
         run: |
-          npm install semantic-release@^24
+          npm install semantic-release@^24 \
+          @semantic-release/changelog@^6 @semantic-release/git@^10
 
       - name: 🚀 Run semantic-release
         id: release
         working-directory: ${{ inputs.container }}
         # semantic-release resolves ./… plugins relative to the config
-        # file, so test/.releaserc's ../mcp/.release-notes works as-is
+        # file, so test/.releaserc's ../mcp/.release works as-is
         run: |
           tag="$(npx semantic-release | grep -oE 'Created tag [^ ]+' | cut -d' ' -f3)"
           if [[ -z "${tag}" ]]; then
-            # tags are immutable: if the changelog's first version is
-            # already tagged, semantic-release is a no-op, so build that
-            # tag instead
-            tag="${{ inputs.container }}-v$(grep -m1 -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' CHANGELOG.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+            # tags are immutable: semantic-release is a no-op when the
+            # last tag already covers every commit, so rebuild it
+            tag="$(git describe --tags --abbrev=0 --match '${{ inputs.container }}-v*')"
           fi
           if [[ -n "${tag}" ]]; then
             echo "tag=${tag}" >> "${GITHUB_OUTPUT}"

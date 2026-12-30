@@ -14,8 +14,9 @@ mod.
 - `factorio-test-runner` — the entrypoint. `test` runs FactorioTest
   headless against a mod and returns its exit code; `server` runs a
   headless server with RCON opt-in; `shell` drops into bash.
-- `CHANGELOG.md`, `.releaserc`, `.release-notes.js` — the changelog
-  drives the `test-v*` release.
+- `CHANGELOG.md`, `.releaserc`, `mcp/.release.js` — semantic-release
+  generates the changelog from commits and drives the `test-v*`
+  release.
 
 Nothing else is baked in. The mod under test (and any dependency zips
 or directories) is mounted under `/mods` at runtime.

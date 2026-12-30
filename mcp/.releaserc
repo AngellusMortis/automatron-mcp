@@ -4,7 +4,17 @@
     ],
     "tagFormat": "mcp-v${version}",
     "plugins": [
-        "./.release-notes",
+        [
+            "./.release",
+            {
+                "paths": [
+                    "mcp/",
+                    ".agents/"
+                ]
+            }
+        ],
+        "@semantic-release/changelog",
+        "@semantic-release/git",
         "@semantic-release/github"
     ]
 }
