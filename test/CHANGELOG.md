@@ -1,3 +1,12 @@
+### Features
+
+- [mod] conversation panel and agent-named chat tags
+- [mcp] Add HTTP support for MCP
+
+### Performance
+
+- [mcp] Reuse connections for RCON
+
 # Changelog
 
 All notable changes are documented here. The format is based on
