@@ -236,10 +236,10 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 
 ### Chat
 
-| Operation        | MCP Tool                                             | Parameters            |
-| ---------------- | ---------------------------------------------------- | --------------------- |
-| `chat_announce`  | [`announce`](../mcp/tools.md#announce)               | `text`                |
-| `chat_say`       | [`say`](../mcp/tools.md#say)                         | `text`, `player`      |
+| Operation       | MCP Tool                               | Parameters       |
+| --------------- | -------------------------------------- | ---------------- |
+| `chat_announce` | [`announce`](../mcp/tools.md#announce) | `text`           |
+| `chat_say`      | [`say`](../mcp/tools.md#say)           | `text`, `player` |
 
 The `chat` scope is `automatron-mcp-chat-enabled` (default on). The
 `agent` scope requires `chat`: when chat is off, the agent scope is
@@ -247,20 +247,39 @@ off too, in the mod and on the MCP server.
 
 ### Diagnostics
 
-| Operation                  | MCP Tool                                             | Parameters                                        |
-| -------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
-| `inspect_area`             | [`inspect_area`](../mcp/tools.md#inspect_area)       | `surface`, `position`, `radius` (64), `limit` (20) |
-| `inspect_power`            | [`inspect_power`](../mcp/tools.md#inspect_power)     | `surface`, `limit` (20)                           |
-| `base_power_overview`      | [`base_power_overview`](../mcp/tools.md#base_power_overview) | `surface`, `limit` (20)                  |
-| `inspect_threats`          | [`inspect_threats`](../mcp/tools.md#inspect_threats) | `surface`, `position`, `radius` (64), `limit` (20) |
-| `inspect_pollution`        | [`inspect_pollution`](../mcp/tools.md#inspect_pollution) | `surface`, `position`, `radius` (64), `limit` (20) |
-| `inspect_defenses`         | [`inspect_defenses`](../mcp/tools.md#inspect_defenses) | `surface`, `position`, `radius` (64), `limit` (20) |
-| `base_defenses_overview`   | [`base_defenses_overview`](../mcp/tools.md#base_defenses_overview) | `surface`, `position`, `radius` (64), `limit` (20) |
-| `logistic_networks`        | [`logistic_networks`](../mcp/tools.md#logistic_networks) | `surface`, `item`, `limit` (20)        |
-| `inspect_transport`        | [`inspect_transport`](../mcp/tools.md#inspect_transport) | `surface`, `position`, `radius` (64), `limit` (20) |
-| `inspect_resources`        | [`inspect_resources`](../mcp/tools.md#inspect_resources) | `surface`, `position`, `radius` (64), `limit` (20) |
-| `base_resources_overview`  | [`base_resources_overview`](../mcp/tools.md#base_resources_overview) | `surface`, `position`, `radius` (64), `limit` (20) |
-| `list_trains`              | [`list_trains`](../mcp/tools.md#list_trains)         | `surface`                                        |
+| Operation                 | MCP Tool                                                             | Parameters                                         |
+| ------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
+| `inspect_area`            | [`inspect_area`](../mcp/tools.md#inspect_area)                       | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_power`           | [`inspect_power`](../mcp/tools.md#inspect_power)                     | `surface`, `limit` (20)                            |
+| `base_power_overview`     | [`base_power_overview`](../mcp/tools.md#base_power_overview)         | `surface`, `limit` (20)                            |
+| `inspect_threats`         | [`inspect_threats`](../mcp/tools.md#inspect_threats)                 | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_pollution`       | [`inspect_pollution`](../mcp/tools.md#inspect_pollution)             | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_defenses`        | [`inspect_defenses`](../mcp/tools.md#inspect_defenses)               | `surface`, `position`, `radius` (64), `limit` (20) |
+| `base_defenses_overview`  | [`base_defenses_overview`](../mcp/tools.md#base_defenses_overview)   | `surface`, `position`, `radius` (64), `limit` (20) |
+| `logistic_networks`       | [`logistic_networks`](../mcp/tools.md#logistic_networks)             | `surface`, `item`, `limit` (20)                    |
+| `inspect_transport`       | [`inspect_transport`](../mcp/tools.md#inspect_transport)             | `surface`, `position`, `radius` (64), `limit` (20) |
+| `inspect_resources`       | [`inspect_resources`](../mcp/tools.md#inspect_resources)             | `surface`, `position`, `radius` (64), `limit` (20) |
+| `base_resources_overview` | [`base_resources_overview`](../mcp/tools.md#base_resources_overview) | `surface`, `position`, `radius` (64), `limit` (20) |
+| `list_trains`             | [`list_trains`](../mcp/tools.md#list_trains)                         | `surface`                                          |
+
+### Chemistry and Regions
+
+| Operation                 | MCP Tool                                                             | Parameters                                           |
+| ------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------- |
+| `fluid_ports`             | [`fluid_ports`](../mcp/tools.md#fluid_ports)                         | `recipe`, `machine`                                  |
+| `compile_chemical_cell`   | [`compile_chemical_cell`](../mcp/tools.md#compile_chemical_cell)     | `recipe`, `machine`, `product`, `rate` (60), `sinks` |
+| `test_chemical_cell`      | [`test_chemical_cell`](../mcp/tools.md#test_chemical_cell)           | `cell_id`, `seconds` (60)                            |
+| `prepare_chemical_cell`   | [`prepare_chemical_cell`](../mcp/tools.md#prepare_chemical_cell)     | `cell_id`, `trial_id`, `seconds` (60), `offset`      |
+| `register_region`         | [`register_region`](../mcp/tools.md#register_region)                 | `name`, `area`, `targets`                            |
+| `world_memory`            | [`world_memory`](../mcp/tools.md#world_memory)                       | `key`, `value`                                       |
+| `world_overview`          | [`world_overview`](../mcp/tools.md#world_overview)                   | none                                                 |
+| `region_scan`             | [`region_scan`](../mcp/tools.md#region_scan)                         | `name`, `surface`                                    |
+| `events_since`            | [`events_since`](../mcp/tools.md#events_since)                       | `after` (0)                                          |
+| `trace_shortage`          | [`trace_shortage`](../mcp/tools.md#trace_shortage)                   | `region`, `recipe`                                   |
+| `compile_production_line` | [`compile_production_line`](../mcp/tools.md#compile_production_line) | `recipe`, `plan_id` (0)                              |
+| `regional_route`          | [`regional_route`](../mcp/tools.md#regional_route)                   | `start`, `end`, `exit_direction` (4)                 |
+| `simulate_line`           | [`simulate_line`](../mcp/tools.md#simulate_line)                     | `line_id`, `seconds` (60)                            |
+| `prepare_validated_line`  | [`prepare_validated_line`](../mcp/tools.md#prepare_validated_line)   | `line_id`, `trial_id`, `offset`                      |
 
 ### Conversation
 

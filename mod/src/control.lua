@@ -15,6 +15,8 @@ local read_metrics = require("tools.read.metrics")
 local read_health = require("tools.read.health")
 local read_snapshots = require("tools.read.snapshots")
 local read_diagnostics = require("tools.read.diagnostics")
+local read_chemistry = require("tools.read.chemistry")
+local read_regions = require("tools.read.regions")
 local chat_tools = require("tools.chat")
 local snapshots = require("lib.snapshots")
 local admin_control = require("tools.admin.control")
@@ -111,6 +113,20 @@ local locale = require("lib.locale")
 ---@field start string?
 ---@field include_locked boolean?
 ---@field speed number?
+---@field machine string?
+---@field product string?
+---@field sinks table<string, string>?
+---@field cell_id integer?
+---@field trial_id integer?
+---@field targets table<string, number>?
+---@field key string?
+---@field value any?
+---@field after integer?
+---@field region string?
+---@field line_id integer?
+---@field route_start MapPosition?
+---@field route_end MapPosition?
+---@field exit_direction integer?
 ---@field tick_paused boolean?
 ---@field parameter string?
 ---@field id string?
@@ -222,6 +238,10 @@ local locale = require("lib.locale")
 ---@field built? table<integer, boolean> -- unit_number -> placed by the synthetic (place_entity)
 ---@field snapshots? table<string, SnapshotRecord[]>
 ---@field chat_last? table<string, integer>
+---@field chemical_cells? table<integer, table<string, any>>
+---@field chemical_cell_counter? integer
+---@field regions? table<string, any>
+---@field production_line_counter? integer
 ---@field snapshot_counter? integer
 ---@return AutomatronState
 local function state()
@@ -252,6 +272,8 @@ if script.active_mods["factorio-test"] then
     "tools/read/metrics.lua", read_metrics, "tools/read/health.lua", read_health,
     "tools/read/snapshots.lua", read_snapshots,
     "tools/read/diagnostics.lua", read_diagnostics,
+    "tools/read/chemistry.lua", read_chemistry,
+    "tools/read/regions.lua", read_regions,
     "tools/chat.lua", chat_tools,
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
@@ -268,7 +290,7 @@ local operation_groups = {
   player_configuration.operations, read_world.operations, read_attention.operations,
   read_blueprints.operations, read_plans.operations, read_production.operations,
   read_metrics.operations, read_health.operations, read_snapshots.operations,
-  read_diagnostics.operations,
+  read_diagnostics.operations, read_chemistry.operations, read_regions.operations,
   chat_tools.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
   write_trains.operations, admin_control.operations, write_control.operations,

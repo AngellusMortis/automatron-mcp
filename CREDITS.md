@@ -80,11 +80,11 @@ Both parts are snapshots of published artifacts and carry no upstream git histor
 Snapshots (`snapshot_create`, `snapshot_list`, `snapshot_diff`) and chat
 (`chat_announce`, `chat_say`) are ported from MCP Advisor 0.1.0 by Seadhaler.
 
-| Item       | Value                                        |
-| ---------- | -------------------------------------------- |
-| Author     | Seadhaler                                    |
-| Mod Portal | https://mods.factorio.com/mod/mcp-advisor    |
-| License    | MIT                                          |
+| Item       | Value                                     |
+| ---------- | ----------------------------------------- |
+| Author     | Seadhaler                                 |
+| Mod Portal | https://mods.factorio.com/mod/mcp-advisor |
+| License    | MIT                                       |
 
 ## Factorio MCP (Diagnostics)
 
@@ -93,9 +93,23 @@ Diagnostics (`inspect_power`, `inspect_threats`, `inspect_pollution`,
 `inspect_resources`, `list_trains`) are ported from Factorio MCP 0.3.0
 by OLDIN_.
 
-| Item       | Value                                       |
-| ---------- | ------------------------------------------- |
-| Author     | OLDIN_                                      |
-| Mod Portal | https://mods.factorio.com/mod/factorio-mcp  |
-| Source     | https://github.com/OLDIN/factorio-mcp       |
-| License    | MIT                                         |
+| Item       | Value                                      |
+| ---------- | ------------------------------------------ |
+| Author     | OLDIN_                                     |
+| Mod Portal | https://mods.factorio.com/mod/factorio-mcp |
+| Source     | https://github.com/OLDIN/factorio-mcp      |
+| License    | MIT                                        |
+
+## Orbit Factory MCP
+
+Chemical cells (`fluid_ports`, `compile_chemical_cell`,
+`test_chemical_cell`, `prepare_chemical_cell`) and regions
+(`register_region`, `world_memory`, `world_overview`, `region_scan`,
+`events_since`, `trace_shortage`, `compile_production_line`,
+`regional_route`, `simulate_line`, `prepare_validated_line`) are ported
+from Orbit Factory MCP 1.0.0.
+
+| Item       | Value                                           |
+| ---------- | ----------------------------------------------- |
+| Mod Portal | https://mods.factorio.com/mod/orbit-factory-mcp |
+| License    | MIT                                             |

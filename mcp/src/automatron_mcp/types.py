@@ -1193,6 +1193,93 @@ class DiagnosticsResult(LuaEmptyTableAsList):
     item_across: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class FluidPortsResult(LuaEmptyTableAsList):
+    """Response to ``fluid_ports``."""
+
+    recipe: str = ""
+    machine: str = ""
+    inputs: list[dict[str, Any]] = Field(default_factory=list)
+    outputs: list[dict[str, Any]] = Field(default_factory=list)
+    connections: list[dict[str, Any]] = Field(default_factory=list)
+    category: str = ""
+
+
+class ChemicalCellResult(LuaEmptyTableAsList):
+    """Response to a chemical cell operation."""
+
+    id: int = 0
+    recipe: str = ""
+    machine: str = ""
+    product: str = ""
+    rate: float = 0.0
+    machines: int = 0
+    byproducts: list[dict[str, Any]] = Field(default_factory=list)
+    tick: int = 0
+    cell_id: int = 0
+    trial_id: int = 0
+    ready: bool = False
+    placements: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ChemicalCellTestResult(LuaEmptyTableAsList):
+    """Response to ``test_chemical_cell``."""
+
+    cell_id: int = 0
+    seconds: float = 0.0
+    ok: bool = False
+    issues: list[str] = Field(default_factory=list)
+
+
+class RegionResult(LuaEmptyTableAsList):
+    """Response to a region operation."""
+
+    name: str = ""
+    area: list[float] = Field(default_factory=list)
+    targets: dict[str, float] = Field(default_factory=dict)
+    tick: int = 0
+    counts: dict[str, int] = Field(default_factory=dict)
+    production: dict[str, float] = Field(default_factory=dict)
+    region: str = ""
+    recipe: str = ""
+    clues: list[str] = Field(default_factory=list)
+    start: dict[str, float] = Field(default_factory=dict)
+    end: dict[str, float] = Field(default_factory=dict)
+    distance: float = 0.0
+    exit_direction: int = 0
+
+
+class WorldMemoryResult(LuaEmptyTableAsList):
+    """Response to ``world_memory``."""
+
+    memory: dict[str, Any] = Field(default_factory=dict)
+    key: str = ""
+    value: Any = None
+
+
+class WorldOverviewResult(LuaEmptyTableAsList):
+    """Response to ``world_overview`` / ``events_since``."""
+
+    regions: list[RegionResult] = Field(default_factory=list)
+    tick: int = 0
+    event_count: int = 0
+    events: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ProductionLineResult(LuaEmptyTableAsList):
+    """Response to a production line operation."""
+
+    id: int = 0
+    recipe: str = ""
+    plan_id: int = 0
+    tick: int = 0
+    line_id: int = 0
+    seconds: float = 0.0
+    trial_id: int = 0
+    ok: bool = False
+    ready: bool = False
+    offset: dict[str, float] = Field(default_factory=dict)
+
+
 class ChatResult(LuaEmptyTableAsList):
     """Response to ``chat_announce`` / ``chat_say``."""
 

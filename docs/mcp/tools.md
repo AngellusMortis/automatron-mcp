@@ -72,57 +72,71 @@ engineer is dead.
 
 ## Tool Index
 
-| Tool                                          | Operation             | Purpose                                                   | Kind   |
-| --------------------------------------------- | --------------------- | --------------------------------------------------------- | ------ |
-| [`automatron_ping`](#automatron_ping)         | `ping`                | Check the connection and list the operations              | read   |
-| [`get_world`](#get_world)                     | `world`               | List surfaces, players and forces                         | read   |
-| [`observe`](#observe)                         | `observe`             | List the entities in an area                              | read   |
-| [`inspect_entity`](#inspect_entity)           | `inspect_entity`      | Read one entity in detail                                 | read   |
-| [`inspect_flow`](#inspect_flow)               | `inspect_flow`        | Read the belt lanes and fluid ports of one entity         | read   |
-| [`get_agent_status`](#get_agent_status)       | `agent_status`        | Read the engineer                                         | player |
-| [`respawn_agent`](#respawn_agent)             | `respawn_agent`       | Replace a dead engineer                                   | player |
-| [`rename_agent`](#rename_agent)               | `rename_agent`        | Rename the engineer                                       | player |
-| [`set_agent_color`](#set_agent_color)         | `set_agent_color`     | Set the engineer's color                                  | player |
-| [`move_to`](#move_to)                         | `move_to`             | Walk to a position                                        | player |
-| [`craft`](#craft)                             | `craft`               | Queue hand crafting                                       | player |
-| [`shoot_at`](#shoot_at)                       | `shoot_at`            | Shoot toward a position                                   | player |
-| [`get_action_status`](#get_action_status)     | `action_status`       | Read the state of an action                               | player |
-| [`cancel_action`](#cancel_action)             | `cancel_action`       | Stop the running action                                   | player |
-| [`preflight_action`](#preflight_action)       | `preflight_action`    | Check a placement or a pickup without doing it            | player |
-| [`place_entity`](#place_entity)               | `place_entity`        | Build one entity from the inventory                       | player |
-| [`transfer_items`](#transfer_items)           | `transfer_items`      | Move items to or from an entity                           | player |
-| [`configure_entity`](#configure_entity)       | `configure_entity`    | Set a recipe, direction, station name or control behavior | player |
-| [`mine_entity`](#mine_entity)                 | `mine_entity`         | Mine a resource or pick up a structure                    | player |
-| [`deconstruct_entity`](#deconstruct_entity)   | `deconstruct_entity`  | Mark an entity for deconstruction, then mine it           | player |
-| [`list_prototypes`](#list_prototypes)         | `prototypes`          | List loaded prototypes                                    | read   |
-| [`list_recipes`](#list_recipes)               | `recipes`             | List recipes with ingredients and products                | read   |
-| [`research`](#research)                       | `research`            | Read research and queue a technology                      | write  |
-| [`production_stats`](#production_stats)       | `production_stats`    | Read per-surface production and consumption flow counts   | read   |
-| [`attention`](#attention)                     | `attention`           | Compact, attention-focused perception of the base         | read   |
-| [`plan_production`](#plan_production)         | `plan_production`     | Plan production of an item at a rate, read-only           | read   |
-| [`trains`](#trains)                           | `trains`              | List trains and change one                                | write  |
-| [`blueprint_catalog`](#blueprint_catalog)     | `blueprint_catalog`   | List blueprints and books                                 | read   |
-| [`capture_blueprint`](#capture_blueprint)     | `blueprint_capture`   | Make a blueprint of an area                               | write  |
-| [`import_blueprint`](#import_blueprint)       | `blueprint_import`    | Store a blueprint string                                  | write  |
-| [`export_blueprint`](#export_blueprint)       | `blueprint_export`    | Get the string of a blueprint                             | read   |
-| [`inspect_blueprint`](#inspect_blueprint)     | `blueprint_inspect`   | Summarise a blueprint                                     | read   |
-| [`find_sites`](#find_sites)                   | `find_sites`          | Find free spots for a blueprint                           | read   |
-| [`create_plan`](#create_plan)                 | `plan_create`         | Freeze blueprint placements as a plan                     | write  |
-| [`inspect_plan`](#inspect_plan)               | `plan_inspect`        | Read a plan                                               | read   |
-| [`preview_plan`](#preview_plan)               | `plan_preview`        | Draw the footprints of a plan                             | read   |
-| [`apply_plan`](#apply_plan)                   | `plan_apply`          | Place a plan as ghosts                                    | write  |
-| [`request_camera_shot`](#request_camera_shot) | `camera_shot`         | Ask a player's client for a screenshot                    | read   |
-| [`server_status`](#server_status)             | `server_status`       | Read server status and difficulty                         | read   |
-| [`performance_metrics`](#performance_metrics) | `performance_metrics` | Read UPS, game speed and tick pause state                 | read   |
-| [`memory_metrics`](#memory_metrics)           | `memory_metrics`      | Read surface chunks, research queues and host RSS         | read   |
-| [`entity_metrics`](#entity_metrics)           | `entity_metrics`      | Read a per-surface entity census                          | read   |
-| [`health`](#health)                           | `health`              | Runs the mod.s built-in checks                            | read   |
-| [`execute_command`](#execute_command)         | `execute_command`     | Run a console command                                     | admin  |
-| [`set_game_speed`](#set_game_speed)           | `set_game_speed`      | Set the game speed, clamped to 0.01 to 1000               | admin  |
-| [`set_tick_paused`](#set_tick_paused)         | `set_tick_paused`     | Pause or resume the game tick                             | admin  |
-| [`save_game`](#save_game)                     | `save_game`           | Save the game                                             | write  |
-| [`execute_lua`](#execute_lua)                 | none                  | Run arbitrary Lua                                         | admin  |
-| [`register_agent`](#register_agent)           | `register_agent`      | Register an agent and its allowed players                 | agent  |
+| Tool                                                  | Operation                 | Purpose                                                   | Kind   |
+| ----------------------------------------------------- | ------------------------- | --------------------------------------------------------- | ------ |
+| [`automatron_ping`](#automatron_ping)                 | `ping`                    | Check the connection and list the operations              | read   |
+| [`get_world`](#get_world)                             | `world`                   | List surfaces, players and forces                         | read   |
+| [`observe`](#observe)                                 | `observe`                 | List the entities in an area                              | read   |
+| [`inspect_entity`](#inspect_entity)                   | `inspect_entity`          | Read one entity in detail                                 | read   |
+| [`inspect_flow`](#inspect_flow)                       | `inspect_flow`            | Read the belt lanes and fluid ports of one entity         | read   |
+| [`get_agent_status`](#get_agent_status)               | `agent_status`            | Read the engineer                                         | player |
+| [`respawn_agent`](#respawn_agent)                     | `respawn_agent`           | Replace a dead engineer                                   | player |
+| [`rename_agent`](#rename_agent)                       | `rename_agent`            | Rename the engineer                                       | player |
+| [`set_agent_color`](#set_agent_color)                 | `set_agent_color`         | Set the engineer's color                                  | player |
+| [`move_to`](#move_to)                                 | `move_to`                 | Walk to a position                                        | player |
+| [`craft`](#craft)                                     | `craft`                   | Queue hand crafting                                       | player |
+| [`shoot_at`](#shoot_at)                               | `shoot_at`                | Shoot toward a position                                   | player |
+| [`get_action_status`](#get_action_status)             | `action_status`           | Read the state of an action                               | player |
+| [`cancel_action`](#cancel_action)                     | `cancel_action`           | Stop the running action                                   | player |
+| [`preflight_action`](#preflight_action)               | `preflight_action`        | Check a placement or a pickup without doing it            | player |
+| [`place_entity`](#place_entity)                       | `place_entity`            | Build one entity from the inventory                       | player |
+| [`transfer_items`](#transfer_items)                   | `transfer_items`          | Move items to or from an entity                           | player |
+| [`configure_entity`](#configure_entity)               | `configure_entity`        | Set a recipe, direction, station name or control behavior | player |
+| [`mine_entity`](#mine_entity)                         | `mine_entity`             | Mine a resource or pick up a structure                    | player |
+| [`deconstruct_entity`](#deconstruct_entity)           | `deconstruct_entity`      | Mark an entity for deconstruction, then mine it           | player |
+| [`list_prototypes`](#list_prototypes)                 | `prototypes`              | List loaded prototypes                                    | read   |
+| [`list_recipes`](#list_recipes)                       | `recipes`                 | List recipes with ingredients and products                | read   |
+| [`research`](#research)                               | `research`                | Read research and queue a technology                      | write  |
+| [`production_stats`](#production_stats)               | `production_stats`        | Read per-surface production and consumption flow counts   | read   |
+| [`attention`](#attention)                             | `attention`               | Compact, attention-focused perception of the base         | read   |
+| [`plan_production`](#plan_production)                 | `plan_production`         | Plan production of an item at a rate, read-only           | read   |
+| [`trains`](#trains)                                   | `trains`                  | List trains and change one                                | write  |
+| [`blueprint_catalog`](#blueprint_catalog)             | `blueprint_catalog`       | List blueprints and books                                 | read   |
+| [`capture_blueprint`](#capture_blueprint)             | `blueprint_capture`       | Make a blueprint of an area                               | write  |
+| [`import_blueprint`](#import_blueprint)               | `blueprint_import`        | Store a blueprint string                                  | write  |
+| [`export_blueprint`](#export_blueprint)               | `blueprint_export`        | Get the string of a blueprint                             | read   |
+| [`inspect_blueprint`](#inspect_blueprint)             | `blueprint_inspect`       | Summarise a blueprint                                     | read   |
+| [`find_sites`](#find_sites)                           | `find_sites`              | Find free spots for a blueprint                           | read   |
+| [`create_plan`](#create_plan)                         | `plan_create`             | Freeze blueprint placements as a plan                     | write  |
+| [`inspect_plan`](#inspect_plan)                       | `plan_inspect`            | Read a plan                                               | read   |
+| [`preview_plan`](#preview_plan)                       | `plan_preview`            | Draw the footprints of a plan                             | read   |
+| [`apply_plan`](#apply_plan)                           | `plan_apply`              | Place a plan as ghosts                                    | write  |
+| [`request_camera_shot`](#request_camera_shot)         | `camera_shot`             | Ask a player's client for a screenshot                    | read   |
+| [`server_status`](#server_status)                     | `server_status`           | Read server status and difficulty                         | read   |
+| [`performance_metrics`](#performance_metrics)         | `performance_metrics`     | Read UPS, game speed and tick pause state                 | read   |
+| [`memory_metrics`](#memory_metrics)                   | `memory_metrics`          | Read surface chunks, research queues and host RSS         | read   |
+| [`entity_metrics`](#entity_metrics)                   | `entity_metrics`          | Read a per-surface entity census                          | read   |
+| [`health`](#health)                                   | `health`                  | Runs the mod.s built-in checks                            | read   |
+| [`execute_command`](#execute_command)                 | `execute_command`         | Run a console command                                     | admin  |
+| [`set_game_speed`](#set_game_speed)                   | `set_game_speed`          | Set the game speed, clamped to 0.01 to 1000               | admin  |
+| [`set_tick_paused`](#set_tick_paused)                 | `set_tick_paused`         | Pause or resume the game tick                             | admin  |
+| [`save_game`](#save_game)                             | `save_game`               | Save the game                                             | write  |
+| [`execute_lua`](#execute_lua)                         | none                      | Run arbitrary Lua                                         | admin  |
+| [`register_agent`](#register_agent)                   | `register_agent`          | Register an agent and its allowed players                 | agent  |
+| [`fluid_ports`](#fluid_ports)                         | `fluid_ports`             | Read a fluid recipe's ports and a machine's fluidbox      | read   |
+| [`compile_chemical_cell`](#compile_chemical_cell)     | `compile_chemical_cell`   | Compile a rate-sized chemical cell                        | read   |
+| [`test_chemical_cell`](#test_chemical_cell)           | `test_chemical_cell`      | Test a chemical cell for unlocks and sinks                | read   |
+| [`prepare_chemical_cell`](#prepare_chemical_cell)     | `prepare_chemical_cell`   | Prepare a tested chemical cell for placement              | read   |
+| [`register_region`](#register_region)                 | `register_region`         | Register a named region with targets                      | read   |
+| [`world_memory`](#world_memory)                       | `world_memory`            | Read or write the world memory store                      | read   |
+| [`world_overview`](#world_overview)                   | `world_overview`          | List registered regions                                   | read   |
+| [`region_scan`](#region_scan)                         | `region_scan`             | Scan a region: counts and target production               | read   |
+| [`events_since`](#events_since)                       | `events_since`            | List recorded events after an id                          | read   |
+| [`trace_shortage`](#trace_shortage)                   | `trace_shortage`          | Trace a shortage in a region                              | read   |
+| [`compile_production_line`](#compile_production_line) | `compile_production_line` | Compile a production line record                          | read   |
+| [`regional_route`](#regional_route)                   | `regional_route`          | Route between two points                                  | read   |
+| [`simulate_line`](#simulate_line)                     | `simulate_line`           | Simulate a production line                                | read   |
+| [`prepare_validated_line`](#prepare_validated_line)   | `prepare_validated_line`  | Prepare a validated line for placement                    | read   |
 
 ## Connection and World
 
@@ -1370,6 +1384,146 @@ Alias of `inspect_resources`.
 
 Lists trains, problem trains first: no path, destination full, no
 schedule, long waits.
+
+## Chemistry and Regions
+
+### `fluid_ports`
+
+**operation**: **fluid_ports**
+
+**scope**: **read**
+
+Read a recipe's fluid inputs and outputs and a machine's fluidbox
+connections.
+
+Takes `recipe` and `machine`.
+
+### `compile_chemical_cell`
+
+**operation**: **compile_chemical_cell**
+
+**scope**: **read**
+
+Compile a rate-sized chemical cell: machine count and byproduct
+sinks for a fluid recipe.
+
+Takes `recipe`, `machine`, `product`, `rate` (60) and optional
+`sinks`.
+
+### `test_chemical_cell`
+
+**operation**: **test_chemical_cell**
+
+**scope**: **read**
+
+Test a compiled cell: recipe unlocked and every byproduct has a
+sink.
+
+Takes `cell_id` and `seconds` (60).
+
+### `prepare_chemical_cell`
+
+**operation**: **prepare_chemical_cell**
+
+**scope**: **read**
+
+Prepare a tested cell for placement. Fails if the cell fails its
+test.
+
+Takes `cell_id`, `trial_id`, `seconds` (60) and optional `offset`.
+
+### `register_region`
+
+**operation**: **register_region**
+
+**scope**: **read**
+
+Register a named region with an area and production targets.
+
+Takes `name`, `area` and optional `targets`.
+
+### `world_memory`
+
+**operation**: **world_memory**
+
+**scope**: **read**
+
+Read or write the world memory key/value store. No key returns
+the whole store; a key with no value reads it; both write it.
+
+### `world_overview`
+
+**operation**: **world_overview**
+
+**scope**: **read**
+
+List registered regions and the event counter. Takes no
+parameters.
+
+### `region_scan`
+
+**operation**: **region_scan**
+
+**scope**: **read**
+
+Scan a registered region: entity counts and target production.
+
+Takes `name` and optional `surface`.
+
+### `events_since`
+
+**operation**: **events_since**
+
+**scope**: **read**
+
+List recorded events with an id greater than `after` (0).
+
+### `trace_shortage`
+
+**operation**: **trace_shortage**
+
+**scope**: **read**
+
+Trace a shortage in a region: clues from the recipe's unlock
+state and ingredients.
+
+Takes `region` and `recipe`.
+
+### `compile_production_line`
+
+**operation**: **compile_production_line**
+
+**scope**: **read**
+
+Compile a production line record for a recipe. Takes `recipe`
+and optional `plan_id`.
+
+### `regional_route`
+
+**operation**: **regional_route**
+
+**scope**: **read**
+
+Route between two points: distance and exit direction. Takes
+`start`, `end` and optional `exit_direction` (4).
+
+### `simulate_line`
+
+**operation**: **simulate_line**
+
+**scope**: **read**
+
+Simulate a compiled production line. Takes `line_id` and
+`seconds` (60).
+
+### `prepare_validated_line`
+
+**operation**: **prepare_validated_line**
+
+**scope**: **read**
+
+Prepare a validated production line for placement. Takes
+`line_id`, `trial_id` and optional `offset`.
 
 ## Chat
 
