@@ -103,6 +103,7 @@ engineer is dead.
 | [`find_recipes`](#find_recipes)                       | `find_recipes`            | Find recipes by name, product or ingredient               | read   |
 | [`recipe_machines`](#recipe_machines)                 | `recipe_machines`         | Machines that can run a recipe                            | read   |
 | [`recipe_details`](#recipe_details)                   | `recipe_details`          | One recipe's full data, with per-minute rates             | read   |
+| [`game_reference`](#game_reference)                   | `game_reference`          | The game's own prototype data, cached per mod set         | read   |
 | [`production_sample`](#production_sample)             | `production_sample`       | Sample production/consumption flow over a window          | read   |
 | [`belt_route`](#belt_route)                           | `belt_route`              | A straight-line belt route between two positions          | read   |
 | [`make_blueprint`](#make_blueprint)                   | `make_blueprint`          | Create a blueprint job                                    | write  |
@@ -863,6 +864,30 @@ Returns one recipe's full data, with per-minute ingredient and product rates.
 Returns `name`, `enabled`, `categories`, `energy`, `main_product`, `hidden`,
 `requester`, and `ingredients` and `products` (each with `name`, `type`,
 `count` and `per_minute`).
+
+### `game_reference`
+
+**operation**: **game_reference**
+
+**scope**: **read**
+
+Returns the game's own prototype data for the loaded mod set, cached per
+mod set and rebuilt only when the mod set changes. `kind` is `entity`
+(default), `item`, `recipe`, `technology`, `tile`, `fluid`, `module`,
+`quality` or `planet`. Entities carry `mine_time`, `minable` and
+`minable_results` (yield), `collision_box`, `crafting_speed`,
+`module_slots`, `pollution` and `energy_source`; other kinds carry their
+own fields (see the `game_reference` operation). Paginated like
+`list_prototypes`.
+
+| Parameter | Type    | Default  | Description                                    |
+| --------- | ------- | -------- | ---------------------------------------------- |
+| `kind`    | string  | `entity` | Kind of prototype data to return               |
+| `query`   | string  | unset    | Case-sensitive substring of the prototype name |
+| `offset`  | integer | `0`      | Entries to skip                                |
+| `limit`   | integer | `100`    | Page size, at most 1000                        |
+
+Returns `kind`, `entries`, `total` and `next_offset`.
 
 ### `production_sample`
 

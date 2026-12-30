@@ -493,6 +493,72 @@ class RecipesResult(LuaEmptyTableAsList):
     next_offset: int | None = None
 
 
+class MinableResult(LuaEmptyTableAsList):
+    """One mining yield in a ``game_reference`` entity entry."""
+
+    name: str = ""
+    count: float = 0.0
+
+
+class EnergySource(LuaEmptyTableAsList):
+    """An entity's energy source type and usage."""
+
+    type: str | None = None
+    usage: float | None = None
+
+
+class ReferenceCost(LuaEmptyTableAsList):
+    """A technology's research cost."""
+
+    count: int | None = None
+    ingredients: list[Any] = Field(default_factory=list)
+    energy: float | None = None
+
+
+class ReferenceEntry(LuaEmptyTableAsList):
+    """One ``game_reference`` entry; only the fields for its kind are set."""
+
+    name: str = ""
+    type: str | None = None
+    collision_box: BoundingBox | None = None
+    mine_time: float | None = None
+    minable: bool | None = None
+    minable_results: list[MinableResult] | None = None
+    crafting_speed: float | None = None
+    module_slots: int | None = None
+    pollution: float | None = None
+    energy_source: EnergySource | None = None
+    stack_size: int | None = None
+    place_result: str | None = None
+    ingredients: list[Ingredient] = Field(default_factory=list)
+    products: list[Product] = Field(default_factory=list)
+    energy: float | None = None
+    categories: list[str] = Field(default_factory=list)
+    cost: ReferenceCost | None = None
+    prerequisites: list[str] = Field(default_factory=list)
+    unlocks: list[str] = Field(default_factory=list)
+    base_temperature: float | None = None
+    heat_capacity: float | None = None
+    flow: float | None = None
+    tier: int | None = None
+    category: str | None = None
+    effect: dict[str, Any] | None = None
+    level: int | None = None
+    order: str | None = None
+    gravity: float | None = None
+    temperature: float | None = None
+    surface_properties: dict[str, Any] | None = None
+
+
+class GameReferenceResult(LuaEmptyTableAsList):
+    """Response to the ``game_reference`` operation."""
+
+    kind: str = ""
+    entries: list[ReferenceEntry] = Field(default_factory=list)
+    total: int = 0
+    next_offset: int | None = None
+
+
 class ProductionStatsResult(LuaEmptyTableAsList):
     """Response to the ``production_stats`` operation."""
 

@@ -17,6 +17,7 @@ local read_snapshots = require("tools.read.snapshots")
 local read_diagnostics = require("tools.read.diagnostics")
 local read_chemistry = require("tools.read.chemistry")
 local read_recipes = require("tools.read.recipes")
+local read_reference = require("tools.read.reference")
 local read_jobs = require("tools.read.jobs")
 local read_regions = require("tools.read.regions")
 local chat_tools = require("tools.chat")
@@ -258,6 +259,7 @@ local locale = require("lib.locale")
 ---@field production_samples? table<string, table<string, any>>
 ---@field jobs? table<integer, table<string, any>>
 ---@field job_counter? integer
+---@field reference? table<string, any>
 ---@return AutomatronState
 local function state()
   storage.automatron_mcp = storage.automatron_mcp or {
@@ -289,6 +291,7 @@ if script.active_mods["factorio-test"] then
     "tools/read/diagnostics.lua", read_diagnostics,
     "tools/read/chemistry.lua", read_chemistry,
     "tools/read/recipes.lua", read_recipes,
+    "tools/read/reference.lua", read_reference,
     "tools/read/jobs.lua", read_jobs,
     "tools/read/regions.lua", read_regions,
     "tools/chat.lua", chat_tools,
@@ -312,7 +315,7 @@ local operation_groups = {
   read_blueprints.operations, read_plans.operations, read_production.operations,
   read_metrics.operations, read_health.operations, read_snapshots.operations,
   read_diagnostics.operations, read_chemistry.operations, read_regions.operations,
-  read_recipes.operations, read_jobs.operations,
+  read_recipes.operations, read_jobs.operations, read_reference.operations,
   chat_tools.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
   write_trains.operations, write_snapshots.operations, write_chemistry.operations,

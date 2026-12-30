@@ -14,7 +14,7 @@ holds all game logic and all state.
 
 ## What It Does
 
-- Declares 100 tools. Each one forwards to a single mod operation and returns the mod's
+- Declares 101 tools. Each one forwards to a single mod operation and returns the mod's
   `result` validated into a Pydantic model from `types.py`, delivered as structured
   output. [MCP Tools](tools.md) documents every tool.
 - Talks to Factorio over RCON, one command at a time, reusing a single authenticated
