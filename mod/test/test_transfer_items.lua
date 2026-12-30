@@ -30,6 +30,24 @@ describe("transfer_items and entity_inventory", function()
     assert.are.equal(from.destination_count, 4)
   end)
 
+  test("transfer_items rejects a target out of reach", function()
+    local a = agent()
+    local chest = a.surface.create_entity{name = "wooden-chest",
+      position = {x = a.position.x + 40, y = a.position.y + 40}, force = a.force}
+    assert.is_truthy(chest)
+    assert.is_false(pcall(invoke, "transfer_items", {unit_number = chest.unit_number,
+      direction = "from_entity", item = "iron-plate", count = 1}))
+  end)
+
+  test("transfer_items rejects a human player's character", function()
+    local a = agent()
+    local human = a.surface.create_entity{name = "character",
+      position = {x = a.position.x + 1, y = a.position.y}, force = "player"}
+    assert.is_truthy(human)
+    assert.is_false(pcall(invoke, "transfer_items", {unit_number = human.unit_number,
+      direction = "from_entity", item = "iron-plate", count = 1}))
+  end)
+
   test("entity_inventory reports free slots before the bar only", function()
     -- count_empty_stacks ignores bar limits, so free_slots must count
     -- only the empty stacks before the bar.

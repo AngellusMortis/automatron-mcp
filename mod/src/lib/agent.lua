@@ -369,6 +369,11 @@ local function transfer_target(s, a, p, allow_position_only)
   end
   if not entity or not entity.valid then return nil, "target_missing" end
   if entity.surface ~= a.surface then return entity, "wrong_surface" end
+  -- A human's inventory lives on their character (or corpse): taking
+  -- from it would be stealing, not playing like a player.
+  if entity.type == "character-corpse" or (entity.type == "character" and entity ~= a) then
+    return entity, "human_player"
+  end
   if id and (entity.unit_number ~= id or (name and entity.name ~= name) or
     (pos and not same_position(entity.position, pos))) then
     return nil, "target_missing"
@@ -380,6 +385,7 @@ local transfer_target_errors = {
   target_missing = "Target no longer exists",
   wrong_surface = "Target is on another surface",
   out_of_reach = "Target is outside interaction reach",
+  human_player = "Target is a human player's character",
 }
 
 local function tick(s)
