@@ -1,3 +1,7 @@
+# Changelog
+
+## 0.2.0
+
 ### Features
 
 - [mcp] Add play-factorio skill
@@ -39,15 +43,7 @@
 
 - [mcp] Refactor MCP tools into their own modules
 
-# Changelog
-
-All notable changes to the MCP server are documented here. The format is
-based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
-this project adheres to [Semantic Versioning](https://semver.org/).
-
-## [Unreleased]
-
-## [0.1.2] - 2026-12-26
+## 0.1.2
 
 ### Changed
 
@@ -55,14 +51,14 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   `linux/arm64` (multi-platform, via QEMU emulation), so arm64 hosts
   can pull and run it natively.
 
-## [0.1.1] - 2026-12-26
+## 0.1.1
 
 ### Fixed
 
 - The container build is dispatched on the release tag, not `master`,
   so the `mcp-v*` image is built and pushed from the tagged commit.
 
-## [0.1.0] - 2026-12-26
+## 0.1.0
 
 ### Added
 
