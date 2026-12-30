@@ -789,6 +789,17 @@ Reads per-surface production and consumption flow counts for one item.
 Returns `produced` (the input count), `consumed` (the output count), the
 `item` and `surface`, and the current `tick`.
 
+### `list_platforms`
+
+**operation**: **list_platforms**
+
+**scope**: **read**
+
+Lists every space platform: `name`, `state`, `position`, `speed`,
+`damage` (damaged tiles), `hub_stocks`, `unit_number` and `surface_index`.
+
+Returns `platforms` and `total`.
+
 ### `attention`
 
 **operation**: **attention**

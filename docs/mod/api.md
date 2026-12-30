@@ -207,6 +207,7 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 | `recipe_details`    | [`recipe_details`](../mcp/tools.md#recipe_details)       | `recipe`, `force`                                                                               |                 |
 | `game_reference`    | [`game_reference`](../mcp/tools.md#game_reference)       | `kind` (`entity`), `query`, `offset` (0), `limit` (100)                                         |                 |
 | `research_status`   | [`research_status`](../mcp/tools.md#research_status)     | `force`, `technology`                                                                           |                 |
+| `list_platforms`    | [`list_platforms`](../mcp/tools.md#list_platforms)       | none                                                                                            |                 |
 | `production_sample` | [`production_sample`](../mcp/tools.md#production_sample) | `item`, `force`, `surface`, `window`                                                            |                 |
 | `belt_route`        | [`belt_route`](../mcp/tools.md#belt_route)               | `from_position`, `to_position`, `surface`                                                       |                 |
 | `make_blueprint`    | [`make_blueprint`](../mcp/tools.md#make_blueprint)       | `name`, `entities`, `surface`, `position`                                                       |                 |

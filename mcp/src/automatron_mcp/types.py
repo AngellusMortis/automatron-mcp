@@ -588,6 +588,33 @@ class ResearchStatusResult(LuaEmptyTableAsList):
     technology: ResearchTechnology | None = None
 
 
+class DamagedTile(LuaEmptyTableAsList):
+    """One damaged tile on a space platform."""
+
+    position: Position = Position(x=0.0, y=0.0)
+    damage: float = 0.0
+
+
+class PlatformEntry(LuaEmptyTableAsList):
+    """One space platform in ``list_platforms``."""
+
+    name: str = ""
+    state: str | None = None
+    position: Position | None = None
+    speed: float | None = None
+    damage: list[DamagedTile] = Field(default_factory=list)
+    hub_stocks: list[InventoryStack] = Field(default_factory=list)
+    unit_number: int | None = None
+    surface_index: int = 0
+
+
+class PlatformsResult(LuaEmptyTableAsList):
+    """Response to the ``list_platforms`` operation."""
+
+    platforms: list[PlatformEntry] = Field(default_factory=list)
+    total: int = 0
+
+
 class ProductionStatsResult(LuaEmptyTableAsList):
     """Response to the ``production_stats`` operation."""
 
