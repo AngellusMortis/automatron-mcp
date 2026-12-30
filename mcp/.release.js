@@ -119,8 +119,8 @@ async function releaseCommits(lastRelease, { paths }) {
     return commits;
 }
 
-async function analyzeCommits(_, { lastRelease, options }) {
-    const commits = await releaseCommits(lastRelease, options);
+async function analyzeCommits(pluginConfig, { lastRelease }) {
+    const commits = await releaseCommits(lastRelease, pluginConfig);
     if (commits.some((commit) => commit.breaking)) {
         return "major";
     }
@@ -136,8 +136,8 @@ async function analyzeCommits(_, { lastRelease, options }) {
     return null;
 }
 
-async function generateNotes(_, { lastRelease, nextRelease, options }) {
-    const commits = await releaseCommits(lastRelease, options);
+async function generateNotes(pluginConfig, { lastRelease, nextRelease }) {
+    const commits = await releaseCommits(lastRelease, pluginConfig);
     const grouped = new Map();
     for (const commit of commits) {
         const section = SECTIONS[commit.type];
