@@ -329,6 +329,21 @@ local operation_groups = {
 for _, group in ipairs(operation_groups) do
   for name, handler in pairs(group) do operations[name] = handler end
 end
+-- Reads are safe to run again, so a retried read may re-run and its
+-- response never enters the cache. The choice depends only on the
+-- operation name, so every peer stores the same thing.
+local uncached = {}
+for _, group in ipairs{
+  scopes.operations,
+  read_world.operations, read_attention.operations, read_blueprints.operations,
+  read_plans.operations, read_production.operations, read_metrics.operations,
+  read_health.operations, read_snapshots.operations, read_diagnostics.operations,
+  read_chemistry.operations, read_regions.operations, read_recipes.operations,
+  read_jobs.operations, read_reference.operations, read_research.operations,
+  read_platforms.operations} do
+  for name in pairs(group) do uncached[name] = true end
+end
+uncached.ping, uncached.poll, uncached.help = true, true, true
 ---@param s AutomatronState
 ---@return PingResult
 operations.ping = function(s)
@@ -464,7 +479,7 @@ local function dispatch(command)
   local s = state()
   s.heartbeat = game.tick
   ---@type string|nil
-  local cached = s.cache[request.id]
+  local cached = not uncached[request.operation] and s.cache[request.id] or nil
   if cached then rcon.print(cached) return cached end
   local handler = operations[request.operation] or server_only[request.operation]
   local ok, result = pcall(function()
@@ -483,10 +498,12 @@ local function dispatch(command)
     response = helpers.table_to_json({id = request.id, ok = false, tick = game.tick,
       error = "Result could not be serialized; inspect actual state before retrying: " .. tostring(response)})
   end
-  s.cache[request.id] = response
-  s.cache_order[#s.cache_order + 1] = request.id
-  if #s.cache_order > 512 then
-    s.cache[table.remove(s.cache_order, 1)] = nil
+  if not uncached[request.operation] then
+    s.cache[request.id] = response
+    s.cache_order[#s.cache_order + 1] = request.id
+    if #s.cache_order > 512 then
+      s.cache[table.remove(s.cache_order, 1)] = nil
+    end
   end
   rcon.print(response)
   return response
