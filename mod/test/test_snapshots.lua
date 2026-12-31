@@ -50,6 +50,24 @@ describe("snapshots", function()
     end
   end)
 
+  test("capture production totals match the statistics", function()
+    local result = invoke("snapshot_create", {label = "production"})
+    local stats = game.forces.player.get_item_production_statistics("nauvis")
+    for name, amount in pairs(stats.input_counts) do
+      if amount > 0 then
+        assert.is_true((result.produced.nauvis[name] or 0) >= amount)
+      end
+    end
+    for name, amount in pairs(stats.output_counts) do
+      if amount > 0 then
+        assert.is_true((result.consumed.nauvis[name] or 0) >= amount)
+      end
+    end
+    for name in pairs(result.produced.nauvis) do
+      assert.is_true(stats.input_counts[name] ~= nil and stats.input_counts[name] > 0)
+    end
+  end)
+
   test("snapshot_diff without other_id stores nothing", function()
     local first = invoke("snapshot_create", {label = "a"})
     local before = invoke("snapshot_list", {})

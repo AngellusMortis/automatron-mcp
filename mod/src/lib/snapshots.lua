@@ -48,14 +48,15 @@ local function capture_config()
   }
 end
 
----@param stats LuaFlowStatistics
+-- input_counts and output_counts hold only the non-zero entries,
+-- so read them instead of probing every prototype.
 ---@param totals table<string, number>
----@param kind string
-local function collect(stats, totals, kind)
-  local names = kind == "fluid" and prototypes.fluid or prototypes.item
-  for name in pairs(names) do
-    local amount = safe(function() return stats.get_input_count(name) end) or 0
-    if amount > 0 then totals[(kind == "fluid" and "fluid:" or "") .. name] = amount end
+---@param fluid boolean
+---@param counts table<string, number>
+local function collect(totals, fluid, counts)
+  local prefix = fluid and "fluid:" or ""
+  for name, amount in pairs(counts) do
+    if amount > 0 then totals[prefix .. name] = amount end
   end
 end
 
@@ -63,18 +64,14 @@ end
 ---@return table<string, table<string, number>>, table<string, table<string, number>>
 local function capture_production(surface)
   local produced, consumed = {}, {}
-  for _, kind in ipairs({"item", "fluid"}) do
+  for _, fluid in ipairs({false, true}) do
     local stats = safe(function()
-      return kind == "fluid" and game.forces.player.get_fluid_production_statistics(surface.name)
+      return fluid and game.forces.player.get_fluid_production_statistics(surface.name)
         or game.forces.player.get_item_production_statistics(surface.name)
     end)
     if stats then
-      collect(stats, produced, kind)
-      local names = kind == "fluid" and prototypes.fluid or prototypes.item
-      for name in pairs(names) do
-        local amount = safe(function() return stats.get_output_count(name) end) or 0
-        if amount > 0 then consumed[(kind == "fluid" and "fluid:" or "") .. name] = amount end
-      end
+      collect(produced, fluid, stats.input_counts)
+      collect(consumed, fluid, stats.output_counts)
     end
   end
   return produced, consumed
