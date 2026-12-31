@@ -13,3 +13,20 @@ def test_execute_lua_uses_bridge_lua() -> None:
     )
     assert bridge.lua_calls == ["return 1"]
     assert bridge.calls == []
+
+
+def test_execute_lua_reports_first_call_on_fresh_save() -> None:
+    """First Lua command on a fresh save is rejected, not run."""
+    bridge = FakeBridge()
+    # Empty response = Factorio rejected the command (achievements enabled).
+    bridge.lua = lambda code: _empty(bridge, code)  # type: ignore[method-assign]
+    result = run_tool(bridge, "execute_lua", code="return 1")
+    assert isinstance(result, LuaResult)
+    assert "NOT RUN" in result.text
+    assert "Do not repeat" in result.text
+    assert bridge.lua_calls == ["return 1"]  # not re-run
+
+
+async def _empty(bridge: FakeBridge, code: str) -> str:
+    bridge.lua_calls.append(code)
+    return ""

@@ -345,7 +345,7 @@ def test_main_builds_bridge_starts_heartbeat_and_runs_server(
     assert built["bridge"].host == cli.DEFAULT_HOST
     assert built["bridge"].port == cli.DEFAULT_PORT
     assert server_ran == [
-        ("http", cli.DEFAULT_MCP_HOST, cli.DEFAULT_MCP_PORT, True, False)
+        ("http", cli.DEFAULT_MCP_HOST, cli.DEFAULT_MCP_PORT, False, False)
     ]
 
 

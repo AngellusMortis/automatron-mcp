@@ -183,7 +183,23 @@ async def invoke_lua(code: str) -> LuaResult:
 
     """
     bridge = _transport()
-    return LuaResult(text=await bridge.lua(code))
+    text = await bridge.lua(code)
+    # Factorio rejects the first Lua console command on a save (achievements
+    # still enabled) and asks for it to be repeated, running nothing. Detect
+    # it from the output -- an achievement warning, or an empty response --
+    # rather than assuming the command ran. Do not re-run it here: repeating
+    # disables achievements, which only the user may approve.
+    if not text.strip() or "achievement" in text.casefold():
+        return LuaResult(
+            text=(
+                "NOT RUN: Factorio rejected this command because achievements "
+                "are still enabled on this save. The command did not run. "
+                "Do not repeat it unless the user has explicitly said it is "
+                "okay to run Lua commands (running one disables achievements). "
+                f"Response: {text!r}"
+            )
+        )
+    return LuaResult(text=text)
 
 
 def locals_to_params(values: dict[str, Any]) -> dict[str, Any]:

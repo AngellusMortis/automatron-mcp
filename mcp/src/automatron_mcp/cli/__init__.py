@@ -38,7 +38,7 @@ from automatron_mcp.types import (
 # runs, not at import. `scopes` registers everything from them once
 # RCON connects; nothing registers on import.
 lazy from automatron_mcp import prompts, tools  # register leaf modules
-lazy from automatron_mcp.scopes import set_tools, sync
+lazy from automatron_mcp.scopes import capture_http_managers, set_tools, sync
 lazy from automatron_mcp.tools.agent import conversation as agent_conversation
 
 ERROR_BOTH_PASSWORDS = (
@@ -241,6 +241,7 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
     The transport is chosen by FastMCP: Streamable HTTP by default,
     stdio when ``transport`` is ``"stdio"``.
     """
+    capture_http_managers()
     ready = asyncio.Event()
     task = asyncio.create_task(heartbeat(bridge, ready=ready))
     try:
@@ -252,12 +253,13 @@ async def _run(bridge: Bridge, host: str, port: int, transport: str) -> None:
         if transport == "stdio":
             await server.run_stdio_async(show_banner=False)
         else:
-            # Stateless: the bridge lock serializes RCON calls, so no
-            # session state is needed to keep tool calls safe.
+            # Stateful: a session id + GET stream give `sync()` a channel
+            # to push `list_changed` to legacy handshake clients; the
+            # bridge lock still serializes RCON calls.
             await server.run_http_async(
                 host=host,
                 port=port,
-                stateless_http=True,
+                stateless_http=False,
                 show_banner=False,
             )
     finally:
