@@ -55,6 +55,7 @@ local locale = require("lib.locale")
 ---@field connected_players integer
 ---@field capabilities string[]
 ---@field messages QueueMessage[]
+---@field scopes string[]
 
 ---@class QueueMessage
 ---@field id string
@@ -351,7 +352,7 @@ operations.ping = function(s)
           connected_players = #game.connected_players, capabilities = operations.help()}
 end
 -- Internal heartbeat operation: `ping` plus the pending queue. The MCP
--- drains it and acks each message after applying; `ping` stays the
+-- drains it and acks the batch after applying; `ping` stays the
 -- client-facing tool and never carries queue state.
 ---@param s AutomatronState
 ---@return PollResult
@@ -359,6 +360,7 @@ operations.poll = function(s)
   s.heartbeat = game.tick
   return {version = script.active_mods[script.mod_name], factorio_version = script.active_mods.base,
           connected_players = #game.connected_players, capabilities = operations.help(),
+          scopes = scopes.enabled_scopes(),
           messages = queue.messages(s)}
 end
 ---@param s AutomatronState

@@ -30,6 +30,17 @@ local function enabled(scope)
   return name == nil or settings.global[name].value ~= false
 end
 
+-- Enabled non-read scope names, for `poll` to report in one round trip.
+---@return string[]
+local function enabled_scopes()
+  local result = {}
+  for scope in pairs(SETTINGS) do
+    if enabled(scope) then result[#result + 1] = scope end
+  end
+  table.sort(result)
+  return result
+end
+
 -- The operations table: probes report their scope, so the MCP can hide
 -- tools and prompts without knowing the setting names.
 local operations = {}
@@ -67,6 +78,7 @@ end
 
 return {
   enabled = enabled,
+  enabled_scopes = enabled_scopes,
   operations = operations,
   on_runtime_global_setting_changed = on_runtime_global_setting_changed,
 }

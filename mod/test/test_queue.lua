@@ -40,6 +40,17 @@ describe("message queue", function()
     assert.are.equal(#invoke("poll", {}).messages, 1)
   end)
 
+  test("poll reports the enabled scopes", function()
+    invoke("set_scope_enabled", {scope = "admin", enabled = false})
+    local result = invoke("poll", {})
+    assert.is_table(result.scopes)
+    local present = {}
+    for _, name in ipairs(result.scopes) do present[name] = true end
+    assert.is_nil(present["admin"])
+    assert.is_true(present["player"])
+    assert.is_true(present["write"])
+  end)
+
   test("ack removes one entry by id", function()
     invoke("set_scope_enabled", {scope = "admin", enabled = false})
     local message = invoke("poll", {}).messages[1]
@@ -48,6 +59,15 @@ describe("message queue", function()
     assert.are.equal(message.payload.scope, "admin")
     assert.is_false(message.payload.enabled)
     assert.is_true(invoke("ack", {id = message.id}).ok)
+    assert.are.equal(#invoke("poll", {}).messages, 0)
+  end)
+
+  test("ack of the last id removes the whole batch", function()
+    invoke("set_scope_enabled", {scope = "admin", enabled = false})
+    invoke("set_scope_enabled", {scope = "player", enabled = false})
+    local messages = invoke("poll", {}).messages
+    assert.are.equal(#messages, 2)
+    assert.is_true(invoke("ack", {id = messages[2].id}).ok)
     assert.are.equal(#invoke("poll", {}).messages, 0)
   end)
 

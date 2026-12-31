@@ -316,6 +316,7 @@ class PollResult(LuaEmptyTableAsList):
     factorio_version: str = ""
     connected_players: int = 0
     capabilities: list[str] = Field(default_factory=list)
+    scopes: list[str] = Field(default_factory=list)
     messages: list[QueueMessage] = Field(default_factory=list)
 
 
@@ -1328,12 +1329,6 @@ class ConversationOkResult(LuaEmptyTableAsList):
 
     ok: bool = False
     already: bool | None = None
-
-
-class ScopeEnabledResult(LuaEmptyTableAsList):
-    """Response to a scope probe (``admin_enabled``, ``player_enabled``...)."""
-
-    enabled: bool = True
 
 
 class EntityInventoryResult(LuaEmptyTableAsList):

@@ -33,9 +33,11 @@ end
 ---@param id string
 local function ack(s, id)
   local queue = ensure(s)
+  -- Remove everything up to and including the given id: a batch ack
+  -- covers every message the heartbeat drained before it.
   for i, message in ipairs(queue) do
     if message.id == id then
-      table.remove(queue, i)
+      for j = i, 1, -1 do table.remove(queue, j) end
       return
     end
   end

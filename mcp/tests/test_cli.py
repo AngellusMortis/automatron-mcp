@@ -142,11 +142,7 @@ def test_heartbeat_polls_on_interval(
         calls.append(op)
         return {}
 
-    async def _enabled_scopes() -> set[Any]:
-        return set()
-
     monkeypatch.setattr(cli, "invoke", _invoke)
-    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
     monkeypatch.setattr(cli, "set_tools", lambda **_kw: None)
     monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
     bridge.call = _call  # type: ignore[ty:invalid-assignment]
@@ -165,14 +161,18 @@ def test_heartbeat_polls_on_interval(
 def test_heartbeat_drains_scopes_changed_and_acks(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A scopes_changed message re-probes scopes, then acks after applying."""
+    """A scopes_changed batch applies poll's scopes once, then acks the last id."""
     calls: list[tuple[str, object]] = []
     bridge = Bridge("pw")
 
     async def _invoke(operation: str, *_args: object, **_kw: object) -> cli.PollResult:
         calls.append((operation, None))
         return cli.PollResult(
-            messages=[QueueMessage(id="1-1", type="scopes_changed", payload={})]
+            scopes=["admin", "player"],
+            messages=[
+                QueueMessage(id="1-1", type="scopes_changed", payload={}),
+                QueueMessage(id="1-2", type="scopes_changed", payload={}),
+            ],
         )
 
     async def _call(
@@ -181,12 +181,7 @@ def test_heartbeat_drains_scopes_changed_and_acks(
         calls.append((op, params))
         return {}
 
-    async def _enabled_scopes() -> set[Any]:
-        calls.append(("enabled_scopes", None))
-        return set()
-
     monkeypatch.setattr(cli, "invoke", _invoke)
-    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
     monkeypatch.setattr(
         cli, "set_tools", lambda **_kw: calls.append(("set_tools", _kw))
     )
@@ -201,29 +196,27 @@ def test_heartbeat_drains_scopes_changed_and_acks(
         asyncio.run(cli.heartbeat(bridge))
     assert calls == [
         ("poll", None),
-        ("enabled_scopes", None),
-        ("set_tools", {"scopes": set(), "connected": True}),
-        ("ack", {"id": "1-1"}),
+        (
+            "set_tools",
+            {"scopes": {cli.Scope.ADMIN, cli.Scope.PLAYER}, "connected": True},
+        ),
+        ("ack", {"id": "1-2"}),
     ]
 
 
-def test_heartbeat_skips_reprobe_on_empty_queue_after_first(
+def test_heartbeat_applies_scopes_on_first_poll_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An empty queue after the first probe does not re-probe scopes."""
+    """An empty queue after the first poll does not re-apply scopes."""
     calls: list[str] = []
     bridge = Bridge("pw")
+    polls = iter([cli.PollResult(), cli.PollResult()])
 
     async def _invoke(operation: str, *_args: object, **_kw: object) -> cli.PollResult:
         calls.append(operation)
-        return cli.PollResult()
-
-    async def _enabled_scopes() -> set[Any]:
-        calls.append("enabled_scopes")
-        return set()
+        return next(polls)
 
     monkeypatch.setattr(cli, "invoke", _invoke)
-    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
     monkeypatch.setattr(cli, "set_tools", lambda **_kw: calls.append("set_tools"))
     monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
 
@@ -233,7 +226,7 @@ def test_heartbeat_skips_reprobe_on_empty_queue_after_first(
     monkeypatch.setattr(asyncio, "sleep", _sleep)
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(cli.heartbeat(bridge))
-    assert calls == ["poll", "enabled_scopes", "set_tools"]
+    assert calls == ["poll", "set_tools"]
 
 
 def test_heartbeat_failed_poll_hides_tools(
@@ -276,11 +269,7 @@ def test_heartbeat_sets_ready_after_first_set_tools(
     async def _invoke(_operation: str, *_args: object, **_kw: object) -> cli.PollResult:
         return cli.PollResult()
 
-    async def _enabled_scopes() -> set[Any]:
-        return set()
-
     monkeypatch.setattr(cli, "invoke", _invoke)
-    monkeypatch.setattr(cli, "enabled_scopes", _enabled_scopes)
     monkeypatch.setattr(cli, "set_tools", lambda **_kw: None)
     monkeypatch.setattr(cli, "sync", lambda: asyncio.sleep(0))
 

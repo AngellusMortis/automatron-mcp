@@ -26,12 +26,7 @@ from automatron_mcp.cli.executor import main as executor_main
 from automatron_mcp.cli.probe import main as probe_main
 from automatron_mcp.registry import Scope
 from automatron_mcp.server import configure, invoke, register_skills, server
-from automatron_mcp.types import (
-    PollResult,
-    QueueMessage,
-    ReturnUserTokenResult,
-    ScopeEnabledResult,
-)
+from automatron_mcp.types import PollResult, QueueMessage, ReturnUserTokenResult
 
 # PEP 690 lazy imports: deferred until main() touches them, so the
 # scope leaf modules (and the agent registry) load only when the CLI
@@ -127,31 +122,19 @@ def bridge_from_env(
     )
 
 
-async def enabled_scopes() -> set[Scope]:
+def enabled_scopes(result: PollResult) -> set[Scope]:
     """
-    Probe every scope's ``*_enabled`` operation and return the enabled ones.
+    Scopes ``poll`` reported as enabled, excluding ``read``.
 
-    Probe failures are swallowed: a scope whose probe fails is left
-    out, and the next heartbeat re-probes it. ``read`` is not probed:
-    ``set_tools`` always adds it.
+    ``read`` is not listed: ``set_tools`` always adds it.
 
     Returns
     -------
     set[Scope]
-        The scopes whose probe reported ``enabled``.
+        The enabled scopes from ``result.scopes``.
 
     """
-    enabled: set[Scope] = set()
-    for scope in Scope:
-        if scope is Scope.READ:
-            continue
-        try:
-            result = await invoke(f"{scope.value}_enabled", model=ScopeEnabledResult)
-        except Exception:  # noqa: BLE001, S112  # probe failure: leave scope out
-            continue
-        if result.enabled:
-            enabled.add(scope)
-    return enabled
+    return {Scope(name) for name in result.scopes if name != Scope.READ.value}
 
 
 async def _apply_create_user_token(message: object) -> None:
@@ -189,15 +172,15 @@ async def heartbeat(bridge: Bridge, *, ready: asyncio.Event | None = None) -> No
     """
     Poll the game every few seconds on the event loop.
 
-    A successful ``poll`` drains the mod's message queue: a
-    ``scopes_changed`` message re-probes the scope settings and calls
-    ``set_tools`` with the enabled scopes and ``connected=True``, a
-    ``create_user_token`` message mints a user token and returns it
-    via ``return_user_token``, and each message is acked after
-    applying. A failed poll calls ``set_tools`` with
-    ``connected=False``, leaving only the always-on connection tools.
-    ``set_tools`` is idempotent, so a steady connection changes
-    nothing.
+    A successful ``poll`` drains the mod's message queue: the first
+    poll, or a batch holding a ``scopes_changed`` message, applies the
+    scope flags ``poll`` reports and calls ``set_tools`` with
+    ``connected=True``, a ``create_user_token`` message mints a user
+    token and returns it via ``return_user_token``, and the batch is
+    acked with one call after applying. A failed poll calls
+    ``set_tools`` with ``connected=False``, leaving only the
+    always-on connection tools. ``set_tools`` is idempotent, so a
+    steady connection changes nothing.
 
     Parameters
     ----------
@@ -216,18 +199,17 @@ async def heartbeat(bridge: Bridge, *, ready: asyncio.Event | None = None) -> No
         except OSError, RuntimeError:
             set_tools(scopes=set(), connected=False)
         else:
-            for message in result.messages:
-                if message.type == "scopes_changed":
-                    set_tools(scopes=await enabled_scopes(), connected=True)
-                    probed = True
-                elif message.type == "create_user_token":
-                    await _apply_create_user_token(message)
-                else:
-                    log.debug("unknown queue message type %s", message.type)
-                await bridge.call("ack", {"id": message.id})
-            if not result.messages and not probed:
-                set_tools(scopes=await enabled_scopes(), connected=True)
+            changed = any(m.type == "scopes_changed" for m in result.messages)
+            if changed or not probed:
+                set_tools(scopes=enabled_scopes(result), connected=True)
                 probed = True
+            for message in result.messages:
+                if message.type == "create_user_token":
+                    await _apply_create_user_token(message)
+                elif message.type != "scopes_changed":
+                    log.debug("unknown queue message type %s", message.type)
+            if result.messages:
+                await bridge.call("ack", {"id": result.messages[-1].id})
         if ready is not None and not ready.is_set():
             ready.set()
         await sync()
