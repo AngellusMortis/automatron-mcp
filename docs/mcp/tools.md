@@ -248,6 +248,7 @@ Lists the entities in a box or in a circle.
 | `types`    | list of strings | unset    | Only entities with these prototype types                                      |
 | `statuses` | list of strings | unset    | Only entities with these statuses. See [Entity Statuses](../mod/statuses.md). |
 | `detailed` | boolean         | `false`  | Return detailed entity records                                                |
+| `compact`  | boolean         | `false`  | Return `groups` of `[x, y]` positions by name instead of entity records       |
 | `offset`   | integer         | `0`      | Entities to skip                                                              |
 | `limit`    | integer         | `100`    | Page size, at most 1000                                                       |
 
@@ -255,6 +256,13 @@ Returns `surface`, `entities`, `total` and `next_offset`. Each entity is an
 [entity record](../mod/api.md#entity-records), except that `observe` records
 omit `surface` (it is the result's `surface`), `quality` when it is `normal`,
 and `direction` when it is 0 (north).
+
+With `compact`, the result has `groups` instead of `entities`: one entry per
+prototype name, with `positions` as `[x, y]` pairs and `unit_numbers`
+(parallel to `positions`) when every entry in the group has one. It leaves
+out `force`, `direction`, `quality`, `status` and all detailed data, so it
+suits large-scale scans; call again without `compact` to drill into a
+position.
 
 - Entities are in engine order: the engine's spatial index walk, stable
   for a given set of entities but neither distance from the search

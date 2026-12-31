@@ -39,6 +39,7 @@ async def observe(
     statuses: list[str] | None = None,
     *,
     detailed: bool = False,
+    compact: bool = False,
     offset: int = 0,
     limit: int = 100,
 ) -> ObserveResult:
@@ -51,6 +52,9 @@ async def observe(
     include fluid, inventory, recipe, power and rail-connection
     data when supported by the entity. statuses filters by entity
     status name (e.g. "no_power"); see docs/mod/statuses.md.
+    compact returns groups of [x, y] positions by name instead of
+    full entity records, for large-scale scans; drill in without
+    it for force, direction, quality, status and detailed data.
 
     Returns
     -------

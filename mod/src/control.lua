@@ -79,6 +79,7 @@ local locale = require("lib.locale")
 ---@field types string[]?
 ---@field statuses string[]?
 ---@field detailed boolean?
+---@field compact boolean?
 ---@field offset integer?
 ---@field limit integer?
 ---@field scan_cap integer?

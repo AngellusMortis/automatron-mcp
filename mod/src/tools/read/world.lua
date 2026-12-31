@@ -46,9 +46,15 @@ end
 ---@field total integer
 ---@field next_offset integer?
 
+---@class CompactObserveResult
+---@field surface string
+---@field groups table[]
+---@field total integer
+---@field next_offset integer?
+
 ---@param s AutomatronState
 ---@param p OperationParams
----@return ObserveResult
+---@return ObserveResult|CompactObserveResult
 operations.observe = function(s, p)
   local surface = world.surface(s, p)
   local filter = {area = p.area, position = not p.area and
@@ -92,6 +98,36 @@ operations.observe = function(s, p)
     ---@diagnostic disable-next-line: param-type-mismatch
     total = math.floor(surface.count_entities_filtered(filter))
   end
+  local next_offset = offset + limit < total and offset + limit or nil
+  -- compact lists positions only, grouped by name, so a large scan
+  -- stays small; drill in without it for force, direction, status
+  -- and the rest of the record.
+  if p.compact then
+    local groups, by_name = {}, {}
+    for i = offset + 1, math.min(offset + limit, #entities) do
+      local e = entities[i] --[[@as LuaEntity]]
+      local group = by_name[e.name]
+      if not group then
+        group = {name = e.name, positions = {}, all_units = true}
+        by_name[e.name] = group
+        groups[#groups + 1] = group
+      end
+      group.positions[#group.positions + 1] = {e.position.x, e.position.y}
+      if e.unit_number then
+        group.unit_numbers = group.unit_numbers or {}
+        group.unit_numbers[#group.unit_numbers + 1] = e.unit_number
+      else
+        group.all_units = false
+      end
+    end
+    for _, group in ipairs(groups) do
+      if not group.all_units then group.unit_numbers = nil end
+      group.all_units = nil
+    end
+    ---@type CompactObserveResult
+    return {surface = surface.name, groups = groups, total = total,
+      next_offset = next_offset}
+  end
   local result = {}
   -- Both paths return offset + limit candidates (the engine caps
   -- the search; a status scan returns every match), so page here.
@@ -100,7 +136,7 @@ operations.observe = function(s, p)
     result[#result + 1] = world.entity(entities[i], p.detailed, true)
   end
   return {surface = surface.name, entities = result, total = total,
-    next_offset = offset + limit < total and offset + limit or nil}
+    next_offset = next_offset}
 end
 
 ---@param s AutomatronState

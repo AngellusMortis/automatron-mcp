@@ -152,6 +152,45 @@ describe("world", function()
     assert.are.same(offsets, {-4, -2, -3, 0, -1, 2, 1, 3})
   end)
 
+  test("observe compact groups positions by name", function()
+    local a = agent()
+    local surface = a.surface
+    local base = {x = a.position.x + 24, y = a.position.y + 24}
+    local wall1 = surface.create_entity{name = "stone-wall",
+      position = {x = base.x, y = base.y}, force = a.force}
+    local wall2 = surface.create_entity{name = "stone-wall",
+      position = {x = base.x + 1, y = base.y}, force = a.force}
+    local chest = surface.create_entity{name = "wooden-chest",
+      position = {x = base.x, y = base.y + 1}, force = a.force}
+    local result = invoke("observe", {position = base, radius = 2, compact = true})
+    assert.is_nil(result.entities)
+    assert.are.equal(result.total, 3)
+    assert.are.equal(#result.groups, 2)
+    local walls, chests = nil, nil
+    for _, group in ipairs(result.groups) do
+      if group.name == "stone-wall" then walls = group end
+      if group.name == "wooden-chest" then chests = group end
+    end
+    assert.is_truthy(walls)
+    assert.are.equal(#walls.positions, 2)
+    assert.are.equal(#walls.unit_numbers, 2)
+    assert.is_truthy(chests)
+    assert.are.equal(#chests.positions, 1)
+    assert.are.equal(chests.positions[1][1], chest.position.x)
+    assert.are.equal(chests.positions[1][2], chest.position.y)
+    assert.are.equal(#chests.unit_numbers, 1)
+    -- compact pages slice by entity, not by group
+    local first_page = invoke("observe", {position = base, radius = 2,
+      compact = true, limit = 1})
+    assert.are.equal(#first_page.groups, 1)
+    assert.are.equal(#first_page.groups[1].positions, 1)
+    assert.are.equal(first_page.next_offset, 1)
+    -- without compact the same search returns full records
+    local full = invoke("observe", {position = base, radius = 2})
+    assert.is_nil(full.groups)
+    assert.are.equal(#full.entities, 3)
+  end)
+
   test("observe marked_for_deconstruction returns only marked entities", function()
     local a = agent()
     local surface = a.surface

@@ -392,11 +392,20 @@ class Entity(LuaEmptyTableAsList):
     rail_connections: list[RailConnection] = Field(default_factory=list)
 
 
+class CompactGroup(LuaEmptyTableAsList):
+    """One name's positions in a compact ``observe`` result."""
+
+    name: str = ""
+    positions: list[list[float]] = Field(default_factory=list)
+    unit_numbers: list[int] | None = None
+
+
 class ObserveResult(LuaEmptyTableAsList):
     """Response to the ``observe`` operation."""
 
     surface: str = ""
     entities: list[Entity] = Field(default_factory=list)
+    groups: list[CompactGroup] = Field(default_factory=list)
     total: int = 0
     next_offset: int | None = None
 
