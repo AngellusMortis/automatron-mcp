@@ -23,7 +23,6 @@
 ---@class WorldInventorySlot
 ---@field name string
 ---@field index integer
----@field aliases string[]
 ---@field slots integer
 ---@field contents (ItemWithQualityCount)[]
 
@@ -82,31 +81,24 @@ local function has_rail(e)
 end
 
 
--- Inventory IDs are shared across prototype types. Describe the engine's enum
--- instead of pretending whichever name pairs() yielded first is the unique role.
--- Build this immutable lookup lazily; a detailed area scan reuses it for every entity.
----@type table<integer, InventorySlotInfo>|nil
-local inventory_slots
----@class InventorySlotInfo
----@field index integer
----@field name string
----@field aliases string[]
+-- Inventory IDs are shared across prototype types; the role comes from
+-- LuaInventory.name. Build this immutable lookup lazily; a detailed area
+-- scan reuses it for every entity.
+---@type table[]|nil
+local inventory_ids
 
 local function slots()
-  if inventory_slots then return inventory_slots end
-  local grouped = {}
-  for name, id in pairs(defines.inventory) do
-    local slot = grouped[id] or {index = id, name = name, aliases = {}}
-    grouped[id] = slot
-    slot.aliases[#slot.aliases + 1] = name
+  if inventory_ids then return inventory_ids end
+  local seen = {}
+  inventory_ids = {}
+  for _, id in pairs(defines.inventory) do
+    if not seen[id] then
+      seen[id] = true
+      inventory_ids[#inventory_ids + 1] = id
+    end
   end
-  inventory_slots = {}
-  for _, slot in pairs(grouped) do
-    table.sort(slot.aliases)
-    inventory_slots[#inventory_slots + 1] = slot
-  end
-  table.sort(inventory_slots, function(a, b) return a.index < b.index end)
-  return inventory_slots
+  table.sort(inventory_ids)
+  return inventory_ids
 end
 
 ---@param e LuaEntity
@@ -140,11 +132,11 @@ local function entity(e, detailed, compact)
     data.energy = try(function() return e.energy end)
     data.inventories = {}
     ---@diagnostic disable-next-line: param-type-mismatch
-    for _, slot in ipairs(slots()) do
+    for _, id in ipairs(slots()) do
       ---@diagnostic disable-next-line: param-type-mismatch
-      local inv = e.get_inventory(slot.index)
-      if inv then data.inventories[#data.inventories + 1] = {
-        name = slot.name, index = slot.index, aliases = slot.aliases,
+      local inv = e.get_inventory(id)
+      if inv and #inv > 0 then data.inventories[#data.inventories + 1] = {
+        name = inv.name, index = id,
         slots = #inv, contents = inv.get_contents()
       } end
     end

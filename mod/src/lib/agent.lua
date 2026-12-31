@@ -342,7 +342,15 @@ local function inventory(entity, index)
   local id = type(index) == "number" and index or defines.inventory[index]
   ---@diagnostic disable-next-line: unnecessary-assert
   assert(id, "Unknown inventory index")
-  return assert(entity.get_inventory(id), "This entity has no such inventory")
+  local inv = entity.get_inventory(id)
+  if inv then return inv end
+  -- Detailed records name inventories by LuaInventory.name (e.g. chest),
+  -- which is not a defines.inventory key.
+  for _, candidate_id in pairs(defines.inventory) do
+    local candidate = entity.get_inventory(candidate_id)
+    if candidate and candidate.name == index then return candidate end
+  end
+  error("This entity has no such inventory")
 end
 
 ---@param p OperationParams

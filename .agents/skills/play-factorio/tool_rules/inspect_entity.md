@@ -1,6 +1,6 @@
 # `inspect_entity` Rules
 
-Inspect one entity: inventories (index + aliases + slots +
+Inspect one entity: inventories (index + name + slots +
 contents), connected rails, health, status, recipe, fluids,
 energy. No reach required.
 
@@ -12,4 +12,4 @@ required`). Always supply `name` + `position` or
 `unit_number`.
 
 Tested: both forms returned identical records for the spaceship
-(inventory `index: 1`, aliases including `chest`).
+(inventory `index: 1`, named `chest`).

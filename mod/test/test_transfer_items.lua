@@ -30,6 +30,17 @@ describe("transfer_items and entity_inventory", function()
     assert.are.equal(from.destination_count, 4)
   end)
 
+  test("transfer_items accepts the detailed inventory role name", function()
+    local a = agent()
+    local chest = a.surface.create_entity{name = "wooden-chest",
+      position = {x = a.position.x + 4, y = a.position.y + 4}, force = a.force}
+    a.get_main_inventory().insert{name = "iron-plate", count = 5}
+    local result = invoke("transfer_items", {unit_number = chest.unit_number,
+      direction = "to_entity", inventory = "chest", item = "iron-plate", count = 3})
+    assert.are.equal(result.transferred, 3)
+    assert.are.equal(result.destination_count, 3)
+  end)
+
   test("transfer_items rejects a target out of reach", function()
     local a = agent()
     local chest = a.surface.create_entity{name = "wooden-chest",

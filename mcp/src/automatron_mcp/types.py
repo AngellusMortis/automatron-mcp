@@ -354,7 +354,6 @@ class InventorySlot(LuaEmptyTableAsList):
 
     name: str = ""
     index: int = 0
-    aliases: list[str] = Field(default_factory=list)
     slots: int = 0
     contents: list[InventoryStack] = Field(default_factory=list)
 

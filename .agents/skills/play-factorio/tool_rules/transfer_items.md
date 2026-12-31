@@ -8,8 +8,8 @@ run out of inventory space.
 ## Storing Items (`transfer_items` into container)
 
 You want to move within reaching distance ("Fixed Reach" below) and then use
-`transfer_items`. Use the inventory index or alias from `inspect_entity` (tested:
-`inventory: 1` worked; aliases include `"chest"`). Do not omit it when the target has
+`transfer_items`. Use the inventory index or name from `inspect_entity` (tested:
+`inventory: 1` worked; the name is `"chest"`). Do not omit it when the target has
 multiple inventories.
 
 **Deposit only on estimate, not on schedule.** Travel dominates:

@@ -404,9 +404,9 @@ when it is `normal`, and `direction` when it is 0 (north).
 | `inventories`                   | Detailed | One entry for each inventory the entity has                                                                                              |
 | `rail_connections`              | Detailed | Connected rails. Rails only.                                                                                                             |
 
-- An inventory entry has `index`, `name`, `aliases`, `slots` and `contents`. The engine
-  uses one index for different inventory names, so `aliases` lists every name of the
-  index. `name` is one of them. Pass `index` or any alias as the `inventory` parameter.
+- An inventory entry has `index`, `name`, `slots` and `contents`. `name` is the
+  inventory's role (`chest`, `crafter_input`, …). Pass `index` or `name` as the
+  `inventory` parameter. Entries with zero slots are omitted.
 - A rail connection has `unit_number`, `name`, `position`, `rail_direction` and
   `rail_connection_direction`.
 - A detailed field is missing when the entity type does not support it.

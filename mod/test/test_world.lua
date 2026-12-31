@@ -179,6 +179,15 @@ describe("world", function()
     local chest_result = invoke("inspect_entity", {unit_number = chest.unit_number})
     assert.is_table(chest_result.inventories)
     assert.is_true(#chest_result.inventories >= 1)
+    for _, inv in ipairs(chest_result.inventories) do
+      assert.is_nil(inv.aliases)
+      assert.is_true(inv.slots > 0)
+    end
+    local named_chest = false
+    for _, inv in ipairs(chest_result.inventories) do
+      if inv.name == "chest" then named_chest = true end
+    end
+    assert.is_true(named_chest, "detailed chest inventory is not named by role")
     local found = false
     for _, inv in ipairs(chest_result.inventories) do
       for _, entry in ipairs(inv.contents) do
