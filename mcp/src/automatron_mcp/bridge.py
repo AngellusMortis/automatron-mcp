@@ -211,10 +211,12 @@ class Bridge:
             self._reader_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await self._reader_task
+        if self._writer is not None:
+            self._writer.close()
+            await self._writer.wait_closed()
         self._reader_task = None
         self._reader = None
         self._writer = None
-        self._reader_task = None
         self._stale = False
 
     async def call(

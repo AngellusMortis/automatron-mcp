@@ -208,6 +208,22 @@ def test_call_unavailable_after_two_attempts(queue: list[FakeConnection]) -> Non
         asyncio.run(Bridge("secret").call("ping", request_id="req-1"))
 
 
+def test_close_closes_the_writer(queue: list[FakeConnection]) -> None:
+    # _close must close the writer, not just drop the reference: an
+    # unclosed StreamWriter surfaces as a ResourceWarning error under
+    # PYTHONDEVMODE, which failed the e2e scope tests.
+    sock = fake(queue, packet(1, 2, ""), packet(2, 0, "one"))
+    bridge = Bridge("secret")
+
+    async def main() -> None:
+        assert await bridge.command("ping") == "one"
+        await bridge._close()  # noqa: SLF001
+
+    asyncio.run(main())
+    assert sock.closed
+    assert bridge._writer is None  # noqa: SLF001
+
+
 def test_command_reuses_connection(queue: list[FakeConnection]) -> None:
     # one connect, one auth, for two commands on the same Bridge; the
     # reader keeps the socket open until the scripted bytes run out.
