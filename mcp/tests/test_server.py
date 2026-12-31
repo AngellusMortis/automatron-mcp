@@ -47,6 +47,39 @@ def test_os_error_wrapped_in_tool_error() -> None:
         asyncio.run(server.call_tool("get_world", {}))
 
 
+def test_unset_fields_are_omitted_from_both_blocks() -> None:
+    bridge = FakeBridge(
+        result={
+            "id": "req-1",
+            "ok": True,
+            "tick": 7,
+            "result": {"version": "0.1.0"},
+            "error": None,
+        }
+    )
+    configure(bridge)  # type: ignore[ty:invalid-argument-type]
+    result = asyncio.run(server.call_tool("automatron_ping", {}))
+    assert not result.is_error
+    assert result.structured_content == {"version": "0.1.0"}
+    assert "null" not in str(result.content)
+    assert "factorio_version" not in str(result.content)
+    assert "capabilities" not in str(result.content)
+
+
+def test_output_schema_keeps_declared_fields() -> None:
+    tools = asyncio.run(server.list_tools())
+    ping = next(t for t in tools if t.name == "automatron_ping")
+    schema = ping.output_schema
+    assert schema is not None
+    assert set(schema["properties"]) == {
+        "version",
+        "factorio_version",
+        "connected_players",
+        "capabilities",
+    }
+    assert schema["type"] == "object"
+
+
 def test_tool_result_is_model_of_canned_envelope() -> None:
     bridge = FakeBridge(
         result={

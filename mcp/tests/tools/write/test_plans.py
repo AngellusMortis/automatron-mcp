@@ -14,13 +14,12 @@ def test_create_plan_forwards() -> None:
             "plan_create",
             {
                 "surface": "nauvis",
-                # locals_to_params dumps PlanComponentInput models.
+                # locals_to_params dumps PlanComponentInput models;
+                # unset fields are omitted, so direction/label are absent.
                 "components": [
                     {
                         "ref": "bp-1",
                         "position": {"x": 1.0, "y": 2.0},
-                        "direction": 0,
-                        "label": None,
                     }
                 ],
                 "label": "Construction plan",

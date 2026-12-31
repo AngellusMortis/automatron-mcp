@@ -11,7 +11,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 
 class LuaEmptyTableAsList(BaseModel):
@@ -21,6 +28,9 @@ class LuaEmptyTableAsList(BaseModel):
     The mod serializes Lua tables with ``helpers.table_to_json``: an empty
     table has no keys, so it becomes a JSON object, not an array. Convert
     empty dicts on list-typed fields to ``[]`` before validation.
+
+    Only fields the mod actually sent are dumped: a field the mod did not
+    set stays absent instead of coming out as ``null``, ``{}`` or ``[]``.
     """
 
     @model_validator(mode="before")
@@ -37,6 +47,12 @@ class LuaEmptyTableAsList(BaseModel):
                 ):
                     values[name] = []  # type: ignore[index]
         return values
+
+    # No return annotation: one would replace the published output schema.
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler: SerializerFunctionWrapHandler):  # noqa: ANN202
+        data = handler(self)
+        return {k: v for k, v in data.items() if k in self.model_fields_set}
 
 
 class Envelope[ResultT](BaseModel):

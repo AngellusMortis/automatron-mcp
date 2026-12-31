@@ -17,6 +17,7 @@ only its `result`, as a Pydantic model. FastMCP delivers that model as the tool'
 structured output (`structuredContent`); each tool's return annotation names its model.
 
 - The _Returns_ line of each tool describes the `result` model.
+- A field absent from a result means the mod did not set it.
 - When the mod rejects a call, the tool fails with
   `Error executing tool <tool>: <message>`. The _Errors_ line of each tool lists the
   messages of the mod.

@@ -28,7 +28,7 @@ def test_rename_player_forwards() -> None:
     configure(bridge)  # type: ignore[ty:invalid-argument-type]
     result = asyncio.run(server.call_tool("rename_player", {"name": "Bender"}))
     assert not result.is_error
-    assert result.structured_content == {"name": ""}
+    assert result.structured_content == {}
     assert isinstance(
         RenamePlayerResult.model_validate(result.structured_content), RenamePlayerResult
     )
