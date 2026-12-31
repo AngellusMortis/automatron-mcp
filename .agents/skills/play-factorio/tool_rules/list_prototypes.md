@@ -1,17 +1,10 @@
-# `list_prototypes` Rules
+# `list_prototypes` Rules — superseded
 
-Discover installed base, expansion and mod prototypes by
-internal-name substring. **Per-world:** results depend on game
-version and mods loaded. Never hardcode counts or names.
+Use `game_reference` (`tool_rules/game_reference.md`)
+instead: same `kind`/`query`/`limit`/`offset`, plus
+`mine_time`, `minable`, `minable_results`,
+`crafting_speed`, `stack_size`, recipe/technology data.
 
-Params: `kind` (`entity` | `item` | `recipe` |
-`technology` | `tile`, default entity), `query`,
-`limit` (default 100), `offset`.
-
-Returns only `name`, `type`, `collision_box` — no
-`mine_time`, no other fields. Paginate with `next_offset`.
-
-Tested: entity totals and substring counts vary per world —
-record the total you see, do not reuse it elsewhere. Use for
-collision boxes and name mapping; probe mine times with
-`mine_entity`.
+This tool returns only `name`, `type`, `collision_box` —
+no `mine_time`, no other fields. Kept only so old notes
+still resolve.

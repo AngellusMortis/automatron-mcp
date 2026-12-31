@@ -10,8 +10,8 @@ predictable time it takes to mine. The formula is `mine time / mining speed` (le
 this `ttm`, time-to-mine). So you can use this to deterministically know how long it
 will take to mine an entity. Set `timeout_seconds: ttm + 30` and chain poll-free
 (`move_to` → `mine_entity` → next): tool-call latency already covers the mine. Poll
-`get_action_status` only when probing a new name or on a failure. If still `running`
-past `ttm + 2`, `cancel_action` and re-scan.
+`get_action_status` only when calibrating a new surface/research state or on a failure.
+If still `running` past `ttm + 2`, `cancel_action` and re-scan.
 
 **`mine_entity` does not walk.** It fails with `Target is outside
 interaction reach` unless the player is already within 2 tiles of
@@ -20,11 +20,16 @@ the box edge. Always `move_to` first, sequentially — a parallel
 the move finishes). Chain mine-only steps where the previous stand
 is within 1.2 tiles of the next entity's centre.
 
-You can find the mine time for an entity in its prototype. If you are doing bulk mining
-operations, load `mine_times.md` (workspace directory) — do not re-probe entities
-already tabulated. Record yield (items per mine) there too: bulk deposit decisions
-estimate from it. Mine times and yields are per-surface/per-planet — re-probe on a new
-planet.
+Mine time, yield and collision box come from `game_reference`
+(`mine_time` in seconds, `minable_results`, `collision_box`).
+`mine_time` is raw: wiki production rate =
+`(1 + mining_speed_modifier) * .5 / mine_time`
+(resource/sec), so effective ticks = `60 / production
+rate`. `mining_speed_modifier` comes from
+`get_player_status` `attributes` (0.0 unresearched).
+Calibrate the factor once per surface/research state (see
+`task_optimizations/bulk_mine.md`).
+Do not re-probe yield or collision boxes per name.
 
 Here is a list of entities you must **NEVER** destroy, if the user wants them removed,
 they will delete them:

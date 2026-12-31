@@ -1,6 +1,6 @@
 ---
 name: play-factorio
-description: "Play Factorio as a player via a Factorio MCP. Use whenever Factorio is mentioned at all — any task, prompt, instruction, question, or casual mention of the game, including clearing areas, looting crash sites, mining, building, or any in-game action — even if no action is requested yet. This file is the authoritative instruction set; load tool_rules/ and task_optimizations/ as directed. The per-world tables mine_times.md and name_mapping.md live in the workspace, not the skill — create them if missing."
+description: "Play Factorio as a player via a Factorio MCP. Use whenever Factorio is mentioned at all — any task, prompt, instruction, question, or casual mention of the game, including clearing areas, looting crash sites, mining, building, or any in-game action — even if no action is requested yet. This file is the authoritative instruction set; load tool_rules/ and task_optimizations/ as directed. The per-world table name_mapping.md lives in the workspace, not the skill — create it if missing."
 ---
 
 # Play Factorio
@@ -46,14 +46,18 @@ All referenced files in this prompt or child prompt files are loaded per the two
 contexts above: via `read_mcp_skill_file` if loaded as an MCP skill, or relative to the
 file referencing them if cloned standalone. Files in this skill (`SKILL.md`,
 `tool_rules/`, `task_optimizations/`, `Tutorial_Quick_start_guide.xml`) live in the
-skill directory. The per-world tables `name_mapping.md` and `mine_times.md` live in the
-workspace directory, wherever that is, not in the skill — create them if missing (see
+skill directory. The per-world table `name_mapping.md` lives in the
+workspace directory, wherever that is, not in the skill — create it if missing (see
 Workspace tables below). Do not hardcode a workspace path, an MCP server name/namespace,
 a game version, or an MCP version anywhere in this skill. (Standalone only: look for a
 Factorio MCP in the available tools; if you cannot find one, STOP and ask the user.)
 
 Factorio has a game wiki located at https://wiki.factorio.com/. This should be your
-primary source of information outside of the Factorio MCP itself.
+primary source of information outside of the Factorio MCP itself. The wiki has a
+_TON_ of formulas and internals for how the game works (mining rates, crafting
+speeds, reach, collision, research effects) — consult it before inventing a
+formula or probing a value the wiki already states. If the wiki and a live
+probe disagree, trust the probe and note the discrepancy.
 
 - Before starting, be sure to reach the Quick Start Guide on the Factorio wiki:
   https://wiki.factorio.com/Tutorial:Quick_start_guide
@@ -218,9 +222,9 @@ Measure capacity once (slots × stack size, from `game_reference`
 `stack_size` or from a known-full inventory) and record it — it is a
 per-character fact, not a per-world one. Raw `mine_time`, yields and
 collision boxes come from `game_reference` per mod set; the
-*mine-time factor* (raw seconds → effective ticks) depends on the
+_mine-time factor_ (raw seconds → effective ticks) depends on the
 character's mining speed, which is research-dependent — calibrate it
-once per surface/research state (see `mine_times.md`).
+once per surface/research state (see `task_optimizations/bulk_mine.md`).
 
 See the `tool_rules/transfer_items.md` for more detailed general instructions when you
 need to actually store items.
@@ -278,8 +282,9 @@ tasks within the rules of the game.
 
 The Factorio player has to physically travel the distance between entities. The time it
 takes to travel can be really inflate how long it takes to complete a task. Minimise
-travel: nearest-neighbour ordering, closest-side stands, and as few storage trips as the
-deposit estimate allows.
+travel: cluster-first planning (mine each cluster completely before moving on),
+near-side stands just 0.6 tiles outside the collision-box edge (never the far
+side), and as few storage trips as the deposit estimate allows.
 
 ##### Time Budget
 
@@ -571,18 +576,13 @@ If you are making suggestions to _this_ prompt, internal names are allowed.
 
 ## Workspace tables (not in this skill)
 
-`mine_times.md` and `name_mapping.md` are per-world, not per-skill.
+`name_mapping.md` is per-world, not per-skill.
 They live in the workspace directory, wherever that is. Keep them
 there, not in this skill. If you are unsure where the workspace
 directory is, STOP and ask the user. If either file is missing,
 create it before starting a task, using the recipes in the
 relevant file:
 
-- **`mine_times.md`** — create from `task_optimizations/bulk_mine.md`:
-  a single mine-time factor (effective ticks per raw `game_reference`
-  `mine_time` second), calibrated once per surface/research state
-  with one `mine_entity` + `get_action_status` probe. Raw `mine_time`
-  and yields come from `game_reference`, not from probing every name.
 - **`name_mapping.md`** — create from the Internal Names section
   above: table of natural/localized name → internal name(s), type,
   notes. Map new names with `game_reference` (substring of internal

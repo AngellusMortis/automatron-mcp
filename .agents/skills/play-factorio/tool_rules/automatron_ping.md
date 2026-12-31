@@ -6,6 +6,7 @@ operations. No params.
 Returns: `version` (MCP/mod version), `factorio_version`,
 `connected_players`, `capabilities[]` (operation names).
 
-Tested: version `0.4.0`, Factorio `2.1.28`, 1 connected player,
-59 capabilities. Versions are per-install — do not hardcode them
-in the skill; use this tool to check, not memory.
+Use this tool to check versions and capabilities — never
+hardcode them in the skill. Capability counts change when
+tools are enabled/disabled in the harness, so do not record
+a count here.

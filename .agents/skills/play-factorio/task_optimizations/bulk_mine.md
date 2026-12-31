@@ -16,22 +16,38 @@ is not the bottleneck once the script below is used.
 
 ## Main agent: scan once, plan once
 
-1. Load `mine_times.md` from the workspace directory (scope: Nauvis, mining speed 1.0 —
-   see below). Probe **one** example of each distinct mineable name not yet tabulated
-   (mine time _and_ yield), then update the table. Never re-probe a tabulated name on
-   the same surface.
-2. Scan the whole area once: `types: ["tree", "simple-entity"]`,
-   `limit: 1000`, paginate `offset` until exhausted. Dedupe by
-   `(name, x, y)`. For marked-for-deconstruction tasks add
-   `statuses: ["marked_for_deconstruction"]`. Do not do an
-   unfiltered scan (ore `resource` tiles flood it).
-3. **Prebake before writing the script:**
-   - Collision bounds: `list_prototypes` for each distinct target
-     name; bake `half[name]` = max(|left_top|, |right_bottom|)
-     per axis into the script. Targets are not always trees.
-   - `ttm` (mine time) and yield per name, from `mine_times.md`.
-   - The explicit target list (name, x, y) — the script does not
-     rescan, so an early exit leaves a clean remaining list.
+1. **Prebake from `game_reference`** (one call per distinct
+   target name, `kind: "entity"`): `collision_box` → bake
+   `half[name]` = max(|left_top|, |right_bottom|) per axis;
+   `mine_time` (seconds) and `minable_results` (yield).
+   Do not probe mine times or yields per name.
+2. **Derive `ttm` from the wiki formula** (no probing):
+   production rate = `(1 + mining_speed_modifier) * .5 /
+   mine_time` (resource/sec), so `ttm = 60 / production rate`,
+   with `mining_speed_modifier` from `get_player_status`.
+   Allow +1 tick (measured 241 vs 240 for `big-rock`); it is
+   irrelevant next to `timeout_seconds: ttm + 30`.
+3. Scan the whole area once with a **server-side filter**:
+   `statuses: ["marked_for_deconstruction"]` for marked tasks,
+   `types: ["tree", "simple-entity"]` otherwise, `limit: 100`,
+   paginate `offset` until exhausted. Dedupe by `(name, x, y)`.
+   **Never** scan the whole area unfiltered and filter by hand:
+   the server serializes every entity (ore `resource` tiles flood
+   it, thousands of entities) on every page, and client-side
+   filtering after the fact is both slow and a lag spike. The
+   prompt's "Marked for Deconstruction" call-out exists precisely
+   so the `statuses` filter does the work server-side.
+   **Cluster-first planning.** Group targets into clusters:
+   entities within ~10 tiles of each other (single-linkage on
+   centre distance). Order clusters by distance from the player's
+   start position, and inside a cluster sweep north-to-south
+   (decreasing `y` first is wrong — sweep in the direction that
+   keeps the next target nearest the previous stand; do not snake
+   by rows across the whole area). Mine each cluster completely
+   before moving to the next: nearest-neighbour from the previous
+   stand, but never skip a neighbour to jump to a far cluster and
+   come back. Store the remaining list after **every** successful
+   mine, not at batch end — a lost batch costs a full rescan.
 4. **Inventory capacity — measure at the start of the task.**
    Capacity grows with research, but is unlikely to change mid-task.
    Measure it once at task start (mine until the inventory stops
@@ -48,24 +64,41 @@ mine → poll) — 28 trees took 7 minutes. A `codemode` script is
 the whole batch in one script:
 
 - Inside the script: nearest-neighbour from the player's current
-  position (greedy, recomputed from the previous _stand_ — do
-  not snake by rows; that wastes travel on wide areas).
-- Stand = entity position + **1.2 tiles outside the collision-box
-  edge** on the approach side, using the prebaked `half[name]`.
+  position, recomputed from the previous _stand_.
+- **Stand on the near side only, just inside reach:** entity
+  position + **0.6 tiles outside the collision-box edge** on the
+  side facing the player, using the prebaked `half[name]`. Reach
+  is 2 tiles from the box edge, so 0.6 is plenty — never drive
+  to the far side, and never stand 1.2+ tiles out: both make the
+  pathfinder drive through the entity's own collision box and
+  stall. Pre-check the stand tile with one `observe` of the stand
+  position (radius 1) before moving; if another entity's box
+  covers it, try the next side.
 - Mine-only if the previous stand is within `half + 1.9` tiles
   of the next entity's centre (reach 2 from the box edge, minus
   margin); otherwise `move_to` → wait for `succeeded` →
   `mine_entity` with `timeout_seconds: ttm + 30`. Never run
   `move_to` and `mine_entity` in parallel — mine checks reach
   before a parallel move finishes. `wait()` caps at 1000 polls.
-- Every **10 mines**, call `get_player_status`. If
-  `current + expected yield of the next 10 (from `mine_times.md`)
-  > capacity`, exit the script and return the unmined list.
-  Main agent deposits, then re-runs the script with only the
-  remaining targets.
-- Missing target: retry once, then skip. After 3 consecutive
-  misses, rescan the current area once and rebuild. After 5,
-  exit and report miss positions.
+- **Stall detector, baked in:** if `progress.last_progress_tick`
+  has not changed after 3 polls of `get_action_status`,
+  `cancel_action` and try the next side immediately — do not
+  wait out the move timeout. A waypoint inside a neighbour's
+  collision box (e.g. the 0.19-tile gap between two wrecks)
+  stalls forever; retrying the same side wastes minutes.
+- **Deposit on demand, not on a schedule:** every 10 mines,
+  call `get_player_status`. Deposit only if `current + expected
+  yield of the next 10 (from `minable_results`)` > capacity.
+  Otherwise keep carrying across batches. Do not deposit after
+  exactly N trees — travel to storage dominates.
+- **Error correction, baked in:** wrap each mine in `try/catch`.
+  On a miss, re-`observe` that single entity once: if gone, drop
+  it from the list and continue; if present, retry once from the
+  other side. After 3 consecutive misses, rescan the current
+  area once and rebuild. After 5, exit and report miss positions.
+  Do not over-correct: one single-entity re-observe per miss,
+  one area rescan per 3 misses — full-area rescans eat the
+  time budget.
 
 Tested: 60 trees in 126.8 s, 0 misses.
 
@@ -84,16 +117,25 @@ use the first chest.
 
 ## Scope warning
 
-Mine times, yields, collision boxes, entity names and spawn
-locations are **per-surface / per-planet**. Nauvis rows do not
-transfer to Vulcanus, Fulgora, Gleba or Aquilo. On a new surface:
-re-probe one example per distinct name and re-scan from scratch.
+Entity names, `mine_time`, yields and collision boxes are
+per-mod-set (`game_reference` is cached per mod set). The
+mine-time _factor_ is per-surface/research state: re-calibrate
+on a new surface or after mining-speed research. Nauvis rows
+do not transfer to Vulcanus, Fulgora, Gleba or Aquilo.
 
 ## After all batches
 
-Rescan **only the entities discovered in the initial search**
-(one `observe` per chunk that contained a target, or a targeted
-re-`observe` of those positions) — assume the user correctly
-marked everything before starting, so no new items were added.
-Report marked counts per chunk (all zero) and Crash Site sum.
-Then update `mine_times.md` (workspace directory) with any new probed rows.
+Verify with **filtered scans only** — never an unfiltered scan
+of the whole area (see step 3):
+
+1. `observe` with `statuses: ["marked_for_deconstruction"]`
+   over the target area — must return 0 entities.
+2. `observe` with `names:` listing the crash-site names
+   (`crash-site-spaceship`, `crash-site-spaceship-wreck-big-{1,2}`,
+   `-medium-{1,2,3}`, `-small-{1,2,3,4,5,6}`) over the target
+   area — count by name and sum. This returns only the wrecks
+   (~12 entities), not the whole area.
+
+Report marked count (zero) and the Crash Site sum. Then
+re-derive `ttm` from the wiki formula if the
+`mining_speed_modifier` changed.

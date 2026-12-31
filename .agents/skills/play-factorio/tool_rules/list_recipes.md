@@ -1,15 +1,12 @@
-# `list_recipes` Rules
+# `list_recipes` Rules — superseded
 
-Read real recipe ingredients, products, category, energy and
-research availability. Use before `craft` to know what a recipe
-costs, or before planning production.
+Use `game_reference` with `kind: "recipe"` for one
+recipe's ingredients/products/energy/categories, and
+`find_recipes` to find a recipe by product, ingredient
+or category. `recipe_details` adds per-minute rates
+(once its bug is fixed).
 
-Params: `query` (substring, internal name), `include_locked`
-(default false), `limit` (default 50), `offset` (default 0).
-
-Returns `recipes[]` with `enabled`, `categories`, `energy`,
-`ingredients`, `products`, plus `total` / `next_offset`.
-
-Tested: `iron-plate` → 1 iron-ore, energy 3.2, smelting,
-enabled. Per-world: recipes, energy and availability vary with
-game version and mods. Never hardcode a recipe's ingredients.
+This tool returns `recipes[]` with `enabled`,
+`categories`, `energy`, `ingredients`, `products`,
+plus `total` / `next_offset`. Kept only so old notes
+still resolve.

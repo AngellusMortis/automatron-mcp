@@ -38,6 +38,24 @@ status") — the only tested name is `marked_for_deconstruction`.
 
 **NEVER** fall back to a radius guess without asking first.
 
+## Verification (never scan the whole area unfiltered)
+
+After a clear, verify with **filtered scans only** — two calls,
+not one unfiltered pull of everything:
+
+1. `statuses: ["marked_for_deconstruction"]` over the target
+   area — must return 0 entities.
+2. `names:` listing the crash-site names (`crash-site-spaceship`,
+   `-wreck-big-{1,2}`, `-wreck-medium-{1,2,3}`, `-wreck-small-{1,2,3,4,5,6}`)
+   over the target area — count by name and sum (~12 entities
+   returned, not thousands).
+
+An unfiltered `limit: 100` paginated scan of a 256×256 area
+returns ~3,453 entities across ~35 pages and re-scans the whole
+area server-side per page — a lag spike, and client-side
+filtering after the fact (`status === 2` is **not** marked;
+marked is `status: 68` via the `statuses` filter).
+
 ## Tested notes
 
 - Non-detailed `observe` returns `status: null` for unmarked trees and `status: 68` for
@@ -49,3 +67,9 @@ status") — the only tested name is `marked_for_deconstruction`.
 - Use `area` for rectangles, or `position` + `radius` (default 32). Pagination is
   `offset` / `next_offset`; defaults: `limit: 100`, `surface: "nauvis"` — do not
   hardcode a surface; use the world's surface name.
+
+## Prefer the inspect_* tools for their own job
+
+For nests/worms use `inspect_threats` (nearest-first, `[gps]`); for ore patches use
+`inspect_resources` (largest-first). `observe` is for entities you need to act on
+(mine/loot) — the inspect tools only report.

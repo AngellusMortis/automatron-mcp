@@ -7,5 +7,6 @@ No params.
 Returns: `passed`, `failed`, `total`, `factorio_version`,
 `checks[]` (`name`, `passed`, `detail`).
 
-Tested: 9 passed, 0 failed. Use when a tool misbehaves to check
-the mod itself before blaming a call.
+Use when a tool misbehaves to check the mod itself before
+blaming a call. Do not record a pass count here — it changes
+as checks are added.
