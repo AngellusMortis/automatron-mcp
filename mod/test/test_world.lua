@@ -123,7 +123,7 @@ describe("world", function()
     for _, entry in ipairs(result.entities) do names[entry.name] = true end
     assert.is_true(names["tree-01"])
     assert.is_true(names["wooden-chest"])
-    assert.is_false(names["stone-wall"])
+    assert.is_nil(names["stone-wall"])
   end)
 
   test("inspect_entity returns detailed entity data", function()

@@ -25,13 +25,14 @@ describe("attention", function()
 
   test("scan_cap does not hide machines behind walls", function()
     local a = agent()
-    local function place(name, dx, dy)
+    local far = {x = a.position.x + 200, y = a.position.y + 200}
+    local function place_far(name, dx, dy)
       a.surface.create_entity{name = name,
-        position = {x = a.position.x + dx, y = a.position.y + dy}, force = a.force}
+        position = {x = far.x + dx, y = far.y + dy}, force = a.force}
     end
-    for i = 1, 20 do place("stone-wall", i, 10) end
-    for i = 1, 3 do place("assembling-machine-1", i, 12) end
-    local result = invoke("attention", {scan_cap = 10})
+    for i = 1, 20 do place_far("stone-wall", i, 10) end
+    for i = 1, 3 do place_far("assembling-machine-1", i, 12) end
+    local result = invoke("attention", {position = far, radius = 32, scan_cap = 10})
     assert.are.equal(result.machines_total, 3)
     assert.are.equal(result.attention_total, 3)
   end)
