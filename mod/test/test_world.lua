@@ -27,6 +27,27 @@ describe("world", function()
     if chest then chest.destroy() end
   end)
 
+  test("observe records omit surface, normal quality and direction 0", function()
+    local a = agent()
+    local surface = a.surface
+    local chest = surface.create_entity{name = "wooden-chest",
+      position = {x = a.position.x + 30, y = a.position.y + 30}, force = a.force}
+    local result = invoke("observe", {position = chest.position, radius = 2})
+    assert.are.equal(result.surface, surface.name)
+    local entry = nil
+    for _, candidate in ipairs(result.entities) do
+      if candidate.unit_number == chest.unit_number then entry = candidate end
+    end
+    assert.is_truthy(entry)
+    assert.is_nil(entry.surface)
+    assert.is_nil(entry.quality)
+    assert.is_nil(entry.direction)
+    local inspected = invoke("inspect_entity", {unit_number = chest.unit_number})
+    assert.are.equal(inspected.surface, surface.name)
+    assert.are.equal(inspected.quality, "normal")
+    assert.are.equal(inspected.direction, 0)
+  end)
+
   test("observe finds entities near a position", function()
     local a = agent()
     a.get_main_inventory().insert{name = "wooden-chest", count = 1}

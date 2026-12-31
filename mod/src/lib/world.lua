@@ -111,11 +111,21 @@ end
 
 ---@param e LuaEntity
 ---@param detailed boolean?
+---@param compact boolean?
 ---@return WorldEntity
-local function entity(e, detailed)
+local function entity(e, detailed, compact)
   local data = {name = e.name, type = e.type, unit_number = e.unit_number,
-                position = e.position, surface = e.surface.name, force = e.force.name,
-                direction = e.direction, quality = e.quality.name}
+                position = e.position, force = e.force.name}
+  -- Compact records (observe) omit what the result repeats or the
+  -- default: surface is top-level, and an absent direction means north.
+  if compact then
+    if e.direction ~= defines.direction.north then data.direction = e.direction end
+    if e.quality.name ~= "normal" then data.quality = e.quality.name end
+  else
+    data.surface = e.surface.name
+    data.direction = e.direction
+    data.quality = e.quality.name
+  end
   data.status = try(function() return e.status end)
   if e.type == "entity-ghost" then data.ghost_name = e.ghost_name end
   if e.type == "resource" then data.amount = e.amount end

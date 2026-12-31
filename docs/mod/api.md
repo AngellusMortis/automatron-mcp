@@ -384,6 +384,8 @@ command help, the engineer name tag) is localised the same way.
 
 World operations describe an entity with the same record. `observe` returns the basic
 record unless `detailed` is set. `inspect_entity` always returns the detailed one.
+`observe` records omit `surface` (the result carries it at the top level), `quality`
+when it is `normal`, and `direction` when it is 0 (north).
 
 | Field                           | In       | Contents                                                                                                                                 |
 | ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

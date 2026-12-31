@@ -252,7 +252,9 @@ Lists the entities in a box or in a circle.
 | `limit`    | integer         | `100`    | Page size, at most 1000                                                       |
 
 Returns `surface`, `entities`, `total` and `next_offset`. Each entity is an
-[entity record](../mod/api.md#entity-records).
+[entity record](../mod/api.md#entity-records), except that `observe` records
+omit `surface` (it is the result's `surface`), `quality` when it is `normal`,
+and `direction` when it is 0 (north).
 
 - Entities are sorted by `y`, then `x`, then unit number.
 - The search covers every force, so it also returns resources, trees and enemies.

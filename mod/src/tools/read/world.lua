@@ -136,7 +136,7 @@ operations.observe = function(s, p)
   local result = {}
   for i = offset + 1, math.min(offset + limit, #entities) do
     ---@diagnostic disable-next-line: param-type-mismatch
-    result[#result + 1] = world.entity(entities[i], p.detailed)
+    result[#result + 1] = world.entity(entities[i], p.detailed, true)
   end
   return {surface = surface.name, entities = result, total = #entities,
     next_offset = offset + limit < #entities and offset + limit or nil}
