@@ -145,7 +145,8 @@ local function recipe_details(s, p)
   return {name = proto.name, enabled = force.recipes[proto.name] ~= nil
       and force.recipes[proto.name].enabled or false,
     categories = proto.categories, energy = energy,
-    main_product = proto.main_product, hidden = proto.hidden or false,
+    main_product = safe(function() return proto.main_product and proto.main_product.name end),
+    hidden = proto.hidden or false,
     ---@diagnostic disable-next-line: undefined-field
     requester = safe(function() return proto.requester end) or false,
     ingredients = ingredients, products = products}

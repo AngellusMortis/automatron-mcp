@@ -357,17 +357,62 @@ Below are a list of commonly used tools and why you would need them.
   `tool_rules/deconstruct_entity.md`.
 - `get_action_status` - poll an action's `started_tick`/`finished_tick`/`progress`. See
   `tool_rules/get_action_status.md`.
-- `get_player_status` - read-only: inventory, position, current action. See
+- `get_player_status` - the AI player's inventory, position, current action. See
   `tool_rules/get_player_status.md`.
 - `get_world` - surfaces, players, forces, game speed. See `tool_rules/get_world.md`.
 - `inspect_entity` - one entity's inventories, rails, health, status. See
   `tool_rules/inspect_entity.md`.
 - `inspect_flow` - belt lanes, fluid ports, underground-belt partner. See
   `tool_rules/inspect_flow.md`.
-- `list_prototypes` - per-world prototype lookup (name, type, collision_box only). See
-  `tool_rules/list_prototypes.md`.
-- `list_recipes` - real recipe ingredients, products, energy. See
-  `tool_rules/list_recipes.md`.
+- `game_reference` - the game's own prototype data (mine time, yields,
+  collision boxes, stack sizes, recipe/technology data), cached per mod
+  set. Prefer it over `list_prototypes`/`list_recipes`. See
+  `tool_rules/game_reference.md`.
+- `find_recipes` - find recipes by name, product, ingredient or category.
+  See `tool_rules/find_recipes.md`.
+- `recipe_machines` - machines that can run a recipe, slowest first. See
+  `tool_rules/recipe_machines.md`.
+- `recipe_details` - one recipe's full data with per-minute rates. See
+  `tool_rules/recipe_details.md`.
+- `list_prototypes` / `list_recipes` - superseded by `game_reference`;
+  see their rule files. Do not use them for new work.
+- `inspect_threats` - nests, worms and demolishers, nearest first. See
+  `tool_rules/inspect_threats.md`.
+- `inspect_resources` - resource patches, largest first. See
+  `tool_rules/inspect_resources.md`.
+- `inspect_area` - problem entities plus power, worst first. See
+  `tool_rules/inspect_area.md`.
+- `inspect_power` - electric networks, worst first. See
+  `tool_rules/inspect_power.md`.
+- `inspect_pollution` - smoke, spores, polluted chunks, polluters. See
+  `tool_rules/inspect_pollution.md`.
+- `inspect_defenses` - turrets, walls, gates, mines, radars. See
+  `tool_rules/inspect_defenses.md`.
+- `logistic_networks` - roboport networks and stocks. See
+  `tool_rules/logistic_networks.md`.
+- `inspect_transport` - belts, inserters and pipes, stuck first. See
+  `tool_rules/inspect_transport.md`.
+- `production_sample` - production/consumption delta over a window. See
+  `tool_rules/production_sample.md`.
+- `belt_route` - straight-line belt route between two positions. See
+  `tool_rules/belt_route.md`.
+- `fluid_ports` - a recipe's fluid inputs/outputs and a machine's ports.
+  See `tool_rules/fluid_ports.md`.
+- `research_status` - current research, queue, and what can be
+  researched now. See `tool_rules/research_status.md`.
+- `list_trains` - trains, problem trains first. See
+  `tool_rules/list_trains.md`.
+- `list_platforms` - space platforms, state and hub stocks. See
+  `tool_rules/list_platforms.md`.
+- `register_region` / `region_scan` / `trace_shortage` /
+  `regional_route` / `world_overview` / `events_since` - named regions,
+  their entity counts and production targets, shortage clues, and
+  recorded events. See `tool_rules/register_region.md`,
+  `tool_rules/region_scan.md`, `tool_rules/trace_shortage.md`,
+  `tool_rules/regional_route.md`, `tool_rules/world_overview.md`,
+  `tool_rules/events_since.md`.
+- `read_memory` / `write_memory` - world key/value store. See
+  `tool_rules/read_memory.md`, `tool_rules/write_memory.md`.
 - `mine_entity` - when you want to harvest or destroy an entity. Applies to both mining
   (harvesting ore patches) and destroying entities. See `tool_rules/mine_entity.md`.
 - `move_to` - when you need to move your player in game from one location to another.
@@ -395,15 +440,18 @@ and schema as authoritative. Do not guess a filename.
 | Tool                             | Rule file                           |
 | -------------------------------- | ----------------------------------- |
 | `announce`                       | —                                   |
-| `apply_plan`                     | —                                   |
+| `apply_plan`                     | `tool_rules/advanced.md`            |
 | `attention`                      | `tool_rules/attention.md`           |
 | `automatron_ping`                | `tool_rules/automatron_ping.md`     |
-| `base_defenses_overview`         | —                                   |
-| `base_power_overview`            | —                                   |
-| `base_resources_overview`        | —                                   |
-| `blueprint_catalog`              | —                                   |
+| `base_defenses_overview`         | `tool_rules/inspect_defenses.md`    |
+| `base_power_overview`            | `tool_rules/inspect_power.md`       |
+| `base_resources_overview`        | `tool_rules/inspect_resources.md`   |
+| `belt_route`                     | `tool_rules/belt_route.md`          |
+| `blueprint_catalog`              | `tool_rules/advanced.md`            |
 | `cancel_action`                  | `tool_rules/cancel_action.md`       |
-| `capture_blueprint`              | —                                   |
+| `capture_blueprint`              | `tool_rules/advanced.md`            |
+| `compile_chemical_cell`          | `tool_rules/advanced.md`            |
+| `compile_production_line`        | `tool_rules/advanced.md`            |
 | `configure_entity`               | `tool_rules/configure_entity.md`    |
 | `conversation_claim`             | —                                   |
 | `conversation_deliver_blueprint` | —                                   |
@@ -411,36 +459,45 @@ and schema as authoritative. Do not guess a filename.
 | `conversation_release`           | —                                   |
 | `conversation_reply`             | —                                   |
 | `craft`                          | `tool_rules/craft.md`               |
-| `create_plan`                    | —                                   |
+| `create_plan`                    | `tool_rules/advanced.md`            |
 | `create_snapshot`                | —                                   |
 | `deconstruct_entity`             | `tool_rules/deconstruct_entity.md`  |
+| `deploy_ghosts`                  | `tool_rules/advanced.md`            |
 | `diff_snapshots`                 | —                                   |
 | `entity_metrics`                 | `tool_rules/entity_metrics.md`      |
+| `events_since`                   | `tool_rules/events_since.md`        |
 | `execute_command`                | —                                   |
 | `execute_lua`                    | —                                   |
-| `export_blueprint`               | —                                   |
-| `find_sites`                     | —                                   |
+| `export_blueprint`               | `tool_rules/advanced.md`            |
+| `factory_history`                | `tool_rules/advanced.md`            |
+| `find_recipes`                   | `tool_rules/find_recipes.md`        |
+| `find_sites`                     | `tool_rules/advanced.md`            |
+| `fluid_ports`                    | `tool_rules/fluid_ports.md`         |
+| `game_reference`                 | `tool_rules/game_reference.md`      |
 | `get_action_status`              | `tool_rules/get_action_status.md`   |
-| `get_player_status`               | `tool_rules/get_player_status.md`    |
+| `get_player_status`              | `tool_rules/get_player_status.md`   |
 | `get_world`                      | `tool_rules/get_world.md`           |
 | `health`                         | `tool_rules/health.md`              |
-| `import_blueprint`               | —                                   |
-| `inspect_area`                   | —                                   |
-| `inspect_blueprint`              | —                                   |
-| `inspect_defenses`               | —                                   |
+| `import_blueprint`               | `tool_rules/advanced.md`            |
+| `inspect_area`                   | `tool_rules/inspect_area.md`        |
+| `inspect_blueprint`              | `tool_rules/advanced.md`            |
+| `inspect_defenses`               | `tool_rules/inspect_defenses.md`    |
 | `inspect_entity`                 | `tool_rules/inspect_entity.md`      |
 | `inspect_flow`                   | `tool_rules/inspect_flow.md`        |
-| `inspect_plan`                   | —                                   |
-| `inspect_pollution`              | —                                   |
-| `inspect_power`                  | —                                   |
-| `inspect_resources`              | —                                   |
-| `inspect_threats`                | —                                   |
-| `inspect_transport`              | —                                   |
+| `inspect_job`                    | `tool_rules/advanced.md`            |
+| `inspect_plan`                   | `tool_rules/advanced.md`            |
+| `inspect_pollution`              | `tool_rules/inspect_pollution.md`   |
+| `inspect_power`                  | `tool_rules/inspect_power.md`       |
+| `inspect_resources`              | `tool_rules/inspect_resources.md`   |
+| `inspect_threats`                | `tool_rules/inspect_threats.md`     |
+| `inspect_transport`              | `tool_rules/inspect_transport.md`   |
+| `list_platforms`                 | `tool_rules/list_platforms.md`      |
 | `list_prototypes`                | `tool_rules/list_prototypes.md`     |
 | `list_recipes`                   | `tool_rules/list_recipes.md`        |
 | `list_snapshots`                 | —                                   |
-| `list_trains`                    | —                                   |
-| `logistic_networks`              | —                                   |
+| `list_trains`                    | `tool_rules/list_trains.md`         |
+| `logistic_networks`              | `tool_rules/logistic_networks.md`   |
+| `make_blueprint`                 | `tool_rules/advanced.md`            |
 | `memory_metrics`                 | `tool_rules/memory_metrics.md`      |
 | `mine_entity`                    | `tool_rules/mine_entity.md`         |
 | `move_to`                        | `tool_rules/move_to.md`             |
@@ -449,22 +506,38 @@ and schema as authoritative. Do not guess a filename.
 | `place_entity`                   | `tool_rules/place_entity.md`        |
 | `plan_production`                | `tool_rules/plan_production.md`     |
 | `preflight_action`               | `tool_rules/preflight_action.md`    |
-| `preview_plan`                   | —                                   |
+| `prepare_blueprint`              | `tool_rules/advanced.md`            |
+| `prepare_chemical_cell`          | `tool_rules/advanced.md`            |
+| `prepare_validated_line`         | `tool_rules/advanced.md`            |
+| `preview_plan`                   | `tool_rules/advanced.md`            |
+| `production_sample`              | `tool_rules/production_sample.md`   |
 | `production_stats`               | `tool_rules/production_stats.md`    |
+| `read_memory`                    | `tool_rules/read_memory.md`         |
+| `recipe_details`                 | `tool_rules/recipe_details.md`      |
+| `recipe_machines`                | `tool_rules/recipe_machines.md`     |
 | `register_agent`                 | —                                   |
-| `rename_player`                   | `tool_rules/rename_player.md`        |
+| `register_region`                | `tool_rules/register_region.md`     |
+| `region_scan`                    | `tool_rules/region_scan.md`         |
+| `rename_player`                  | `tool_rules/rename_player.md`        |
 | `request_camera_shot`            | `tool_rules/request_camera_shot.md` |
 | `research`                       | `tool_rules/research.md`            |
-| `respawn_player`                  | `tool_rules/respawn_player.md`       |
+| `research_status`                | `tool_rules/research_status.md`     |
+| `regional_route`                 | `tool_rules/regional_route.md`      |
+| `respawn_player`                 | `tool_rules/respawn_player.md`      |
 | `save_game`                      | —                                   |
 | `say`                            | —                                   |
 | `server_status`                  | `tool_rules/server_status.md`       |
-| `set_player_color`                | `tool_rules/set_player_color.md`     |
 | `set_game_speed`                 | —                                   |
+| `set_player_color`               | `tool_rules/set_player_color.md`    |
 | `set_tick_paused`                | —                                   |
 | `shoot_at`                       | —                                   |
+| `simulate_line`                  | `tool_rules/advanced.md`            |
+| `test_chemical_cell`             | `tool_rules/advanced.md`            |
+| `trace_shortage`                 | `tool_rules/trace_shortage.md`      |
 | `trains`                         | `tool_rules/trains.md`              |
 | `transfer_items`                 | `tool_rules/transfer_items.md`      |
+| `world_overview`                 | `tool_rules/world_overview.md`      |
+| `write_memory`                   | `tool_rules/write_memory.md`        |
 
 ##### Reporting New MCP Tools
 
@@ -505,16 +578,14 @@ directory is, STOP and ask the user. If either file is missing,
 create it before starting a task, using the recipes in the
 relevant file:
 
-- **`mine_times.md`** — create from `tool_rules/mine_entity.md` /
-  `task_optimizations/bulk_mine.md`: table of internal name, type,
-  effective mine time (ticks, mining speed 1.0), yield. Probe one
-  example per distinct mineable name with `mine_entity` +
-  `get_action_status` (`finished_tick - started_tick`), then add a row.
-  Per-surface/per-planet: re-probe on a new planet.
+- **`mine_times.md`** — create from `task_optimizations/bulk_mine.md`:
+  a single mine-time factor (effective ticks per raw `game_reference`
+  `mine_time` second), calibrated once per surface/research state
+  with one `mine_entity` + `get_action_status` probe. Raw `mine_time`
+  and yields come from `game_reference`, not from probing every name.
 - **`name_mapping.md`** — create from the Internal Names section
-  above and `tool_rules/mine_entity.md`: table of natural/localized
-  name → internal name(s), type, notes. Map new names with
-  `list_prototypes` (substring of internal name only), confirm with
-  `observe`, add one row per natural name.
+  above: table of natural/localized name → internal name(s), type,
+  notes. Map new names with `game_reference` (substring of internal
+  name only), confirm with `observe`, add one row per natural name.
 
 Do not put these tables in the skill — they change per world.
