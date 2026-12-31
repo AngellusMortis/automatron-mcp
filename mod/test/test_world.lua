@@ -16,6 +16,17 @@ describe("world", function()
     assert.is_truthy(nauvis.index ~= nil)
   end)
 
+  test("observe leaves entity_refs nil", function()
+    local a = agent()
+    a.get_main_inventory().insert{name = "wooden-chest", count = 1}
+    local placed = invoke("place_entity", {item = "wooden-chest",
+      position = {x = a.position.x + 6, y = a.position.y + 6}})
+    invoke("observe", {position = placed.position, radius = 2})
+    assert.is_nil(storage.automatron_mcp.entity_refs)
+    local chest = a.surface.find_entity("wooden-chest", placed.position)
+    if chest then chest.destroy() end
+  end)
+
   test("observe finds entities near a position", function()
     local a = agent()
     a.get_main_inventory().insert{name = "wooden-chest", count = 1}

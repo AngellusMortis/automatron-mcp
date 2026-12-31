@@ -4,8 +4,8 @@ local invoke, agent = helpers.invoke, helpers.agent
 describe("transfer_items and entity_inventory", function()
   test("transfer_items moves items to and from an entity", function()
     local a = agent()
-    -- transfer_items resolves unit_number via entity_refs, populated
-    -- only by place_entity; place a chest first.
+    -- transfer_items resolves unit_number directly, so a chest
+    -- created by place_entity is found without any registry.
     a.get_main_inventory().insert{name = "wooden-chest", count = 1}
     local placed = invoke("place_entity", {item = "wooden-chest",
       position = {x = a.position.x + 4, y = a.position.y + 4}})

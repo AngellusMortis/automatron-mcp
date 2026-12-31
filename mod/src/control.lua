@@ -234,7 +234,6 @@ local locale = require("lib.locale")
 ---@field queue QueueMessage[]
 ---@field queue_counter integer
 ---@field heartbeat integer
----@field entity_refs? table<integer, LuaEntity>
 ---@field agent? LuaEntity
 ---@field camera? CameraState
 ---@field action? AgentActionRecord
@@ -527,6 +526,9 @@ commands.add_command("ask", locale.t("ask-help"), ask)
 script.on_init(function() agent.initialize(state()) end)
 script.on_configuration_changed(function()
   local s = state()
+  -- entity_refs is gone, but pre-step-12 saves still carry it.
+  ---@diagnostic disable-next-line: inject-field
+  s.entity_refs = nil
   agent.initialize(s)
   camera.configuration_changed(s)
   conversation_gui.configuration_changed(s)

@@ -1,6 +1,5 @@
 local agent = require("lib.agent")
 local scopes = require("lib.scopes")
-local world = require("lib.world")
 local operations = {}
 
 ---@class PreflightChecks
@@ -100,7 +99,6 @@ operations.place_entity = function(s, p)
     a.insert(stack)
     error(ok and "Placement failed; item returned" or tostring(entity))
   end
-  world.remember(s, entity)
   -- Built by the synthetic (the engineer): chat context marks these.
   s.built = s.built or {}
   s.built[entity.unit_number] = true

@@ -47,16 +47,6 @@ local function safe(fn)
   return try(fn)
 end
 
----@param s AutomatronState
----@param e LuaEntity
----@return LuaEntity
-local function remember(s, e)
-  if e.unit_number then
-    s.entity_refs = s.entity_refs or {}
-    s.entity_refs[e.unit_number] = e
-  end
-  return e
-end
 
 -- Inventory IDs are shared across prototype types. Describe the engine's enum
 -- instead of pretending whichever name pairs() yielded first is the unique role.
@@ -87,10 +77,8 @@ end
 
 ---@param e LuaEntity
 ---@param detailed boolean?
----@param s AutomatronState?
 ---@return WorldEntity
-local function entity(e, detailed, s)
-  if s then remember(s, e) end
+local function entity(e, detailed)
   local data = {name = e.name, type = e.type, unit_number = e.unit_number,
                 position = e.position, surface = e.surface.name, force = e.force.name,
                 direction = e.direction, quality = e.quality.name}
@@ -143,26 +131,41 @@ local function surface(s, p)
   return assert(found, "Unknown surface")
 end
 
+---@param unit_number uint64
+---@return LuaEntity?
+local function by_unit_number(unit_number)
+  local found_entity = game.get_entity_by_unit_number(unit_number)
+  if found_entity then return found_entity end
+  -- Proxies without the get-by-unit-number flag are never found above,
+  -- so fall back to a surface scan matching on unit_number.
+  for _, surf in pairs(game.surfaces) do
+    for _, candidate in pairs(surf.find_entities_filtered{}) do
+      if candidate.unit_number == unit_number then return candidate end
+    end
+  end
+  return nil
+end
+
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return LuaEntity
 local function target(s, p)
   if p.unit_number then
-    local known = s.entity_refs and s.entity_refs[p.unit_number]
-    if known and known.valid then return known end
-    local found_entity = game.get_entity_by_unit_number(p.unit_number)
-    if found_entity then return remember(s, found_entity) end
+    local found_entity = by_unit_number(p.unit_number)
+    if found_entity then return found_entity end
+    error("Unit no longer exists: " .. tostring(p.unit_number))
   end
   ---@diagnostic disable-next-line: unnecessary-assert
   assert(p.name and p.position, "unit_number or name/position is required")
   ---@diagnostic disable-next-line: param-type-mismatch
-  return remember(s, assert(surface(s, p).find_entity(p.name, p.position), "Entity no longer exists"))
+  ---@diagnostic disable-next-line: redundant-return-value
+  return assert(surface(s, p).find_entity(p.name, p.position), "Entity no longer exists")
 end
 
 return {
   safe = safe,
-  remember = remember,
   entity = entity,
   surface = surface,
   target = target,
+  by_unit_number = by_unit_number,
 }

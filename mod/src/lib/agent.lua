@@ -347,7 +347,7 @@ end
 
 ---@param p OperationParams
 ---@param allow_position_only boolean?
-local function transfer_target(s, a, p, allow_position_only)
+local function transfer_target(_s, a, p, allow_position_only)
   local id, name = p.unit_number, p.name
   ---@type MapPosition|nil
   local pos = nil
@@ -360,8 +360,7 @@ local function transfer_target(s, a, p, allow_position_only)
 
   local entity
   if id then
-    entity = s.entity_refs and s.entity_refs[id]
-    if not entity or not entity.valid then entity = game.get_entity_by_unit_number(id) end
+    entity = world.by_unit_number(id)
     -- An ID is authoritative. Hints must agree; never fall back to a new
     -- entity that now occupies the old position.
   else

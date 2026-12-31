@@ -136,7 +136,7 @@ operations.observe = function(s, p)
   local result = {}
   for i = offset + 1, math.min(offset + limit, #entities) do
     ---@diagnostic disable-next-line: param-type-mismatch
-    result[#result + 1] = world.entity(entities[i], p.detailed, s)
+    result[#result + 1] = world.entity(entities[i], p.detailed)
   end
   return {surface = surface.name, entities = result, total = #entities,
     next_offset = offset + limit < #entities and offset + limit or nil}
@@ -145,7 +145,7 @@ end
 ---@param s AutomatronState
 ---@param p OperationParams
 ---@return WorldEntity
-operations.inspect_entity = function(s, p) return world.entity(world.target(s, p), true, s) end
+operations.inspect_entity = function(s, p) return world.entity(world.target(s, p), true) end
 
 ---@class InspectFlowResult
 ---@field tick integer
@@ -243,7 +243,7 @@ operations.inspect_flow = function(s, p)
       local c = connections[j]
       storage.connections[j] = {position = c.position, target_position = c.target_position,
         flow_direction = c.flow_direction, connection_type = c.connection_type,
-        connected = c.target ~= nil, target = c.target and world.entity(c.target, false, s) or nil,
+        connected = c.target ~= nil, target = c.target and world.entity(c.target, false) or nil,
         target_fluidbox_index = c.target_fluidbox_index,
         target_pipe_connection_index = c.target_pipe_connection_index}
       ---@diagnostic enable: need-check-nil
@@ -255,7 +255,7 @@ operations.inspect_flow = function(s, p)
     local partner = e.underground_belt_neighbour
     underground.type = e.belt_to_ground_type
     underground.paired = partner ~= nil
-    underground.partner = partner and world.entity(partner, false, s) or nil
+    underground.partner = partner and world.entity(partner, false) or nil
   end
   return {tick = game.tick, entity = world.entity(e, false), transport = transport, fluids = fluids,
     underground = underground}

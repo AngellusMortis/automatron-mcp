@@ -33,10 +33,10 @@ local operations = {}
 ---@class TrainsResult
 ---@field trains TrainRecord[]
 
----@param s AutomatronState
+---@param _s AutomatronState
 ---@param p OperationParams
 ---@return TrainsResult
-operations.trains = function(s, p)
+operations.trains = function(_s, p)
   if not scopes.enabled("write") then return {trains = {}} end
   local modifying = p.manual_mode ~= nil or p.schedule ~= nil or p.go_to_station ~= nil
   if modifying and p.train_id == nil then
@@ -61,7 +61,7 @@ operations.trains = function(s, p)
     if train.valid then
       local carriages = {}
       for _, carriage in ipairs(train.carriages) do
-        carriages[#carriages + 1] = world.entity(carriage, false, s)
+        carriages[#carriages + 1] = world.entity(carriage, false)
       end
       local schedule = nil
       if train.schedule then
