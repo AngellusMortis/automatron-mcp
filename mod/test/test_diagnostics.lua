@@ -70,6 +70,41 @@ describe("diagnostics", function()
     assert.is_table(result.networks)
   end)
 
+  test("logistic_networks finds an item outside the top list", function()
+    local helpers = require("test.helpers")
+    local a = helpers.agent()
+    local surface = a.surface
+    local port = surface.create_entity{name = "roboport",
+      position = {x = a.position.x + 60, y = a.position.y}, force = a.force}
+    local chest = surface.create_entity{name = "storage-chest",
+      position = {x = a.position.x + 61, y = a.position.y}, force = a.force}
+    local inv = chest.get_inventory(defines.inventory.chest)
+    inv.insert{name = "iron-plate", count = 100}
+    local result = invoke("logistic_networks", {item = "iron-plate", limit = 1})
+    assert.is_true(#result.networks > 0)
+    assert.are.equal(#result.networks[1].top_contents, 1)
+    assert.is_true(#result.item_across > 0)
+    assert.is_true(result.item_across[1].count >= 100)
+  end)
+
+  test("inspect_defenses ranks beyond the first 500 defenses", function()
+    local helpers = require("test.helpers")
+    local a = helpers.agent()
+    local surface = a.surface
+    local center = {x = a.position.x + 100, y = a.position.y}
+    for i = 1, 501 do
+      surface.create_entity{name = "stone-wall",
+        position = {x = center.x + (i % 32), y = center.y + math.floor(i / 32)}, force = a.force}
+    end
+    surface.create_entity{name = "gun-turret", position = {x = center.x + 40, y = center.y},
+      force = a.force}
+    local result = invoke("inspect_defenses", {position = center, radius = 64, limit = 100})
+    local seen = {}
+    for _, entry in ipairs(result.defenses) do seen[entry.name] = (seen[entry.name] or 0) + 1 end
+    assert.is_true((seen["gun-turret"] or 0) >= 1)
+    assert.is_true((seen["stone-wall"] or 0) >= 501)
+  end)
+
   test("inspect_transport returns stuck inserters", function()
     local result = invoke("inspect_transport", {})
     assert.is_table(result.stuck)

@@ -327,7 +327,7 @@ local function inspect_defenses(s, p)
   local defenses = {}
   for _, e in ipairs(surface.find_entities_filtered{
     force = "player", type = {"ammo-turret", "fluid-turret", "electric-turret", "laser-turret", "wall", "gate",
-      "radar", "land-mine"}, position = center, radius = radius, limit = 500}) do
+      "radar", "land-mine"}, position = center, radius = radius}) do
     local entry = {name = e.name, type = e.type, unit_number = e.unit_number,
       position = gps.with_gps(e.position), health = round1(e.health or 0),
       max_health = round1(e.max_health or 0)}
@@ -381,12 +381,16 @@ local function logistic_networks(s, p)
         stocks[#stocks + 1] = {name = item.name, count = item.count}
       end
       table.sort(stocks, function(a, b) return a.count > b.count end)
-      while #stocks > limit do table.remove(stocks) end
+      -- item_across must see every stock, not just the truncated top list.
+      local all_stocks = stocks
+      local top_stocks = {}
+      for i = 1, math.min(limit, #stocks) do top_stocks[#top_stocks + 1] = stocks[i] end
       networks[#networks + 1] = {
         id = net.network_id, roboports = #net.cells, charging = charging,
         logistic_robots = {available = net.available_logistic_robots, total = net.all_logistic_robots},
         construction_robots = {available = net.available_construction_robots, total = net.all_construction_robots},
-        top_contents = stocks, position = gps.with_gps(port.position),
+        top_contents = top_stocks, position = gps.with_gps(port.position),
+        _stocks = all_stocks,
       }
     end
   end
@@ -399,9 +403,10 @@ local function logistic_networks(s, p)
   local item_across = {}
   if p.item then
     for _, net in ipairs(networks) do
-      for _, stock in ipairs(net.top_contents) do
+      for _, stock in ipairs(net._stocks) do
         if stock.name == p.item then item_across[#item_across + 1] = {network = net.id, count = stock.count} end
       end
+      net._stocks = nil
     end
   end
   return {surface = surface_name, tick = game.tick, networks = networks, item = p.item, item_across = item_across}
