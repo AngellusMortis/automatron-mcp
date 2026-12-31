@@ -80,11 +80,14 @@ local function capture_production(surface)
   return produced, consumed
 end
 
+-- build a record without storing it: snapshot_diff without
+-- other_id compares against a live capture that must not change
+-- the save (a read tool storing would evict hourly auto snapshots)
 ---@param s AutomatronState
 ---@param label string?
 ---@param kind string?
 ---@return SnapshotRecord
-local function capture(s, label, kind)
+local function build(s, label, kind)
   kind = kind or "manual"
   local record = {label = validate_label(label or "snapshot"), kind = kind, tick = game.tick,
     config = capture_config(), entities = {}, researched = {}, produced = {}, consumed = {}}
@@ -98,15 +101,23 @@ local function capture(s, label, kind)
     record.produced[surface.name] = produced
     record.consumed[surface.name] = consumed
   end
-  for _, tech in ipairs(safe(function()
-    ---@diagnostic disable-next-line: undefined-field
-    return game.forces.player.researches end) or {}) do
-    record.researched[#record.researched + 1] = tech.name
+  for _, tech in pairs(game.forces.player.technologies) do
+    if tech.researched then record.researched[#record.researched + 1] = tech.name end
   end
   table.sort(record.researched)
-  local bucket = store(s)[kind]
   s.snapshot_counter = (s.snapshot_counter or 0) + 1
   record.id = s.snapshot_counter
+  return record
+end
+
+---@param s AutomatronState
+---@param label string?
+---@param kind string?
+---@return SnapshotRecord
+local function capture(s, label, kind)
+  kind = kind or "manual"
+  local record = build(s, label, kind)
+  local bucket = store(s)[kind]
   bucket[#bucket + 1] = record
   local cap = kind == "auto" and AUTO_CAP or MANUAL_CAP
   while #bucket > cap do table.remove(bucket, 1) end
@@ -178,6 +189,7 @@ local function diff(a, b)
 end
 
 return {
+  build = build,
   capture = capture,
   find = find,
   diff = diff,

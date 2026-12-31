@@ -2,23 +2,6 @@
 
 ## Wrong Results
 
-### Snapshots never record researched technologies
-
-`capture` in `mod/src/lib/snapshots.lua:101-105` reads
-`game.forces.player.researches`, which `LuaForce` does not have. The
-error is swallowed, so `researched` is always empty: a snapshot
-taken with one technology researched holds 0 entries. Fix:
-`plans/performance.md` step 8.
-
-### `snapshot_diff` stores a snapshot on every call without `other_id`
-
-`mod/src/tools/read/snapshots.lua:31` captures the comparison point
-with `snapshots.capture(s, "auto", "auto")`, which stores it. A read
-tool therefore changes the save, and once the 200-entry auto bucket
-is full each call pushes one hourly snapshot out of it. Two calls
-take `snapshot_list` from 1 entry to 3. Fix: `plans/performance.md`
-step 8.
-
 ### `entity_metrics` reports 0 entities for every force
 
 `get_entity_metrics` (`mod/src/lib/metrics.lua:135-161`) counts

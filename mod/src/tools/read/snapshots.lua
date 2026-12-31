@@ -28,7 +28,7 @@ end
 operations.snapshot_diff = function(s, p)
   assert(p.id, "id is required")
   local from = snapshots.find(s, assert(tonumber(p.id)))
-  local to = p.other_id and snapshots.find(s, assert(tonumber(p.other_id))) or snapshots.capture(s, "auto", "auto")
+  local to = p.other_id and snapshots.find(s, assert(tonumber(p.other_id))) or snapshots.build(s, "auto", "auto")
   return snapshots.diff(from, to)
 end
 

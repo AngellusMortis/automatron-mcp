@@ -37,4 +37,25 @@ describe("snapshots", function()
     assert.are.equal(diff.from_id, first.id)
     assert.is_number(diff.to_id)
   end)
+
+  test("capture records researched technologies", function()
+    local force = game.forces.player
+    local tech = force.technologies["automation"]
+    if not tech.researched then
+      tech.researched = true
+      local result = invoke("snapshot_create", {label = "researched"})
+      assert.is_true(#result.researched >= 1)
+      assert.is_true(result.researched[1] == "automation" or result.researched[2] == "automation")
+      tech.researched = false
+    end
+  end)
+
+  test("snapshot_diff without other_id stores nothing", function()
+    local first = invoke("snapshot_create", {label = "a"})
+    local before = invoke("snapshot_list", {})
+    invoke("snapshot_diff", {id = first.id})
+    invoke("snapshot_diff", {id = first.id})
+    local after = invoke("snapshot_list", {})
+    assert.are.same(before.snapshots, after.snapshots)
+  end)
 end)
