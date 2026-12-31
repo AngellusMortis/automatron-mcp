@@ -88,7 +88,7 @@ describe("world", function()
       {position = placed.position, radius = 2, statuses = {"not_a_status"}}))
   end)
 
-  test("observe orders by y, then x, then unit_number", function()
+  test("observe pages in engine order", function()
     local a = agent()
     local surface = a.surface
     local base = {x = a.position.x + 12, y = a.position.y}
@@ -100,27 +100,17 @@ describe("world", function()
     wall(-1, 0)
     wall(0, -1)
     wall(0, 1)
-    -- two robots on one position: unit_number decides their order.
-    local robot1 = surface.create_entity{name = "construction-robot",
+    surface.create_entity{name = "construction-robot",
       position = {x = base.x + 2, y = base.y + 2}, force = a.force}
-    local robot2 = surface.create_entity{name = "construction-robot",
+    surface.create_entity{name = "construction-robot",
       position = {x = base.x + 2, y = base.y + 2}, force = a.force}
-    local result = invoke("observe", {position = base, radius = 4, types = {"wall", "construction-robot"}})
-    assert.are.equal(result.total, 6)
-    local previous = nil
-    for _, entry in ipairs(result.entities) do
-      if previous then
-        assert.is_true(previous.position.y < entry.position.y
-          or (previous.position.y == entry.position.y and previous.position.x < entry.position.x)
-          or (previous.position.y == entry.position.y and previous.position.x == entry.position.x
-            and previous.unit_number < entry.unit_number),
-          "entities are not ordered by y, x, unit_number")
-      end
-      previous = entry
+    local first_call = invoke("observe", {position = base, radius = 4, types = {"wall", "construction-robot"}})
+    local second_call = invoke("observe", {position = base, radius = 4, types = {"wall", "construction-robot"}})
+    assert.are.equal(first_call.total, 6)
+    assert.are.equal(#first_call.entities, 6)
+    for i = 1, 6 do
+      assert.are.equal(first_call.entities[i].unit_number, second_call.entities[i].unit_number)
     end
-    local first, second = result.entities[5], result.entities[6]
-    assert.are.equal(first.unit_number, math.min(robot1.unit_number, robot2.unit_number))
-    assert.are.equal(second.unit_number, math.max(robot1.unit_number, robot2.unit_number))
     -- pages do not overlap and cover the whole result.
     local page1 = invoke("observe", {position = base, radius = 4,
       types = {"wall", "construction-robot"}, limit = 4})
@@ -134,6 +124,32 @@ describe("world", function()
         assert.is_false(entry.unit_number == other.unit_number)
       end
     end
+    for i = 1, 4 do
+      assert.are.equal(page1.entities[i].unit_number, first_call.entities[i].unit_number)
+    end
+    for i = 1, 2 do
+      assert.are.equal(page2.entities[i].unit_number, first_call.entities[4 + i].unit_number)
+    end
+  end)
+
+  -- engine order is a spatial index walk, not distance, creation order or
+  -- y-then-x: an 8-wide row comes back 0, 2, 1, 4, 3, 6, 5, 7, and a 5x5
+  -- grid repeats the same pair-swap in both axes. pin it so a future API
+  -- change shows up here rather than in observe paging
+  test("find_entities_filtered returns a stable spatial-index order", function()
+    local a = agent()
+    local surface = a.surface
+    local base = {x = a.position.x + 40, y = a.position.y + 40}
+    local y = base.y + 10
+    for dx = -4, 3 do
+      surface.create_entity{name = "stone-wall",
+        position = {x = base.x + dx, y = y}, force = a.force}
+    end
+    local found = surface.find_entities_filtered{
+      area = {{base.x - 5, y - 1}, {base.x + 4, y + 1}}, type = "wall"}
+    local offsets = {}
+    for _, e in ipairs(found) do offsets[#offsets + 1] = math.floor(e.position.x - base.x + 0.5) end
+    assert.are.same(offsets, {-4, -2, -3, 0, -1, 2, 1, 3})
   end)
 
   test("observe marked_for_deconstruction returns only marked entities", function()

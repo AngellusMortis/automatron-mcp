@@ -256,7 +256,10 @@ Returns `surface`, `entities`, `total` and `next_offset`. Each entity is an
 omit `surface` (it is the result's `surface`), `quality` when it is `normal`,
 and `direction` when it is 0 (north).
 
-- Entities are sorted by `y`, then `x`, then unit number.
+- Entities are in engine order: the engine's spatial index walk, stable
+  for a given set of entities but neither distance from the search
+  position nor creation order, and not documented by the API. Pages
+  follow that same order.
 - The search covers every force, so it also returns resources, trees and enemies.
 - The tool always sends `surface`. Name the surface when the engineer is not on Nauvis.
 

@@ -55,18 +55,25 @@ operations.observe = function(s, p)
       (p.position or (s.agent and s.agent.position) or {0, 0}) or nil,
     radius = not p.area and (p.radius or 32) or nil, name = p.names, type = p.types,
     force = p.force}
+  local offset, limit = p.offset or 0, math.min(p.limit or 100, 1000)
+  assert(offset >= 0 and limit > 0, "Invalid pagination")
   -- Only marked_for_deconstruction can be a search filter, and it agrees
   -- with the status check, so use it and skip the status loop.
   if p.statuses and #p.statuses == 1 and p.statuses[1] == "marked_for_deconstruction" then
     filter.to_be_deconstructed = true
   end
+  -- EntitySearchFilters has no status field, so a status filter scans
+  -- the whole area and filters here; other searches page in engine
+  -- order and let the engine stop at the end of the page.
+  local status_filter = p.statuses and not filter.to_be_deconstructed
+  if not status_filter then filter.limit = offset + limit end
   ---@diagnostic disable-next-line: param-type-mismatch -- p.area is the JSON left_top/right_bottom form
   ---@type LuaEntity[]
   local entities = surface.find_entities_filtered(filter)
-  -- EntitySearchFilters has no status field, so filter by status here,
-  -- before pagination, so total counts only matching entities.
-  if p.statuses and not filter.to_be_deconstructed then
+  local total
+  if status_filter then
     local wanted = {}
+    ---@diagnostic disable-next-line: param-type-mismatch
     for _, name in ipairs(p.statuses) do
       local value = defines.entity_status[name]
       assert(value ~= nil, "Unknown entity status: " .. name)
@@ -78,68 +85,22 @@ operations.observe = function(s, p)
       local status = e.status
       if status ~= nil and wanted[status] then kept[#kept + 1] = e end
     end
-    ---@type LuaEntity[]
     entities = kept
-  end
-  -- Read the sort fields once per entity into numbers; sorting the
-  -- entities themselves re-reads them on every comparison.
-  local n = #entities
-  local ys, xs, units = {}, {}, {}
-  local min_y, max_y, min_x, max_x = math.huge, -math.huge, math.huge, -math.huge
-  for i = 1, n do
-    local e = assert(entities[i])
-    local pos = e.position
-    local x, y = pos.x or 0, pos.y or 0
-    ys[i], xs[i] = y, x
-    units[i] = e.unit_number or 0
-    min_y, max_y = math.min(min_y, y), math.max(max_y, y)
-    min_x, max_x = math.min(min_x, x), math.max(max_x, x)
-  end
-  -- One number per entity that orders like (y, x, unit_number), exact
-  -- while w * h * U < 2^53; past that bound fall back to sorting indexes.
-  local max_unit = 0
-  for i = 1, n do max_unit = math.max(max_unit, units[i]) end
-  local w, h = math.floor((max_x - min_x) * 256) + 1, math.floor((max_y - min_y) * 256) + 1
-  local U = max_unit + 1
-  if w * h * U < 2 ^ 53 then
-    local by_unit = {}
-    for i = 1, n do by_unit[units[i]] = entities[i] end
-    local keys = {}
-    for i = 1, n do
-      keys[i] = (((ys[i] - min_y) * 256 * w + (xs[i] - min_x) * 256) * U + units[i])
-    end
-    table.sort(keys)
-    ---@type LuaEntity[]
-    local sorted = {}
-    for i = 1, n do sorted[i] = assert(by_unit[keys[i] % U]) end
-    entities = sorted
+    total = #entities
   else
-    ---@type integer[]
-    local order = {}
-    for i = 1, n do order[i] = i end
-    table.sort(order, function(a, b)
-      if ys[a] ~= ys[b] then return ys[a] < ys[b] end
-      if xs[a] ~= xs[b] then return xs[a] < xs[b] end
-      return units[a] < units[b]
-    end)
-    ---@type LuaEntity[]
-    local reordered = {}
-    for i = 1, n do
-      local idx = order[i]
-      ---@diagnostic disable-next-line: undefined-field
-      reordered[i] = assert(entities[idx])
-    end
-    entities = reordered
+    filter.limit = nil
+    ---@diagnostic disable-next-line: param-type-mismatch
+    total = math.floor(surface.count_entities_filtered(filter))
   end
-  local offset, limit = p.offset or 0, math.min(p.limit or 100, 1000)
-  assert(offset >= 0 and limit > 0, "Invalid pagination")
   local result = {}
+  -- Both paths return offset + limit candidates (the engine caps
+  -- the search; a status scan returns every match), so page here.
   for i = offset + 1, math.min(offset + limit, #entities) do
     ---@diagnostic disable-next-line: param-type-mismatch
     result[#result + 1] = world.entity(entities[i], p.detailed, true)
   end
-  return {surface = surface.name, entities = result, total = #entities,
-    next_offset = offset + limit < #entities and offset + limit or nil}
+  return {surface = surface.name, entities = result, total = total,
+    next_offset = offset + limit < total and offset + limit or nil}
 end
 
 ---@param s AutomatronState
