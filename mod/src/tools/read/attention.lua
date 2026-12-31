@@ -162,12 +162,35 @@ local function scan(s, p)
   local cap = math.min(tonumber(p.scan_cap) or 2500, 10000)
   local attention_limit = math.min(tonumber(p.limit) or 20, 100)
 
-  local filter = {force = force.name}
+  -- scan only machines and generators: filtering by type keeps the
+  -- cap for what the loop uses, instead of whatever the engine
+  -- returns first (belts, walls, ...)
+  local scan_types = {}
+  for type_name in pairs(MACHINE_TYPES) do scan_types[#scan_types + 1] = type_name end
+  for type_name in pairs(GENERATOR_TYPES) do
+    if not MACHINE_TYPES[type_name] then scan_types[#scan_types + 1] = type_name end
+  end
+  table.sort(scan_types)
+  local filter = {force = force.name, type = scan_types, limit = math.floor(cap + 1)}
   if p.radius then
     filter.position = center
     filter.radius = tonumber(p.radius)
   end
   local entities = surface.find_entities_filtered(filter)
+  local count_filter = {force = force.name}
+  if p.radius then
+    count_filter.position = center
+    count_filter.radius = tonumber(p.radius)
+  end
+  local ghosts = surface.count_entities_filtered{
+    type = "entity-ghost", force = force.name,
+    position = count_filter.position, radius = count_filter.radius}
+  local deconstruction = surface.count_entities_filtered{
+    to_be_deconstructed = true, force = force.name,
+    position = count_filter.position, radius = count_filter.radius}
+  local has_grid = surface.count_entities_filtered{
+    type = "electric-pole", force = force.name, limit = 1,
+    position = count_filter.position, radius = count_filter.radius} > 0
 
   local by_type = {}
   local by_status = {}
@@ -175,8 +198,6 @@ local function scan(s, p)
   local machines_no_power, machines_low_power = 0, 0
   local machines_total = 0
   local generators = {}
-  local ghosts, deconstruction = 0, 0
-  local has_grid = false
   local scanned = 0
 
   for _, e in ipairs(entities) do
@@ -184,21 +205,12 @@ local function scan(s, p)
     scanned = scanned + 1
     if not e.valid then goto continue end
 
-    if e.type == "entity-ghost" then
-      ghosts = ghosts + 1
-      goto continue
+    local entity_type = e.type
+    if GENERATOR_TYPES[entity_type] then
+      generators[entity_type] = (generators[entity_type] or 0) + 1
     end
 
-    local marked = e.to_be_deconstructed()
-    if marked then deconstruction = deconstruction + 1 end
-
-    if e.type == "electric-pole" then has_grid = true end
-
-    if GENERATOR_TYPES[e.type] then
-      generators[e.type] = (generators[e.type] or 0) + 1
-    end
-
-    if MACHINE_TYPES[e.type] then
+    if MACHINE_TYPES[entity_type] then
       machines_total = machines_total + 1
       by_type[e.name] = (by_type[e.name] or 0) + 1
       local status = e.status
@@ -219,17 +231,15 @@ local function scan(s, p)
           ---@diagnostic enable: need-check-nil
           attention[#attention + 1] = {
             name = e.name,
-            type = e.type,
+            type = entity_type,
             unit_number = e.unit_number,
             position = entry_position,
             status = status_name,
             need = hint,
-            marked = marked or nil,
+            marked = e.to_be_deconstructed() or nil,
             dist = distance_sq(e.position, center),
           }
         end
-      elseif marked then
-        -- not a machine problem; counted above only
       end
     end
     ::continue::
@@ -278,17 +288,13 @@ local function scan(s, p)
       if a.cost ~= b.cost then return a.cost < b.cost end
       return a.name < b.name
     end)
-    local labs = 0
-    for _, e in ipairs(surface.find_entities_filtered{force = force.name, type = "lab"}) do
-      if e.valid then labs = labs + 1 end
-    end
     research.queueable = queueable
-    research.labs = labs
+    research.labs = surface.count_entities_filtered{force = force.name, type = "lab"}
     buildable_ghosts = {}
     if s.agent and s.agent.valid then
       local inventory = s.agent.get_main_inventory()
       local found = surface.find_entities_filtered{
-        position = center, radius = 64, type = {"entity-ghost", "tile-ghost"}, limit = 10}
+        position = center, radius = 64, type = "entity-ghost", limit = 10}
       for _, ghost in ipairs(found) do
         if #buildable_ghosts < 10 then
           local ok = false

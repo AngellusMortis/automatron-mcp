@@ -105,36 +105,77 @@ local function network_flows(stats, window_index, cap)
   return result
 end
 
+-- electric entity prototype names, cached: prototypes do not change
+-- while a Lua state lives, and the pass below needs only these names
+local electric_names
+local function electric_entity_names()
+  if electric_names then return electric_names end
+  electric_names = {}
+  for _, proto in pairs(prototypes.entity) do
+    if proto.electric_energy_source_prototype then
+      electric_names[#electric_names + 1] = proto.name
+    end
+  end
+  table.sort(electric_names)
+  return electric_names
+end
+
 ---@param surface LuaSurface
+---@param limit integer
 ---@return table<string, any>[]
-local function electric_networks(surface)
+---@return table<string, any>[]
+local function power_scan(surface, limit)
   local by_id = {}
   for _, pole in ipairs(surface.find_entities_filtered{type = "electric-pole"}) do
     if pole.electric_network_id and not by_id[pole.electric_network_id] then
       by_id[pole.electric_network_id] = pole
     end
   end
+  -- one pass over electric entities only: status and network id are
+  -- read off each entity, not filtered (search filters ignore them)
+  local accs, starved_counts, starved = {}, {}, {}
+  for _, e in ipairs(surface.find_entities_filtered{
+    force = "player", name = electric_entity_names()}) do
+    local id = e.electric_network_id
+    if id then
+      if e.type == "accumulator" then
+        local a = accs[id] or {count = 0, energy = 0.0, buffer = 0.0}
+        a.count = a.count + 1
+        a.energy = a.energy + (e.energy or 0)
+        a.buffer = a.buffer + (e.electric_buffer_size or 0)
+        accs[id] = a
+      end
+      if e.status == defines.entity_status.no_power
+        or e.status == defines.entity_status.low_power then
+        local c = starved_counts[id] or {no_power = 0, low_power = 0}
+        if e.status == defines.entity_status.no_power then
+          c.no_power = c.no_power + 1
+        else
+          c.low_power = c.low_power + 1
+        end
+        starved_counts[id] = c
+        if #starved < limit then
+          starved[#starved + 1] = {
+            name = e.name, type = e.type, unit_number = e.unit_number,
+            position = gps.with_gps(e.position),
+            status = e.status == defines.entity_status.no_power and "no_power" or "low_power"}
+        end
+      end
+    end
+  end
   local out = {}
   for id, pole in pairs(by_id) do
     local stats = pole.electric_network_statistics
     local flows = network_flows(stats, defines.flow_precision_index.five_seconds, DEFAULT_LIMIT)
-    local accs = surface.find_entities_filtered{electric_network_id = id, name = "accumulator"}
-    local energy, buffer = 0.0, 0.0
-    for _, e in ipairs(accs) do
-      energy = energy + (e.energy or 0)
-      buffer = buffer + (e.electric_buffer_size or 0)
-    end
-    local no_power = surface.count_entities_filtered{
-      electric_network_id = id, status = defines.entity_status.no_power}
-    local low_power = surface.count_entities_filtered{
-      electric_network_id = id, status = defines.entity_status.low_power}
+    local a = accs[id]
+    local c = starved_counts[id] or {no_power = 0, low_power = 0}
     out[#out + 1] = {
       id = id, produced_kw = flows.produced_kw, consumed_kw = flows.consumed_kw,
       top_producers = flows.top_producers, top_consumers = flows.top_consumers,
-      accumulator_count = #accs,
-      accumulator_charge = buffer > 0 and round2(energy / buffer) or nil,
-      starved = {no_power = no_power, low_power = low_power},
-      starved_total = no_power + low_power,
+      accumulator_count = a and a.count or 0,
+      accumulator_charge = a and a.buffer > 0 and round2(a.energy / a.buffer) or nil,
+      starved = {no_power = c.no_power, low_power = c.low_power},
+      starved_total = c.no_power + c.low_power,
     }
   end
   table.sort(out, function(a, b)
@@ -147,6 +188,17 @@ local function electric_networks(surface)
     end
     return a.id < b.id
   end)
+  table.sort(starved, function(a, b)
+    if a.status ~= b.status then return a.status == "no_power" end
+    return (a.unit_number or 0) < (b.unit_number or 0)
+  end)
+  return out, starved
+end
+
+---@param surface LuaSurface
+---@return table<string, any>[]
+local function electric_networks(surface)
+  local out = power_scan(surface, 0)
   return out
 end
 
@@ -155,16 +207,7 @@ end
 ---@return table<string, any>
 local function inspect_power(s, p)
   local surface, surface_name = resolve(p, s)
-  local networks = electric_networks(surface)
-  local starved = {}
-  for _, e in ipairs(surface.find_entities_filtered{
-    force = "player", status = {defines.entity_status.no_power, defines.entity_status.low_power},
-    limit = limit_of(p)}) do
-    starved[#starved + 1] = {
-      name = e.name, type = e.type, unit_number = e.unit_number,
-      position = gps.with_gps(e.position),
-      status = e.status == defines.entity_status.no_power and "no_power" or "low_power"}
-  end
+  local networks, starved = power_scan(surface, limit_of(p))
   table.sort(starved, function(a, b)
     if a.status ~= b.status then return a.status == "no_power" end
     return (a.unit_number or 0) < (b.unit_number or 0)

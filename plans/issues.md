@@ -1,66 +1,6 @@
 # Issues
 
-## Hangs
-
-### The 51st blueprint job hangs the server
-
-`next_id` in `mod/src/lib/jobs.lua:16-21` evicts with
-`while #jobs >= MAX_JOBS do jobs[1] = nil end`. Jobs are keyed by an
-ever-increasing counter, so clearing key 1 leaves `#jobs` at 50 and
-the loop never ends. After 50 jobs, the next `make_blueprint`,
-`prepare_blueprint` or `deploy_ghosts` call never returns: the
-server sits at 100% CPU and stops answering RCON until it is killed.
-
-Reproduced on Factorio 2.1.28 by calling `make_blueprint` 51 times.
-Fix: `plans/performance.md` step 1.
-
-### A game that stops answering leaves tool calls pending forever
-
-`Bridge.command` (`mcp/src/automatron_mcp/bridge.py:93-122`) applies
-`TIMEOUT` to the connect only. Once a command is sent it waits for
-the response with no time limit while holding the bridge lock, so
-every later tool call and the heartbeat queue behind it. The client
-gets neither a result nor an error, and because the heartbeat never
-fails, the game tools stay listed.
-
-With the server hung by
-[the 51st blueprint job](#the-51st-blueprint-job-hangs-the-server),
-`make_blueprint` and a following `automatron_ping` are both still
-pending after 40 s, while `tools/list` answers in 51 ms.
-
 ## Wrong Results
-
-### `inspect_power` counts every entity as starved
-
-`electric_networks` and `inspect_power`
-(`mod/src/lib/diagnostics.lua:110-180`) filter on
-`electric_network_id` and `status`, which are not entity search
-filter keys. The engine ignores them. Each network's
-`starved.no_power` and `starved.low_power` are the entity count of
-the whole surface (54,100 and 54,100 on a 54,100-entity surface),
-`accumulator_count` and `accumulator_charge` cover every accumulator
-on the surface for each network, and the `starved` list holds the
-first entities of any kind (a transport belt reported as
-`low_power`).
-
-`base_power_overview` and `inspect_area` return the same numbers.
-Fix: `plans/performance.md` step 4.
-
-### `attention` reports no machines once its scan cap is reached
-
-`scan` in `mod/src/tools/read/attention.lua:158-236` fetches every
-entity the force owns and stops reading at `scan_cap` (2,500 by
-default). The cap is spent on whatever the engine returns first: on
-a 54,100-entity surface that includes 2,500 unpowered assembling
-machines it returns `machines_total = 0` and `attention_total = 0`
-with `capped = true`. `conversation_claim` carries the same scan as
-its base summary (`mod/src/lib/conversation.lua:196`).
-
-The ghost search at `:290` has the same shape (read from the code,
-not reproduced): tile ghosts count against its `limit = 10` and only
-entity ghosts can be reported as buildable.
-
-Fix: `plans/performance.md` step 5.
 
 ### Snapshots never record researched technologies
 

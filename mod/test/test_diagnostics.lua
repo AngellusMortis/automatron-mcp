@@ -9,6 +9,44 @@ describe("diagnostics", function()
     assert.is_number(result.tick)
   end)
 
+  test("inspect_power attributes starved and accumulators per network", function()
+    local helpers = require("test.helpers")
+    local a = helpers.agent()
+    local surface = a.surface
+    local pole1 = surface.create_entity{
+      name = "medium-electric-pole", position = {x = a.position.x + 10, y = a.position.y},
+      force = a.force}
+    local pole2 = surface.create_entity{
+      name = "medium-electric-pole", position = {x = a.position.x - 10, y = a.position.y},
+      force = a.force}
+    -- far enough apart that the two poles are separate networks
+    local machine = surface.create_entity{
+      name = "assembling-machine-1", position = {x = a.position.x + 11, y = a.position.y},
+      force = a.force}
+    local acc = surface.create_entity{
+      name = "accumulator", position = {x = a.position.x - 11, y = a.position.y},
+      force = a.force}
+    local result = invoke("inspect_power", {})
+    local by_id = {}
+    for _, net in ipairs(result.networks) do by_id[net.id] = net end
+    local net1, net2 = by_id[pole1.electric_network_id], by_id[pole2.electric_network_id]
+    assert.is_truthy(net1)
+    assert.is_truthy(net2)
+    assert.are_not.equal(net1.id, net2.id)
+    assert.are.equal(net1.accumulator_count, 0)
+    assert.are.equal(net2.accumulator_count, 1)
+    assert.is_number(net2.accumulator_charge)
+    assert.is_true(net1.starved.no_power + net1.starved.low_power >= 1)
+    assert.are.equal(net2.starved.no_power, 0)
+    assert.are.equal(net2.starved.low_power, 0)
+    local starved_names = {}
+    for _, entry in ipairs(result.starved) do starved_names[entry.name] = true end
+    assert.is_true(starved_names[machine.name])
+    assert.is_false(starved_names["accumulator"])
+    assert.is_false(starved_names["medium-electric-pole"])
+    surface.destroy()
+  end)
+
   test("inspect_threats returns counts and nearest", function()
     local result = invoke("inspect_threats", {})
     assert.is_table(result.counts)
