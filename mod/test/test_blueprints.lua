@@ -142,6 +142,45 @@ describe("blueprints", function()
     assert.are.equal(again.created_ghosts, 0)
   end)
 
+  test("plan_create stores one copy for two components of one ref", function()
+    local captured = fixture()
+    local a = agent()
+    local plan = invoke("plan_create", {components = {
+      {ref = captured.ref, position = {x = a.position.x + 36, y = a.position.y}},
+      {ref = captured.ref, position = {x = a.position.x + 40, y = a.position.y}}},
+      label = "test-plan-shared"})
+    assert.are.equal(#plan.components, 2)
+    assert.are.equal(plan.components[1].ref, plan.components[2].ref)
+    assert.are.equal(plan.components[1].bounds.left_top.x - plan.components[1].position.x,
+      plan.components[2].bounds.left_top.x - plan.components[2].position.x)
+    assert.are.equal(plan.components[1].bounds.right_bottom.y - plan.components[1].position.y,
+      plan.components[2].bounds.right_bottom.y - plan.components[2].position.y)
+  end)
+
+  test("blueprint_catalog paging returns the same refs in the same order", function()
+    local captured = fixture()
+    local first = invoke("blueprint_catalog", {limit = 1})
+    local second = invoke("blueprint_catalog", {limit = 1, offset = 1})
+    assert.are.equal(first.total, second.total)
+    assert.is_true(first.total >= 1)
+    if first.total >= 2 then
+      assert.is_false(first.blueprints[1].ref == second.blueprints[1].ref)
+    end
+    local all = invoke("blueprint_catalog", {})
+    assert.are.equal(#all.blueprints, first.total)
+    for i = 1, math.min(1, #all.blueprints) do
+      assert.are.equal(all.blueprints[i].ref, first.blueprints[i].ref)
+    end
+    if #all.blueprints >= 2 then
+      assert.are.equal(all.blueprints[2].ref, second.blueprints[1].ref)
+    end
+    local found = false
+    for _, entry in ipairs(all.blueprints) do
+      if entry.ref == captured.ref then found = true end
+    end
+    assert.is_true(found, "captured blueprint missing from catalog")
+  end)
+
   test("plan_apply requires mode=ghosts", function()
     local captured = fixture()
     local plan = invoke("plan_create", {components = {

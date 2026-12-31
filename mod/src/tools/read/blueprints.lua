@@ -32,7 +32,9 @@ operations.blueprint_catalog = function(s, p)
   end
   table.sort(output, function(a, b) return a.ref < b.ref end)
   local result, offset, limit = {}, p.offset or 0, math.min(p.limit or 100, 1000)
-  for i = offset + 1, math.min(offset + limit, #output) do result[#result + 1] = output[i] end
+  for i = offset + 1, math.min(offset + limit, #output) do
+    result[#result + 1] = bp.metadata(output[i].record, output[i].ref)
+  end
   return {blueprints = result, total = #output,
           next_offset = offset + limit < #output and offset + limit or nil}
 end
@@ -56,6 +58,7 @@ operations.blueprint_inspect = function(s, p)
   local result = bp.metadata(record, ref)
   if result.kind == "book" then return result end
   local entities = record.get_blueprint_entities() or {}
+  local tiles = record.get_blueprint_tiles()
   local counts, stations = {}, {}
   for _, entity in pairs(entities) do
     counts[entity.name] = (counts[entity.name] or 0) + 1
@@ -68,11 +71,11 @@ operations.blueprint_inspect = function(s, p)
     end
   end
   result.counts, result.stations = counts, stations
-  result.bounds = bp.bounds(record, {x = 0, y = 0}, p.direction)
+  result.bounds = bp.bounds_of(entities, tiles, {x = 0, y = 0}, p.direction)
   if p.include_entities then
     ---@diagnostic disable-next-line: assign-type-mismatch
     result.entities = entities
-    result.tiles = record.get_blueprint_tiles()
+    result.tiles = tiles
   end
   return result
 end

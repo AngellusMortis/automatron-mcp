@@ -8,6 +8,16 @@ local function disabled()
   if not scopes.enabled("write") then error("write scope is disabled") end
 end
 
+---@param origin SimpleBoundingBox
+---@param position MapPosition
+---@return SimpleBoundingBox
+local function translated(origin, position)
+  ---@diagnostic disable: need-check-nil, assign-type-mismatch
+  return {left_top = {x = origin.left_top.x + position.x, y = origin.left_top.y + position.y},
+    right_bottom = {x = origin.right_bottom.x + position.x, y = origin.right_bottom.y + position.y}}
+  ---@diagnostic enable: need-check-nil, assign-type-mismatch
+end
+
 ---@class PlanResult
 ---@field id string
 ---@field label string
@@ -37,14 +47,26 @@ operations.plan_create = function(s, p)
   s.next_plan = (s.next_plan or 0) + 1
   local plan = {id = tostring(s.next_plan), label = p.label or "Construction plan", status = "draft",
                 surface = world.surface(s, p).name, force = p.force or "player", components = {}}
+  -- Import one copy per distinct ref, and compute bounds once per
+  -- ref and direction: bounds only translate with the position.
+  local copies, origins = {}, {}
   for _, component in ipairs(p.components) do
-    local source = bp.resolve(s, component.ref)
-    assert(not bp.children(source), "A plan component must reference a blueprint, not a book")
-    local copy = write_blueprints.operations.blueprint_import(s, {data = bp.export(source)})
+    local copy = copies[component.ref]
+    if not copy then
+      local source = bp.resolve(s, component.ref)
+      assert(not bp.children(source), "A plan component must reference a blueprint, not a book")
+      copy = write_blueprints.operations.blueprint_import(s, {data = bp.export(source)})
+      copies[component.ref] = copy
+    end
+    local direction = component.direction or 0
+    local key = component.ref .. ":" .. direction
+    if not origins[key] then
+      origins[key] = bp.bounds(bp.resolve(s, copy.ref), {x = 0, y = 0}, direction)
+    end
+    local origin = assert(origins[key])
     local position = component.position
     plan.components[#plan.components + 1] = {ref = copy.ref, source_ref = component.ref,
-      position = position, direction = component.direction or 0,
-      bounds = bp.bounds(bp.resolve(s, copy.ref), position, component.direction),
+      position = position, direction = direction, bounds = translated(origin, position),
       entity_count = copy.entity_count, label = component.label or copy.label}
   end
   s.plans[plan.id] = plan

@@ -96,14 +96,19 @@ local function metadata(record, ref)
   return result
 end
 
+-- Collect only the ref and record; metadata reads the label, count
+-- and cost again, so it runs for the returned page only.
 local function visit(record, ref, output, query, recursive)
   if not record or not record.valid then return end
   if record.object_name ~= "LuaRecord" and not record.valid_for_read then return end
   local book = children(record)
   local count = not book and attempt(function() return record.get_blueprint_entity_count() end)
   if not book and not count then return end
-  local data = metadata(record, ref)
-  if not query or (data.label or ""):lower():find(query:lower(), 1, true) then output[#output + 1] = data end
+  if query then
+    local label = attempt(function() return record.label end)
+    if not (label or ""):lower():find(query:lower(), 1, true) then return end
+  end
+  output[#output + 1] = {ref = ref, record = record}
   if book and recursive then
     if record.object_name == "LuaRecord" then
       for i, child in pairs(book) do visit(child, ref .. "/" .. i, output, query, recursive) end
@@ -121,7 +126,7 @@ local function rotate(pos, direction)
   return {x = x, y = y}
 end
 
-local function bounds(record, position, direction)
+local function bounds_of(entities, tiles, position, direction)
   local box = {left_top = {x = math.huge, y = math.huge}, right_bottom = {x = -math.huge, y = -math.huge}}
   local function include(pos, dx, dy)
     local p = rotate(pos, direction)
@@ -131,7 +136,7 @@ local function bounds(record, position, direction)
     box.right_bottom.y = math.max(box.right_bottom.y, p.y + position.y + dy)
   end
   local half_extents = {}
-  for _, entity in pairs(record.get_blueprint_entities() or {}) do
+  for _, entity in pairs(entities or {}) do
     local half = half_extents[entity.name]
     if not half then
       local proto = prototypes.entity[entity.name]
@@ -146,9 +151,13 @@ local function bounds(record, position, direction)
     if ((entity.direction or 0) + (direction or 0)) % 8 == 4 then dx, dy = dy, dx end
     include(entity.position, dx, dy)
   end
-  for _, tile in pairs(record.get_blueprint_tiles() or {}) do include(tile.position, 0.5, 0.5) end
+  for _, tile in pairs(tiles or {}) do include(tile.position, 0.5, 0.5) end
   assert(box.left_top.x ~= math.huge, "Blueprint is empty")
   return box
+end
+
+local function bounds(record, position, direction)
+  return bounds_of(record.get_blueprint_entities(), record.get_blueprint_tiles(), position, direction)
 end
 
 return {
@@ -161,4 +170,5 @@ return {
   visit = visit,
   rotate = rotate,
   bounds = bounds,
+  bounds_of = bounds_of,
 }
