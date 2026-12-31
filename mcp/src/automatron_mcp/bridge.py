@@ -82,44 +82,48 @@ class Bridge:
 
         Raises
         ------
-        BridgeError
-            On authentication failure or an invalid packet.
-        ConnectionError
-            If the connection drops, after closing the socket.
-        OSError
-            If opening the connection fails.
+        TimeoutError
+            If no response arrives within ``TIMEOUT`` seconds.
 
         """
         async with self._lock:
-            if self._reader is None or self._writer is None:
-                try:
-                    log.info("rcon connect %s:%s", self.host, self.port)
-                    self._reader, self._writer = await asyncio.wait_for(
-                        asyncio.open_connection(self.host, self.port), timeout=TIMEOUT
-                    )
-                    await self._authenticate()
-                except (BridgeError, ConnectionError, OSError) as exc:
-                    # a half-open socket would skip reconnecting next time
-                    await self._close()
-                    log.warning(
-                        "rcon connect %s:%s failed: %s", self.host, self.port, exc
-                    )
-                    raise
             try:
-                log.debug("rcon request %r", command)
-                await self._send(self._writer, 2, 2, command)
-                while True:
-                    ident, _, text = await self._packet(self._reader)
-                    log.debug("rcon response id=%s text=%r", ident, text)
-                    if ident == RESPONSE_ID:
-                        return text
-            except (ConnectionError, OSError) as exc:
+                return await asyncio.wait_for(self._exchange(command), timeout=TIMEOUT)
+            except TimeoutError:
+                # a hung game must not hold the lock forever: drop the
+                # socket so the next call reconnects, then report it
                 await self._close()
-                log.warning(
-                    "rcon connection %s:%s dropped: %s", self.host, self.port, exc
+                log.warning("rcon %s:%s timed out", self.host, self.port)
+                msg = "RCON timed out"
+                raise TimeoutError(msg) from None
+
+    async def _exchange(self, command: str) -> str:
+        """Send one command and wait for its response, without a deadline."""
+        if self._reader is None or self._writer is None:
+            try:
+                log.info("rcon connect %s:%s", self.host, self.port)
+                self._reader, self._writer = await asyncio.open_connection(
+                    self.host, self.port
                 )
-                msg = "RCON connection dropped"
-                raise ConnectionError(msg) from exc
+                await self._authenticate()
+            except (BridgeError, ConnectionError, OSError) as exc:
+                # a half-open socket would skip reconnecting next time
+                await self._close()
+                log.warning("rcon connect %s:%s failed: %s", self.host, self.port, exc)
+                raise
+        try:
+            log.debug("rcon request %r", command)
+            await self._send(self._writer, 2, 2, command)
+            while True:
+                ident, _, text = await self._packet(self._reader)
+                log.debug("rcon response id=%s text=%r", ident, text)
+                if ident == RESPONSE_ID:
+                    return text
+        except (ConnectionError, OSError) as exc:
+            await self._close()
+            log.warning("rcon connection %s:%s dropped: %s", self.host, self.port, exc)
+            msg = "RCON connection dropped"
+            raise ConnectionError(msg) from exc
 
     async def _authenticate(self) -> None:
         if self._reader is None or self._writer is None:

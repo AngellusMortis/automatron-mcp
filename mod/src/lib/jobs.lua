@@ -15,8 +15,9 @@ end
 ---@return integer
 local function next_id(s)
   s.job_counter = (s.job_counter or 0) + 1
-  local jobs = store(s)
-  while #jobs >= MAX_JOBS do jobs[1] = nil end
+  -- evict by id, not by length: jobs are keyed by the counter, so
+  -- #jobs never shrinks when key 1 is cleared
+  store(s)[s.job_counter - MAX_JOBS] = nil
   return s.job_counter
 end
 

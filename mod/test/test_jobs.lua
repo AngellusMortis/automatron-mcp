@@ -14,6 +14,17 @@ describe("jobs", function()
     assert.are.equal(inspected.kind, "deploy_ghosts")
   end)
 
+  test("the 51st job evicts the first instead of hanging", function()
+    local first = invoke("make_blueprint", {name = "evict", entities = {}})
+    local last
+    for _ = 1, 50 do
+      last = invoke("make_blueprint", {name = "evict", entities = {}})
+    end
+    assert.are.equal(last.id, first.id + 50)
+    assert.is_false(pcall(invoke, "inspect_job", {job_id = first.id}))
+    assert.are.equal(invoke("inspect_job", {job_id = last.id}).id, last.id)
+  end)
+
   test("factory_history lists jobs newest first", function()
     local result = invoke("factory_history", {limit = 5})
     assert.is_table(result.jobs)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import override
 from uuid import UUID
 
 import pytest
@@ -200,6 +201,25 @@ def test_command_reconnects_after_drop(queue: list[FakeConnection]) -> None:
     assert first.closed
     assert second.sent[0] == packet(1, 3, "secret")
     assert not second.closed
+
+
+def test_command_times_out_when_game_stops_answering(
+    queue: list[FakeConnection], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("automatron_mcp.bridge.TIMEOUT", 0.1)
+
+    class SlowConnection(FakeConnection):
+        @override
+        async def read(self, size: int) -> bytes:
+            await asyncio.sleep(10)
+            return b""
+
+    queue.append(SlowConnection([]))
+    queue.append(fake(queue, packet(1, 2, ""), packet(2, 0, "ok")))
+    bridge = Bridge("secret")
+    with pytest.raises(TimeoutError, match="RCON timed out"):
+        asyncio.run(bridge.command("ping"))
+    assert asyncio.run(bridge.command("ping")) == "ok"
 
 
 def test_lua_wraps_command(queue: list[FakeConnection]) -> None:
