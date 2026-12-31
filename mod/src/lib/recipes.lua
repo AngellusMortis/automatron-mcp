@@ -1,6 +1,7 @@
 -- Recipe lookups: find recipes by name/product/ingredient, list the
 -- machines that can run one, and expand one recipe's rates. Read-only:
 -- nothing here changes the world, the force or research.
+local planner = require("lib.planner")
 
 ---@param fn fun(): any
 ---@return any
@@ -34,7 +35,7 @@ end
 ---@return table<string, any>
 local function find_recipes(s, p)
   local force = force_of(s, p)
-  local results = {}
+  local matched = {}
   for name, proto in pairs(prototypes.recipe) do
     local fr = force.recipes[name]
     if not fr or (p.include_locked or fr.enabled) then
@@ -58,31 +59,20 @@ local function find_recipes(s, p)
           if c == p.category then keep = true break end
         end
       end
-      if keep then
-        local entry = entry_of(proto)
-        entry.enabled = fr ~= nil and fr.enabled or false
-        results[#results + 1] = entry
-      end
+      if keep then matched[#matched + 1] = name end
     end
   end
-  table.sort(results, function(a, b) return a.name < b.name end)
+  table.sort(matched)
   local out, offset, limit = {}, p.offset or 0, math.min(p.limit or 50, 500)
-  for i = offset + 1, math.min(offset + limit, #results) do out[#out + 1] = results[i] end
-  return {recipes = out, total = #results,
-    next_offset = offset + limit < #results and offset + limit or nil}
-end
-
----@param proto LuaEntityPrototype
----@return number
-local function crafting_speed_of(proto)
-  local ok, raw = pcall(function()
-    return proto.get_crafting_speed and proto.get_crafting_speed() or nil
-  end)
-  if ok and type(raw) == "number" and raw > 0 then return math.floor(raw) end
-  ---@diagnostic disable-next-line: undefined-field
-  local ok2, v = pcall(function() return math.floor(proto.crafting_speed) end)
-  if ok2 and type(v) == "number" then return v end
-  return 0
+  for i = offset + 1, math.min(offset + limit, #matched) do
+    ---@diagnostic disable-next-line: undefined-field
+    local entry = entry_of(prototypes.recipe[matched[i]])
+    local fr = force.recipes[matched[i]]
+    entry.enabled = fr ~= nil and fr.enabled or false
+    out[#out + 1] = entry
+  end
+  return {recipes = out, total = #matched,
+    next_offset = offset + limit < #matched and offset + limit or nil}
 end
 
 ---@param s AutomatronState
@@ -94,24 +84,22 @@ local function recipe_machines(s, p)
   local categories = {}
   for _, c in ipairs(proto.categories or {}) do categories[c] = true end
   local machines = {}
-  for _, entity in pairs(prototypes.entity) do
-    if (entity.type == "assembling-machine" or entity.type == "furnace"
-        or entity.type == "rocket-silo") and entity.crafting_categories then
-      local speed = crafting_speed_of(entity)
-      if speed > 0 then
-        for category, allowed in pairs(entity.crafting_categories) do
-          if allowed and categories[category] then
-            local fr = force.recipes[entity.name]
-            machines[#machines + 1] = {
-              name = entity.name, crafting_speed = speed,
-              ---@diagnostic disable-next-line: undefined-field
-              module_slots = safe(function() return entity.module_slots end) or 0,
-              researched = fr ~= nil and fr.enabled or false,
-              category = category,
-            }
-            break
-          end
-        end
+  -- Reuse the planner's prototype index; only the force check is per call.
+  local index = planner.build_machine_index()
+  local seen = {}
+  for category in pairs(categories) do
+    for _, entry in ipairs(index[category] or {}) do
+      if not seen[entry.name] then
+        seen[entry.name] = true
+        local entity = prototypes.entity[entry.name]
+        local fr = force.recipes[entry.name]
+        machines[#machines + 1] = {
+          name = entry.name, crafting_speed = entry.crafting_speed,
+          ---@diagnostic disable-next-line: undefined-field
+          module_slots = safe(function() return entity.module_slots end) or 0,
+          researched = fr ~= nil and fr.enabled or false,
+          category = category,
+        }
       end
     end
   end

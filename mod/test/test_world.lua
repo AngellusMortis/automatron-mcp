@@ -158,6 +158,17 @@ describe("world", function()
     end
   end)
 
+  test("prototypes and recipes return the same result twice", function()
+    local first = invoke("prototypes", {kind = "entity", query = "stone-furnace"})
+    local second = invoke("prototypes", {kind = "entity", query = "stone-furnace"})
+    assert.are.equal(first.total, second.total)
+    assert.are.equal(#first.prototypes, #second.prototypes)
+    local recipes_first = invoke("recipes", {query = "iron-gear-wheel"})
+    local recipes_second = invoke("recipes", {query = "iron-gear-wheel"})
+    assert.are.equal(recipes_first.total, recipes_second.total)
+    assert.are.equal(recipes_first.recipes[1].name, recipes_second.recipes[1].name)
+  end)
+
   test("recipes lists enabled recipes", function()
     local result = invoke("recipes", {query = "iron-gear-wheel"})
     assert.are.equal(result.total, 1)

@@ -1,5 +1,7 @@
 local world = require("lib.world")
 local operations = {}
+-- Sorted prototype names per kind, built once and reused across pages.
+local prototype_names = {}
 
 ---@class WorldResult
 ---@field surfaces WorldSurfaceInfo[]
@@ -274,12 +276,17 @@ end
 operations.prototypes = function(_, p)
   local group = p.kind or "entity"
   local source = assert(prototypes[group], "Unknown prototype kind")
+  if not prototype_names[group] then
+    local names = {}
+    ---@diagnostic disable-next-line: param-type-mismatch
+    for name in pairs(source) do names[#names + 1] = name end
+    table.sort(names)
+    prototype_names[group] = names
+  end
   local names = {}
-  ---@diagnostic disable-next-line: param-type-mismatch
-  for name in pairs(source) do
+  for _, name in ipairs(prototype_names[group]) do
     if not p.query or name:find(p.query, 1, true) then names[#names + 1] = name end
   end
-  table.sort(names)
   local result, offset, limit = {}, p.offset or 0, math.min(p.limit or 100, 1000)
   for i = offset + 1, math.min(offset + limit, #names) do
     ---@diagnostic disable-next-line: undefined-field
@@ -311,19 +318,23 @@ end
 ---@return RecipesResult
 operations.recipes = function(s, p)
   local force = game.forces[p.force or (s.agent and s.agent.force.name) or "player"]
-  local results = {}
+  local names = {}
   for name, recipe in pairs(force.recipes) do
     if (not p.query or name:find(p.query, 1, true)) and (p.include_locked or recipe.enabled) then
-      results[#results + 1] = {name = name, enabled = recipe.enabled,
-        categories = recipe.categories, energy = recipe.energy,
-        ingredients = recipe.ingredients, products = recipe.products}
+      names[#names + 1] = name
     end
   end
-  table.sort(results, function(a, b) return a.name < b.name end)
+  table.sort(names)
   local out, offset, limit = {}, p.offset or 0, math.min(p.limit or 50, 500)
-  for i = offset + 1, math.min(offset + limit, #results) do out[#out + 1] = results[i] end
-  return {recipes = out, total = #results,
-    next_offset = offset + limit < #results and offset + limit or nil}
+  for i = offset + 1, math.min(offset + limit, #names) do
+    ---@diagnostic disable-next-line: undefined-field
+    local recipe = force.recipes[names[i]]
+    out[#out + 1] = {name = names[i], enabled = recipe.enabled,
+      categories = recipe.categories, energy = recipe.energy,
+      ingredients = recipe.ingredients, products = recipe.products}
+  end
+  return {recipes = out, total = #names,
+    next_offset = offset + limit < #names and offset + limit or nil}
 end
 
 return {

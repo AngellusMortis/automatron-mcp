@@ -136,7 +136,9 @@ end
 
 -- machine prototypes (assembling machines and furnaces) by crafting category:
 -- category -> list of {name, crafting_speed}, fastest first
+local cached_machine_index
 local function build_machine_index()
+  if cached_machine_index then return cached_machine_index end
   local by_category = {}
   for _, proto in pairs(prototypes.entity) do
     if (proto.type == "assembling-machine" or proto.type == "furnace" or proto.type == "rocket-silo")
@@ -166,6 +168,7 @@ local function build_machine_index()
   for _, list in pairs(by_category) do
     table.sort(list, function(a, b) return a.crafting_speed < b.crafting_speed end)
   end
+  cached_machine_index = by_category
   return by_category
 end
 
@@ -427,6 +430,9 @@ local function summarize(root)
   return blockers, warnings
 end
 
+-- Prototype-derived indexes read only `prototypes`, which cannot
+-- change while a Lua state lives, so build each once.
+local cached_index, cached_unlocks, cached_resources
 ---@param force LuaForce
 ---@param item string
 ---@param rate number
@@ -435,15 +441,18 @@ local function plan(force, item, rate)
   local machines = build_machine_index()
   local ctx = {
     force = force,
-    index = build_index(machines),
-    unlocks = build_unlock_index(),
+    index = cached_index or build_index(machines),
+    unlocks = cached_unlocks or build_unlock_index(),
     machines = machines,
-    resources = build_resource_index(),
+    resources = cached_resources or build_resource_index(),
     techs = {},
     tech_seen = {},
     blockers = {},
     nodes = 0,
   }
+  if not cached_index then cached_index = ctx.index end
+  if not cached_unlocks then cached_unlocks = ctx.unlocks end
+  if not cached_resources then cached_resources = ctx.resources end
   local root = plan_node(ctx, item, rate, 0, {})
   local tree_blockers, warnings = summarize(root)
   for _, b in ipairs(ctx.blockers) do
@@ -467,4 +476,5 @@ end
 
 return {
   plan = plan,
+  build_machine_index = build_machine_index,
 }

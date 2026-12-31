@@ -17,6 +17,18 @@ describe("recipes", function()
     end
   end)
 
+  test("find_recipes and recipe_machines return the same result twice", function()
+    local first = invoke("find_recipes", {query = "iron-ore"})
+    local second = invoke("find_recipes", {query = "iron-ore"})
+    assert.are.equal(first.total, second.total)
+    local machines_first = invoke("recipe_machines", {recipe = "iron-plate"})
+    local machines_second = invoke("recipe_machines", {recipe = "iron-plate"})
+    assert.are.equal(#machines_first.machines, #machines_second.machines)
+    for i = 1, #machines_first.machines do
+      assert.are.equal(machines_first.machines[i].name, machines_second.machines[i].name)
+    end
+  end)
+
   test("recipe_details expands per-minute rates", function()
     local result = invoke("recipe_details", {recipe = "iron-plate"})
     assert.are.equal(result.name, "iron-plate")

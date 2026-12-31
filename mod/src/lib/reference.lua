@@ -1,30 +1,13 @@
--- Game reference: the loaded mod set's own prototype data, cached
--- per mod set in storage and rebuilt only when the mod-set hash
--- changes. Every optional field is pcall-guarded: a prototype
--- without `minable` must not error the whole call.
+-- Game reference: the loaded mod set's own prototype data, kept in
+-- a module local and built per kind on first use. Every optional
+-- field is pcall-guarded: a prototype without `minable` must not
+-- error the whole call.
 
 ---@param fn fun(): any
 ---@return any
 local function safe(fn)
   local ok, value = pcall(fn)
   return ok and value or nil
-end
-
----@param s AutomatronState
----@return table<string, any>
-local function store(s)
-  if not s.reference then s.reference = {} end
-  return s.reference
-end
-
----@return string
-local function mod_set_hash()
-  local parts = {}
-  local names = {}
-  for name in pairs(script.active_mods) do names[#names + 1] = name end
-  table.sort(names)
-  for _, name in ipairs(names) do parts[#parts + 1] = name .. "=" .. tostring(script.active_mods[name]) end
-  return table.concat(parts, "|")
 end
 
 ---@param proto any
@@ -150,34 +133,30 @@ local builders = {
   module = module_entry, quality = quality_entry, planet = planet_entry,
 }
 
----@param s AutomatronState
----@return table<string, any>
-local function ensure_cache(s)
-  local hash = mod_set_hash()
-  local cache = store(s)
-  if cache.hash == hash and cache.data then return cache.data end
-  local data = {}
-  for kind, builder in pairs(builders) do
-    local ok, source = pcall(function() return prototypes[kind] end)
-    if ok and source then
-      local entries = {}
-      for name in pairs(source) do entries[#entries + 1] = builder(source[name]) end
-      table.sort(entries, function(a, b) return a.name < b.name end)
-      data[kind] = entries
-    end
-  end
-  cache.hash, cache.data = hash, data
-  return data
+local cache = {}
+
+---@param kind string
+---@return table<string, any>?
+local function ensure_kind(kind)
+  if cache[kind] then return cache[kind] end
+  local builder = builders[kind]
+  local ok, source = pcall(function() return prototypes[kind] end)
+  if not ok or not source then return nil end
+  local entries = {}
+  ---@diagnostic disable-next-line: need-check-nil
+  for name in pairs(source) do entries[#entries + 1] = builder(source[name]) end
+  table.sort(entries, function(a, b) return a.name < b.name end)
+  cache[kind] = entries
+  return entries
 end
 
----@param s AutomatronState
+---@param _s AutomatronState
 ---@param p OperationParams
 ---@return table<string, any>
-local function game_reference(s, p)
+local function game_reference(_s, p)
   local kind = p.kind or "entity"
-  local build = builders[kind]
-  if not build then error("Unknown kind: " .. tostring(kind)) end
-  local entries = ensure_cache(s)[kind] or {}
+  if not builders[kind] then error("Unknown kind: " .. tostring(kind)) end
+  local entries = ensure_kind(kind) or {}
   local matched = {}
   for _, entry in ipairs(entries) do
     if not p.query or entry.name:find(p.query, 1, true) then matched[#matched + 1] = entry end
