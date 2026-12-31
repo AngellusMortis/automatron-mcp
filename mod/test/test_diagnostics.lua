@@ -59,6 +59,18 @@ describe("diagnostics", function()
     assert.is_table(result.polluters)
   end)
 
+  test("inspect_pollution only reports chunks inside the radius", function()
+    local helpers = require("test.helpers")
+    local a = helpers.agent()
+    local result = invoke("inspect_pollution", {position = {x = a.position.x, y = a.position.y}, radius = 32})
+    for _, entry in ipairs(result.chunks) do
+      assert.is_true(entry.chunk.x * 32 + 16 >= a.position.x - 64
+        and entry.chunk.x * 32 + 16 <= a.position.x + 64
+        and entry.chunk.y * 32 + 16 >= a.position.y - 64
+        and entry.chunk.y * 32 + 16 <= a.position.y + 64)
+    end
+  end)
+
   test("inspect_defenses returns defenses", function()
     local result = invoke("inspect_defenses", {})
     assert.is_table(result.defenses)

@@ -284,25 +284,39 @@ end
 local function inspect_pollution(s, p)
   local surface, surface_name, center = resolve(p, s)
   local radius, limit = radius_of(p), limit_of(p)
+  -- Only chunk coordinates inside the radius can report pollution;
+  -- iterating all loaded chunks to filter by distance costs the same
+  -- however small the radius is.
   local chunks = {}
-  for chunk in surface.get_chunks() do
-    local chunk_center = {x = chunk.x * 32 + 16, y = chunk.y * 32 + 16}
-    if distance(center, chunk_center) <= radius + 32 then
-      local pollution = safe(function() return surface.get_pollution(chunk_center) end) or 0
-      if pollution > 0 then chunks[#chunks + 1] = {chunk = {x = chunk.x, y = chunk.y}, pollution = round2(pollution),
-        position = gps.with_gps(chunk_center)} end
+  local span = math.floor((radius + 32) / 32) + 1
+  local chunk_x = math.floor((center.x or 0) / 32)
+  local chunk_y = math.floor((center.y or 0) / 32)
+  for cy = chunk_y - span, chunk_y + span do
+    for cx = chunk_x - span, chunk_x + span do
+      if surface.is_chunk_generated({x = cx, y = cy}) then
+        local chunk_center = {x = cx * 32 + 16, y = cy * 32 + 16}
+        if distance(center, chunk_center) <= radius + 32 then
+          local pollution = safe(function() return surface.get_pollution(chunk_center) end) or 0
+          if pollution > 0 then chunks[#chunks + 1] = {chunk = {x = cx, y = cy}, pollution = round2(pollution),
+            position = gps.with_gps(chunk_center)} end
+        end
+      end
     end
   end
   table.sort(chunks, function(a, b) return a.pollution > b.pollution end)
   while #chunks > limit do table.remove(chunks) end
+  local emissions_by_name = {}
   local polluters = {}
   for _, e in ipairs(surface.find_entities_filtered{
     force = "player", position = center, radius = radius, limit = 500}) do
-    local prototype = e.prototype
-    local emissions = prototype and safe(function() return prototype.emissions_per_second end)
-    if emissions and next(emissions) then
-      local total = 0
-      for _, amount in pairs(emissions) do total = total + amount end
+    local total = emissions_by_name[e.name]
+    if total == nil then
+      local emissions = safe(function() return e.prototype.emissions_per_second end)
+      total = 0
+      if emissions then for _, amount in pairs(emissions) do total = total + amount end end
+      emissions_by_name[e.name] = total
+    end
+    if total > 0 then
       polluters[#polluters + 1] = {name = e.name, type = e.type, emissions_per_second = total,
         position = gps.with_gps(e.position)}
     end
@@ -328,9 +342,10 @@ local function inspect_defenses(s, p)
   for _, e in ipairs(surface.find_entities_filtered{
     force = "player", type = {"ammo-turret", "fluid-turret", "electric-turret", "laser-turret", "wall", "gate",
       "radar", "land-mine"}, position = center, radius = radius}) do
+    local max_health, status = e.max_health or 0, e.status
     local entry = {name = e.name, type = e.type, unit_number = e.unit_number,
       position = gps.with_gps(e.position), health = round1(e.health or 0),
-      max_health = round1(e.max_health or 0)}
+      max_health = round1(max_health)}
     local ammo = safe(function()
       local inv = e.get_inventory(defines.inventory.turret_ammo)
       return inv and inv.get_item_count() or nil end)
@@ -342,9 +357,9 @@ local function inspect_defenses(s, p)
     end
     if next(fluid) then entry.fluid = fluid end
     if e.electric_network_id then entry.electric_network_id = e.electric_network_id end
-    if e.status then entry.status = e.status end
-    entry._severity = (e.max_health > 0 and (1 - entry.health / e.max_health) or 0)
-      + (entry.ammo == 0 and 1 or 0) + (e.status == defines.entity_status.no_power and 1 or 0)
+    if status then entry.status = status end
+    entry._severity = (max_health > 0 and (1 - entry.health / max_health) or 0)
+      + (entry.ammo == 0 and 1 or 0) + (status == defines.entity_status.no_power and 1 or 0)
     defenses[#defenses + 1] = entry
   end
   table.sort(defenses, function(a, b)
@@ -354,9 +369,10 @@ local function inspect_defenses(s, p)
   while #defenses > limit do table.remove(defenses) end
   for _, entry in ipairs(defenses) do entry._severity = nil end
   local counts = {}
-  for _, e in ipairs(surface.find_entities_filtered{force = "player", type = {"ammo-turret", "fluid-turret",
-    "electric-turret", "laser-turret", "wall", "gate", "radar", "land-mine"}, position = center, radius = radius}) do
-    counts[e.type] = (counts[e.type] or 0) + 1
+  for _, type in ipairs({"ammo-turret", "fluid-turret", "electric-turret", "laser-turret", "wall", "gate",
+    "radar", "land-mine"}) do
+    counts[type] = surface.count_entities_filtered{
+      force = "player", type = type, position = center, radius = radius}
   end
   return {surface = surface_name, center = gps.with_gps(center), radius = radius, tick = game.tick,
     counts = counts, defenses = defenses}
@@ -366,33 +382,30 @@ end
 ---@param p OperationParams
 ---@return table<string, any>
 local function logistic_networks(s, p)
-  local surface, surface_name = resolve(p, s)
+  local _, surface_name = resolve(p, s)
   local limit = limit_of(p)
-  local seen = {}
   local networks = {}
-  for _, port in ipairs(surface.find_entities_filtered{force = "player", type = "roboport"}) do
-    local net = port.logistic_network
-    if net and not seen[net.network_id] then
-      seen[net.network_id] = true
-      local charging = 0
-      for _, cell in ipairs(net.cells) do charging = charging + (cell.to_charge_robot_count or 0) end
-      local stocks = {}
-      for _, item in ipairs(net.get_contents()) do
-        stocks[#stocks + 1] = {name = item.name, count = item.count}
-      end
-      table.sort(stocks, function(a, b) return a.count > b.count end)
-      -- item_across must see every stock, not just the truncated top list.
-      local all_stocks = stocks
-      local top_stocks = {}
-      for i = 1, math.min(limit, #stocks) do top_stocks[#top_stocks + 1] = stocks[i] end
-      networks[#networks + 1] = {
-        id = net.network_id, roboports = #net.cells, charging = charging,
-        logistic_robots = {available = net.available_logistic_robots, total = net.all_logistic_robots},
-        construction_robots = {available = net.available_construction_robots, total = net.all_construction_robots},
-        top_contents = top_stocks, position = gps.with_gps(port.position),
-        _stocks = all_stocks,
-      }
+  for _, net in ipairs(game.forces.player.logistic_networks[surface_name] or {}) do
+    local cells = net.cells
+    local charging = 0
+    for _, cell in ipairs(cells) do charging = charging + (cell.to_charge_robot_count or 0) end
+    local stocks = {}
+    for _, item in ipairs(net.get_contents()) do
+      stocks[#stocks + 1] = {name = item.name, count = item.count}
     end
+    table.sort(stocks, function(a, b) return a.count > b.count end)
+    -- item_across must see every stock, not just the truncated top list.
+    local all_stocks = stocks
+    local top_stocks = {}
+    for i = 1, math.min(limit, #stocks) do top_stocks[#top_stocks + 1] = stocks[i] end
+    local owner = cells[1] and cells[1].owner
+    networks[#networks + 1] = {
+      id = net.network_id, roboports = #cells, charging = charging,
+      logistic_robots = {available = net.available_logistic_robots, total = net.all_logistic_robots},
+      construction_robots = {available = net.available_construction_robots, total = net.all_construction_robots},
+      top_contents = top_stocks, position = owner and gps.with_gps(owner.position) or nil,
+      _stocks = all_stocks,
+    }
   end
   table.sort(networks, function(a, b)
     if a.logistic_robots.total ~= b.logistic_robots.total then
@@ -472,11 +485,16 @@ local function inspect_resources(s, p)
   local surface, surface_name, center = resolve(p, s)
   local radius, limit = radius_of(p), limit_of(p)
   local patches = {}
+  local fluid_by_name = {}
   for _, e in ipairs(surface.find_entities_filtered{
     type = "resource", position = center, radius = radius, limit = 500}) do
-    local fluid = safe(function()
-      local products = e.prototype.mineable_properties.products
-      return products and products[1] and products[1].type == "fluid" or false end) or false
+    local fluid = fluid_by_name[e.name]
+    if fluid == nil then
+      fluid = safe(function()
+        local products = e.prototype.mineable_properties.products
+        return products and products[1] and products[1].type == "fluid" or false end) or false
+      fluid_by_name[e.name] = fluid
+    end
     local entry = {name = e.name, amount = e.amount, position = gps.with_gps(e.position), fluid = fluid}
     if fluid then entry.wells = 1 else entry.tiles = 1 end
     patches[#patches + 1] = entry
@@ -505,11 +523,11 @@ local function list_trains(_s, p)
       if train.state == defines.train_state.wait_station then problems[#problems + 1] = "waiting" end
       if train.state == defines.train_state.no_path then problems[#problems + 1] = "no_path" end
       if train.state == defines.train_state.destination_full then problems[#problems + 1] = "destination_full" end
-      if not train.schedule or not train.schedule.records or #train.schedule.records == 0 then
+      local schedule = train.get_schedule()
+      local records = safe(function() return train.schedule and train.schedule.records end)
+      if not records or #records == 0 then
         problems[#problems + 1] = "no_schedule" end
-      local wait_ticks = safe(function()
-        local schedule = train.get_schedule()
-        return schedule and schedule.ticks_in_station or 0 end) or 0
+      local wait_ticks = safe(function() return schedule and schedule.ticks_in_station or 0 end) or 0
       if wait_ticks > 3600 then problems[#problems + 1] = "long_wait" end
       result[#result + 1] = {id = train.id, state = train.state, problems = problems,
         wait_ticks = wait_ticks, manual_mode = train.manual_mode,
