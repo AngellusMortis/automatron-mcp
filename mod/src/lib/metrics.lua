@@ -135,21 +135,22 @@ end
 local function get_entity_metrics()
   local surfaces = {}
   for _, surface in pairs(game.surfaces) do
-    local sample = safe(function() return surface.find_entities_filtered({limit = 500}) end) or {}
+    local entities = safe(function() return surface.find_entities_filtered({}) end) or {}
     local by_type, by_force = {}, {}
-    for _, entity in ipairs(sample) do
+    for _, entity in ipairs(entities) do
       by_type[entity.name] = (by_type[entity.name] or 0) + 1
       by_force[entity.force.name] = (by_force[entity.force.name] or 0) + 1
     end
     local function ranked(counts)
       local entries = {}
-      for name, seen in pairs(counts) do entries[#entries + 1] = {name = name, seen = seen} end
-      table.sort(entries, function(a, b) return a.seen > b.seen end)
+      for name, count in pairs(counts) do entries[#entries + 1] = {name = name, count = count} end
+      table.sort(entries, function(a, b)
+        if a.count ~= b.count then return a.count > b.count end
+        return a.name < b.name
+      end)
       local out = {}
       for i = 1, math.min(TOP_LIMIT, #entries) do
-        local name = entries[i].name
-        out[#out + 1] = {name = name,
-          count = safe(function() return surface.count_entities_filtered({name = name}) end) or 0}
+        out[#out + 1] = {name = entries[i].name, count = entries[i].count}
       end
       return out
     end
