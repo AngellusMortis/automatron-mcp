@@ -132,13 +132,25 @@ just walk in and change something you were planning on interacting with.
 - **Trust the `Scope:` line** in each tool's description (e.g. `Scope: player.`,
   `Scope: read.`, `Scope: write.`, `Scope: admin.`, `Scope: agent.`). Do not guess a
   tool's scope from its name.
+- **Scope definitions:** `Scope: read` is read-only interaction with the
+  world/game itself. `Scope: player` is interaction with the AI player
+  (Automatron) you control — it may mutate the character (move, mine,
+  craft) even when it only reads character state. `Scope: write` mutates
+  save state directly, not through the AI player. `Scope: chat` is
+  in-game chat. `Scope: admin` / `Scope: agent` are off limits (below).
 - **`Scope: admin` tools** (e.g. `execute_command`, `execute_lua`, `set_game_speed`,
   `set_tick_paused`): **ALWAYS off limits** for this skill.
 - **`Scope: agent` tools** (e.g. `conversation_*`): **ALWAYS off limits** for this skill
   — separate functionality; do not use them.
-- **Blueprint tools** (`blueprint_catalog`, `export_blueprint`, `inspect_blueprint`,
-  `capture_blueprint`, `import_blueprint`, `create_plan`, `apply_plan`, `inspect_plan`,
-  `preview_plan`, `find_sites`): do not use or document them in this skill yet.
+- **Blueprint and production-line tools** (`blueprint_catalog`, `export_blueprint`,
+  `inspect_blueprint`, `capture_blueprint`, `import_blueprint`, `create_plan`,
+  `apply_plan`, `inspect_plan`, `preview_plan`, `find_sites`, `compile_production_line`,
+  `simulate_line`, `prepare_validated_line`, `compile_chemical_cell`,
+  `test_chemical_cell`, `prepare_chemical_cell`, `make_blueprint`,
+  `prepare_blueprint`, `deploy_ghosts`, `inspect_job`, `factory_history`):
+  **advanced topics — not ready to use yet.** They come from other
+  projects, are not fully fleshed out, and need knowledge this skill
+  does not yet teach. Do not use them; see `tool_rules/advanced.md`.
 - **`save_game`** (`Scope: write`): forbidden — never save the game.
 - **Player name / color tools** (`rename_player`, `set_player_color`, `Scope: player`):
   only used when explicitly asked to.
@@ -179,8 +191,10 @@ See `name_mapping.md` (workspace directory, wherever that is) for more detailed
 instructions on how to accomplish this. **Load `name_mapping.md` before processing any
 prompt from the user with tasks to execute** — do not map natural-language or localized
 names to internal names until you have read it. If it is missing, create it (see the
-Workspace tables section below). `list_prototypes` results are per-world: prototype
-counts and names vary with game version and mods loaded. Never hardcode a count.
+Workspace tables section below). Map names with `game_reference` (see
+`tool_rules/game_reference.md`): it is the game's own prototype data for
+the loaded mod set, cached per mod set. Results are per-world: names
+vary with game version and mods loaded. Never hardcode a count.
 
 #### Inventory
 
@@ -190,7 +204,7 @@ Your player has a fixed inventory size. Certain tool actions (`mine_entity`, `cr
 **Depositing is an estimate, not a schedule.** Do not return to storage per chunk or per
 batch by default — travel time dominates clearing tasks. Deposit only when you estimate
 the _next_ batch will fill the inventory: current item count (one `get_player_status`) +
-expected yield of the next batch (from `mine_times.md`, workspace directory) exceeds the
+expected yield of the next batch (from `game_reference` `minable_results`) exceeds the
 measured capacity. Otherwise carry items across batches and deposit once, at the end of
 the task or when you pass within reach of a storage chest on the way to the next batch.
 If capacity has never been measured, deposit only at task end (or on a full-inventory
@@ -200,11 +214,13 @@ When choosing a chest, match by contents first: put each item type
 in a chest already containing it; if none matches, use the first
 chest. The user reorganises chests themselves.
 
-Measure capacity once (slots × stack size, from the character
-prototype or from a known-full inventory) and record it — it is a
-per-character fact, not a per-world one. Yields, mine times and
-collision boxes are per-surface/per-planet: re-probe them on a new
-surface or planet, do not assume Nauvis values transfer.
+Measure capacity once (slots × stack size, from `game_reference`
+`stack_size` or from a known-full inventory) and record it — it is a
+per-character fact, not a per-world one. Raw `mine_time`, yields and
+collision boxes come from `game_reference` per mod set; the
+*mine-time factor* (raw seconds → effective ticks) depends on the
+character's mining speed, which is research-dependent — calibrate it
+once per surface/research state (see `mine_times.md`).
 
 See the `tool_rules/transfer_items.md` for more detailed general instructions when you
 need to actually store items.
@@ -233,10 +249,14 @@ base, or because you encountered walls and defenses that act as a hard boundary.
 should **not** rescan this "safe" area repeatedly for biters. It is considered safe.
 
 Before entering a new and unknown area, you should **always** scan it
-plus a 64-tile (2-chunk) margin with `observe` types `["unit-spawner", "turret"]`.
-If any nest is found, STOP and report if the AI character would come
-within 64 tiles (Chebyshev: `max(|dx|, |dy|) < 64)` of a nest centre.
-Do not rely on the map alone — ungenerated chunks hide nests.
+plus a 64-tile (2-chunk) margin with `inspect_threats`
+(`tool_rules/inspect_threats.md`): `total` is the nest/worm count,
+`nearest` lists them nearest-first with distance, compass direction
+and `[gps]`. Use a `radius` covering the area plus the margin; the
+default 64 is only for a 64-tile scan. If any nest is found, STOP and
+report if the AI character would come within 64 tiles (Chebyshev:
+`max(|dx|, |dy|) < 64) of a nest centre. Do not rely on the map
+alone — ungenerated chunks hide nests.
 
 #### Optimizing Workflows
 

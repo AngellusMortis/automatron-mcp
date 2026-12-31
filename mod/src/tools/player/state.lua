@@ -39,6 +39,25 @@ local function equipment_of(a)
 end
 
 ---@param a LuaEntity
+---@return table<string, any>
+local function attributes_of(a)
+  local f = a.force
+  return {crafting_speed_modifier = safe(function() return f.manual_crafting_speed_modifier end),
+    mining_speed_modifier = safe(function() return f.manual_mining_speed_modifier end),
+    running_speed_modifier = safe(function() return f.character_running_speed_modifier end),
+    crafting_speed = safe(function() return a.crafting_speed end),
+    health_bonus = safe(function() return f.character_health_bonus end),
+    reach_distance_bonus = safe(function() return f.character_reach_distance_bonus end),
+    resource_reach_distance_bonus = safe(function() return f.character_resource_reach_distance_bonus end),
+    build_distance_bonus = safe(function() return f.character_build_distance_bonus end),
+    item_pickup_distance_bonus = safe(function() return f.character_item_pickup_distance_bonus end),
+    item_drop_distance_bonus = safe(function() return f.character_item_drop_distance_bonus end),
+    loot_pickup_distance_bonus = safe(function() return f.character_loot_pickup_distance_bonus end),
+    inventory_slots_bonus = safe(function() return f.character_inventory_slots_bonus end),
+    trash_slot_count = safe(function() return f.character_trash_slot_count end)}
+end
+
+---@param a LuaEntity
 ---@return table<string, any>[]
 local function alerts_of(a)
   local groups = {}
@@ -88,6 +107,7 @@ end
 ---@field guns (ItemWithQualityCount)[]?
 ---@field ammo (ItemWithQualityCount)[]?
 ---@field alerts table<string, any>[]
+---@field attributes table<string, any>
 
 ---@class AgentAction
 ---@field id string
@@ -108,6 +128,7 @@ operations.player_status = function(s)
           guns = contents_of(a, defines.inventory.character_guns),
           ammo = contents_of(a, defines.inventory.character_ammo),
           alerts = alerts_of(a),
+          attributes = attributes_of(a),
           action = s.action and {id = s.action.id, type = s.action.type, status = s.action.status} or nil,
           last_action = s.last_action and {id = s.last_action.id, type = s.last_action.type,
                           status = s.last_action.status, detail = s.last_action.detail} or nil}

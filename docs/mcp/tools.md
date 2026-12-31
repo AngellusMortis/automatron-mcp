@@ -325,7 +325,10 @@ Reads the engineer.
 Takes no parameters.
 
 Returns `unit_number`, `surface`, `position`, `name_tag`, `color`, `health`, `inventory`
-(the contents of the main inventory), `crafting_queue`, `action` and `last_action`.
+(the contents of the main inventory), `crafting_queue`, `action`, `last_action`, and
+`attributes` — the research-modifiable attributes (crafting, mining and running speed
+modifiers, effective crafting speed, health, reach, build and pickup bonuses, inventory
+slot and trash slot counts), read from the engineer's force.
 
 - `action` is the running action with `id`, `type` and `status`. It is absent when the
   engineer is idle.

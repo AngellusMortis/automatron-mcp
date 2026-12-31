@@ -950,6 +950,24 @@ class AlertGroup(LuaEmptyTableAsList):
     example: AlertExample = AlertExample()
 
 
+class PlayerAttributes(LuaEmptyTableAsList):
+    """Research-modifiable attributes in ``get_player_status``."""
+
+    crafting_speed_modifier: float | None = None
+    mining_speed_modifier: float | None = None
+    running_speed_modifier: float | None = None
+    crafting_speed: float | None = None
+    health_bonus: float | None = None
+    reach_distance_bonus: float | None = None
+    resource_reach_distance_bonus: float | None = None
+    build_distance_bonus: float | None = None
+    item_pickup_distance_bonus: float | None = None
+    item_drop_distance_bonus: float | None = None
+    loot_pickup_distance_bonus: float | None = None
+    inventory_slots_bonus: float | None = None
+    trash_slot_count: float | None = None
+
+
 class PlayerStatusResult(LuaEmptyTableAsList):
     """Response to the ``player_status`` operation."""
 
@@ -966,6 +984,7 @@ class PlayerStatusResult(LuaEmptyTableAsList):
     guns: list[InventoryStack] | None = None
     ammo: list[InventoryStack] | None = None
     alerts: list[AlertGroup] = Field(default_factory=list)
+    attributes: PlayerAttributes = PlayerAttributes()
     action: AgentAction | None = None
     last_action: AgentAction | None = None
 
