@@ -56,6 +56,76 @@ describe("world", function()
       {position = placed.position, radius = 2, statuses = {"not_a_status"}}))
   end)
 
+  test("observe orders by y, then x, then unit_number", function()
+    local a = agent()
+    local surface = a.surface
+    local base = {x = a.position.x + 12, y = a.position.y}
+    local function wall(dx, dy)
+      return surface.create_entity{name = "stone-wall",
+        position = {x = base.x + dx, y = base.y + dy}, force = a.force}
+    end
+    wall(1, 0)
+    wall(-1, 0)
+    wall(0, -1)
+    wall(0, 1)
+    -- two robots on one position: unit_number decides their order.
+    local robot1 = surface.create_entity{name = "construction-robot",
+      position = {x = base.x + 2, y = base.y + 2}, force = a.force}
+    local robot2 = surface.create_entity{name = "construction-robot",
+      position = {x = base.x + 2, y = base.y + 2}, force = a.force}
+    local result = invoke("observe", {position = base, radius = 4, types = {"wall", "construction-robot"}})
+    assert.are.equal(result.total, 6)
+    local previous = nil
+    for _, entry in ipairs(result.entities) do
+      if previous then
+        assert.is_true(previous.position.y < entry.position.y
+          or (previous.position.y == entry.position.y and previous.position.x < entry.position.x)
+          or (previous.position.y == entry.position.y and previous.position.x == entry.position.x
+            and previous.unit_number < entry.unit_number),
+          "entities are not ordered by y, x, unit_number")
+      end
+      previous = entry
+    end
+    local first, second = result.entities[5], result.entities[6]
+    assert.are.equal(first.unit_number, math.min(robot1.unit_number, robot2.unit_number))
+    assert.are.equal(second.unit_number, math.max(robot1.unit_number, robot2.unit_number))
+    -- pages do not overlap and cover the whole result.
+    local page1 = invoke("observe", {position = base, radius = 4,
+      types = {"wall", "construction-robot"}, limit = 4})
+    local page2 = invoke("observe", {position = base, radius = 4,
+      types = {"wall", "construction-robot"}, limit = 4, offset = 4})
+    assert.are.equal(#page1.entities, 4)
+    assert.are.equal(#page2.entities, 2)
+    assert.are.equal(page2.next_offset, nil)
+    for _, entry in ipairs(page1.entities) do
+      for _, other in ipairs(page2.entities) do
+        assert.is_false(entry.unit_number == other.unit_number)
+      end
+    end
+  end)
+
+  test("observe marked_for_deconstruction returns only marked entities", function()
+    local a = agent()
+    local surface = a.surface
+    local base = {x = a.position.x + 20, y = a.position.y}
+    local tree = surface.create_entity{name = "tree-01",
+      position = {x = base.x, y = base.y}, force = a.force}
+    local chest = surface.create_entity{name = "wooden-chest",
+      position = {x = base.x + 1, y = base.y}, force = a.force}
+    surface.create_entity{name = "stone-wall",
+      position = {x = base.x + 2, y = base.y}, force = a.force}
+    tree.order_deconstruction(a.force)
+    chest.order_deconstruction(a.force)
+    local result = invoke("observe", {position = base, radius = 3,
+      statuses = {"marked_for_deconstruction"}})
+    assert.are.equal(result.total, 2)
+    local names = {}
+    for _, entry in ipairs(result.entities) do names[entry.name] = true end
+    assert.is_true(names["tree-01"])
+    assert.is_true(names["wooden-chest"])
+    assert.is_false(names["stone-wall"])
+  end)
+
   test("inspect_entity returns detailed entity data", function()
     local a = agent()
     a.get_main_inventory().insert{name = "wooden-chest", count = 1}
