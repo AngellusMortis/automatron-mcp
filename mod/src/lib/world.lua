@@ -47,6 +47,40 @@ local function safe(fn)
   return try(fn)
 end
 
+-- Whether get_recipe / get_connected_rail can be called, probed once
+-- per entity type so the pcall is paid only on first sight.
+---@type table<string, boolean>
+local recipe_capable = {}
+---@type table<string, boolean>
+local rail_capable = {}
+
+---@param e LuaEntity
+---@return boolean
+local function has_recipe(e)
+  local capable = recipe_capable[e.type]
+  if capable == nil then
+    capable = pcall(function() return e.get_recipe() end)
+    recipe_capable[e.type] = capable
+  end
+  return capable
+end
+
+---@param e LuaEntity
+---@return boolean
+local function has_rail(e)
+  local capable = rail_capable[e.type]
+  if capable == nil then
+    capable = pcall(function()
+      return e.get_connected_rail {
+        rail_direction = defines.rail_direction.front,
+        rail_connection_direction = defines.rail_connection_direction.straight
+      }
+    end)
+    rail_capable[e.type] = capable
+  end
+  return capable
+end
+
 
 -- Inventory IDs are shared across prototype types. Describe the engine's enum
 -- instead of pretending whichever name pairs() yielded first is the unique role.
@@ -88,7 +122,9 @@ local function entity(e, detailed)
   if e.type == "train-stop" then data.station_name = e.backer_name end
   if detailed then
     data.health = try(function() return e.health end)
-    data.recipe = try(function() local r = e.get_recipe() return r and r.name end)
+    if has_recipe(e) then
+      data.recipe = try(function() local r = e.get_recipe() return r and r.name end)
+    end
     data.fluids = try(function() return e.get_fluid_contents() end)
     data.electric_network_id = try(function() return e.electric_network_id end)
     data.energy = try(function() return e.energy end)
@@ -96,28 +132,30 @@ local function entity(e, detailed)
     ---@diagnostic disable-next-line: param-type-mismatch
     for _, slot in ipairs(slots()) do
       ---@diagnostic disable-next-line: param-type-mismatch
-      local inv = try(function() return e.get_inventory(slot.index) end)
+      local inv = e.get_inventory(slot.index)
       if inv then data.inventories[#data.inventories + 1] = {
         name = slot.name, index = slot.index, aliases = slot.aliases,
         slots = #inv, contents = inv.get_contents()
       } end
     end
-    data.rail_connections = try(function()
-      local result = {}
-      for _, direction in pairs(defines.rail_direction) do
-        for _, connection in pairs(defines.rail_connection_direction) do
-          if connection ~= defines.rail_connection_direction.none then
-            local other = e.get_connected_rail{
-              rail_direction = direction, rail_connection_direction = connection
-            }
-            if other then result[#result + 1] = {unit_number = other.unit_number,
-              name = other.name, position = other.position, rail_direction = direction,
-              rail_connection_direction = connection} end
+    if has_rail(e) then
+      data.rail_connections = try(function()
+        local result = {}
+        for _, direction in pairs(defines.rail_direction) do
+          for _, connection in pairs(defines.rail_connection_direction) do
+            if connection ~= defines.rail_connection_direction.none then
+              local other = e.get_connected_rail{
+                rail_direction = direction, rail_connection_direction = connection
+              }
+              if other then result[#result + 1] = {unit_number = other.unit_number,
+                name = other.name, position = other.position, rail_direction = direction,
+                rail_connection_direction = connection} end
+            end
           end
         end
-      end
-      return result
-    end)
+        return result
+      end)
+    end
   end
   return data
 end

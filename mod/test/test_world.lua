@@ -149,6 +149,41 @@ describe("world", function()
     assert.is_table(result.inventories)
   end)
 
+  test("inspect_entity detailed records keep recipe, inventories and rail_connections", function()
+    local a = agent()
+    local surface = a.surface
+    local chest = surface.create_entity{name = "wooden-chest",
+      position = {x = a.position.x - 2, y = a.position.y + 2}, force = a.force}
+    chest.get_inventory(defines.inventory.chest).insert{name = "iron-plate", count = 3}
+    local chest_result = invoke("inspect_entity", {unit_number = chest.unit_number})
+    assert.is_table(chest_result.inventories)
+    assert.is_true(#chest_result.inventories >= 1)
+    local found = false
+    for _, inv in ipairs(chest_result.inventories) do
+      for _, entry in ipairs(inv.contents) do
+        if entry.name == "iron-plate" then found = true end
+      end
+    end
+    assert.is_true(found, "chest inventory missing iron-plate")
+    local machine = surface.create_entity{name = "assembling-machine-1",
+      position = {x = a.position.x + 6, y = a.position.y + 6}, force = a.force}
+    machine.set_recipe("iron-gear-wheel")
+    local machine_result = invoke("inspect_entity", {unit_number = machine.unit_number})
+    assert.are.equal(machine_result.recipe, "iron-gear-wheel")
+    local rail_a = surface.create_entity{name = "straight-rail", direction = defines.direction.east,
+      position = {x = a.position.x + 10, y = a.position.y + 10}, force = a.force}
+    local rail_b = surface.create_entity{name = "straight-rail", direction = defines.direction.east,
+      position = {x = a.position.x + 12, y = a.position.y + 10}, force = a.force}
+    local rail_result = invoke("inspect_entity", {unit_number = rail_a.unit_number})
+    assert.is_table(rail_result.rail_connections)
+    assert.is_true(#rail_result.rail_connections >= 1)
+    local connected = false
+    for _, conn in ipairs(rail_result.rail_connections) do
+      if conn.unit_number == rail_b.unit_number then connected = true end
+    end
+    assert.is_true(connected, "rail_connections missing the connected rail")
+  end)
+
   test("inspect_flow reports transport support for a chest", function()
     local a = agent()
     a.get_main_inventory().insert{name = "wooden-chest", count = 1}
