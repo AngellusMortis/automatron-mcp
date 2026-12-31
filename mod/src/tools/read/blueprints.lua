@@ -109,29 +109,44 @@ operations.find_sites = function(s, p)
   local first, second = area_input[1], area_input[2]
   local lt, rb = area_input.left_top or {x = assert(assert(first)[1]), y = assert(assert(first)[2])},
     area_input.right_bottom or {x = assert(assert(second)[1]), y = assert(assert(second)[2])}
+  local left, top, right, bottom = lt.x or 0, lt.y or 0, rb.x or 0, rb.y or 0
   local step, offset = p.step or 32, p.offset or 0
   assert(step >= 1 and offset >= 0, "Invalid search grid")
-  local result, scanned, index = {}, 0, 0
   local limit = math.min(p.limit or 200, 1000)
-  for y = lt.y, rb.y, step do
-    for x = lt.x, rb.x, step do
-      if index >= offset and scanned < limit then
-        local box = bp.bounds(record, {x = x, y = y}, p.direction)
-        local occupied = surface.count_entities_filtered{area = box, force = p.force or "player"}
-        local water = surface.count_tiles_filtered{area = box, collision_mask = "water_tile"}
-        local resources = surface.count_entities_filtered{area = box, type = "resource"}
-        local cliffs = surface.count_entities_filtered{area = box, type = "cliff"}
-        if occupied == 0 and water == 0 and cliffs == 0 and (p.allow_resources or resources == 0) then
-          result[#result + 1] = {position = {x = x, y = y}, bounds = box,
-            trees = surface.count_entities_filtered{area = box, type = "tree"}, resources = resources}
-        end
-        scanned = scanned + 1
-      end
-      index = index + 1
+  -- grid rows and columns, and the total count, come from the area alone,
+  -- so the loops can stop at limit instead of walking the whole grid.
+  local rows = math.floor((bottom - top) / step) + 1
+  local cols = math.floor((right - left) / step) + 1
+  local total_grid_points = rows * cols
+  -- the footprint only translates with the grid point, so compute it once.
+  local origin = bp.bounds(record, {x = 0, y = 0}, p.direction)
+  local result, scanned = {}, 0
+  for index = offset, math.min(total_grid_points - 1, offset + limit - 1) do
+    local x = left + (index % cols) * step
+    local y = top + math.floor(index / cols) * step
+    local box = {left_top = {x = origin.left_top.x + x, y = origin.left_top.y + y},
+      right_bottom = {x = origin.right_bottom.x + x, y = origin.right_bottom.y + y}}
+    -- limit = 1 and early skip: one rejecting count settles the site.
+    local function rejects(filters)
+      filters.area, filters.limit = box, 1
+      return surface.count_entities_filtered(filters) > 0
     end
+    local free = not rejects{force = p.force or "player"}
+      and surface.count_tiles_filtered{area = box, collision_mask = "water_tile", limit = 1} == 0
+      and not rejects{type = "cliff"}
+    local resources = 0
+    if free then
+      resources = surface.count_entities_filtered{area = box, type = "resource"}
+      if not p.allow_resources then free = resources == 0 end
+    end
+    if free then
+      result[#result + 1] = {position = {x = x, y = y}, bounds = box,
+        trees = surface.count_entities_filtered{area = box, type = "tree"}, resources = resources}
+    end
+    scanned = scanned + 1
   end
-  return {sites = result, scanned = scanned, total_grid_points = index,
-    next_offset = offset + scanned < index and offset + scanned or nil,
+  return {sites = result, scanned = scanned, total_grid_points = total_grid_points,
+    next_offset = offset + scanned < total_grid_points and offset + scanned or nil,
     note = "Candidate footprints only; validate the assembled plan and rail connections before applying."}
 end
 

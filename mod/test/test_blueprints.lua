@@ -88,6 +88,35 @@ describe("blueprints", function()
     assert.is_true(sites.scanned <= sites.total_grid_points)
   end)
 
+  test("find_sites honors offset and limit in both directions", function()
+    local captured = fixture()
+    local a = agent()
+    local area = {left_top = {x = a.position.x + 8, y = a.position.y - 8},
+      right_bottom = {x = a.position.x + 24, y = a.position.y + 8}}
+    for _, direction in ipairs({0, 4}) do
+      local all = invoke("find_sites", {ref = captured.ref, area = area, step = 4, direction = direction})
+      assert.are.equal(all.total_grid_points, 25)
+      assert.are.equal(all.scanned, 25)
+      assert.is_nil(all.next_offset)
+      local page = invoke("find_sites", {ref = captured.ref, area = area, step = 4,
+        direction = direction, offset = 5, limit = 7})
+      assert.are.equal(page.scanned, 7)
+      assert.are.equal(page.total_grid_points, 25)
+      assert.are.equal(page.next_offset, 12)
+
+      -- the free area makes every scanned point a site, so the page is
+      -- exactly the tail of the full scan starting at offset 5.
+      assert.are.equal(#all.sites, 25)
+      assert.are.equal(#page.sites, 7)
+      for i = 1, 7 do
+        assert.are.equal(page.sites[i].position.x, all.sites[i + 5].position.x)
+        assert.are.equal(page.sites[i].position.y, all.sites[i + 5].position.y)
+        assert.are.equal(page.sites[i].bounds.left_top.x, all.sites[i + 5].bounds.left_top.x)
+        assert.are.equal(page.sites[i].bounds.left_top.y, all.sites[i + 5].bounds.left_top.y)
+      end
+    end
+  end)
+
   test("plan_create, plan_preview and plan_apply create ghosts", function()
     local captured = fixture()
     local a = agent()

@@ -130,13 +130,19 @@ local function bounds(record, position, direction)
     box.right_bottom.x = math.max(box.right_bottom.x, p.x + position.x + dx)
     box.right_bottom.y = math.max(box.right_bottom.y, p.y + position.y + dy)
   end
+  local half_extents = {}
   for _, entity in pairs(record.get_blueprint_entities() or {}) do
-    local proto = prototypes.entity[entity.name]
-    local selection = proto and proto.selection_box
-    ---@diagnostic disable: param-type-mismatch, need-check-nil
-    local dx = selection and math.max(math.abs(selection.left_top.x), math.abs(selection.right_bottom.x)) or 0.5
-    local dy = selection and math.max(math.abs(selection.left_top.y), math.abs(selection.right_bottom.y)) or 0.5
-    ---@diagnostic enable: param-type-mismatch, need-check-nil
+    local half = half_extents[entity.name]
+    if not half then
+      local proto = prototypes.entity[entity.name]
+      local selection = proto and proto.selection_box
+      ---@diagnostic disable: param-type-mismatch, need-check-nil
+      half = {dx = selection and math.max(math.abs(selection.left_top.x), math.abs(selection.right_bottom.x)) or 0.5,
+        dy = selection and math.max(math.abs(selection.left_top.y), math.abs(selection.right_bottom.y)) or 0.5}
+      ---@diagnostic enable: param-type-mismatch, need-check-nil
+      half_extents[entity.name] = half
+    end
+    local dx, dy = half.dx, half.dy
     if ((entity.direction or 0) + (direction or 0)) % 8 == 4 then dx, dy = dy, dx end
     include(entity.position, dx, dy)
   end
