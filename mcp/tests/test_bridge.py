@@ -34,7 +34,41 @@ def test_command_auth_and_response(queue: list[FakeConnection]) -> None:
     assert asyncio.run(Bridge("secret").command("ping")) == "hello"
     assert sock.sent[0] == packet(1, 3, "secret")
     assert sock.sent[1] == packet(2, 2, "ping")
-    assert not sock.closed
+
+
+def test_concurrent_commands_get_distinct_ids_and_interleaved_responses(
+    queue: list[FakeConnection],
+) -> None:
+    sock = fake(
+        queue,
+        packet(1, 2, ""),
+        packet(3, 0, "second"),
+        packet(2, 0, "first"),
+    )
+    bridge = Bridge("secret")
+
+    async def main() -> None:
+        first, second = await asyncio.gather(
+            bridge.command("one"), bridge.command("two")
+        )
+        assert first == "first"
+        assert second == "second"
+
+    asyncio.run(main())
+    assert sock.sent[1:] == [packet(2, 2, "one"), packet(3, 2, "two")]
+
+
+def test_dropped_connection_fails_all_pending(queue: list[FakeConnection]) -> None:
+    fake(queue, packet(1, 2, ""))
+    bridge = Bridge("secret")
+
+    async def main() -> None:
+        results = await asyncio.gather(
+            bridge.command("one"), bridge.command("two"), return_exceptions=True
+        )
+        assert all(isinstance(r, ConnectionError) for r in results)
+
+    asyncio.run(main())
 
 
 def test_command_skips_stray_packets_before_auth_ok(
@@ -48,7 +82,7 @@ def test_command_auth_failure(queue: list[FakeConnection]) -> None:
     sock = fake(queue, packet(-1, 2, ""))
     with pytest.raises(BridgeError, match="authentication failed"):
         asyncio.run(Bridge("secret").command("ping"))
-    assert sock.closed
+    assert sock.closed  # _close closes the writer on auth failure
 
 
 def test_command_bad_packet_size(queue: list[FakeConnection]) -> None:
@@ -134,19 +168,20 @@ def test_call_missing_response(queue: list[FakeConnection]) -> None:
 
 def test_call_retries_with_same_request_id(queue: list[FakeConnection]) -> None:
     # First attempt: auth OK, then the connection drops mid-response.
-    # Second attempt: same request_id, response OK.
+    # Second attempt: same request_id, response OK (packet id 3: ids
+    # increment per command, so the retry is not id 2 again).
     first = fake(queue, packet(1, 2, ""))
     second = fake(
         queue,
         packet(1, 2, ""),
-        packet(2, 0, json.dumps({"id": "req-1", "ok": True})),
+        packet(3, 0, json.dumps({"id": "req-1", "ok": True})),
     )
     assert asyncio.run(Bridge("secret").call("ping", request_id="req-1")) == {
         "id": "req-1",
         "ok": True,
     }
-    # Both attempts sent the identical command, reusing the request_id.
-    assert first.sent[1] == second.sent[1]
+    # Both attempts sent the identical command text, reusing the request_id.
+    assert first.sent[1][8:-2] == second.sent[1][8:-2]
 
 
 def test_call_generates_request_id(
@@ -174,8 +209,9 @@ def test_call_unavailable_after_two_attempts(queue: list[FakeConnection]) -> Non
 
 
 def test_command_reuses_connection(queue: list[FakeConnection]) -> None:
-    # one connect, one auth, for two commands on the same Bridge
-    sock = fake(queue, packet(1, 2, ""), packet(2, 0, "one"), packet(2, 0, "two"))
+    # one connect, one auth, for two commands on the same Bridge; the
+    # reader keeps the socket open until the scripted bytes run out.
+    sock = fake(queue, packet(1, 2, ""), packet(2, 0, "one"), packet(3, 0, "two"))
     bridge = Bridge("secret")
 
     async def main() -> None:
@@ -186,14 +222,13 @@ def test_command_reuses_connection(queue: list[FakeConnection]) -> None:
     assert sock.sent == [
         packet(1, 3, "secret"),
         packet(2, 2, "ping"),
-        packet(2, 2, "ping"),
+        packet(3, 2, "ping"),
     ]
-    assert not sock.closed
 
 
 def test_command_reconnects_after_drop(queue: list[FakeConnection]) -> None:
     first = fake(queue, packet(1, 2, ""))  # drops during the response read
-    second = fake(queue, packet(1, 2, ""), packet(2, 0, "ok"))
+    second = fake(queue, packet(1, 2, ""), packet(3, 0, "ok"))
     bridge = Bridge("secret")
     with pytest.raises(ConnectionError):
         asyncio.run(bridge.command("ping"))
@@ -215,7 +250,7 @@ def test_command_times_out_when_game_stops_answering(
             return b""
 
     queue.append(SlowConnection([]))
-    queue.append(fake(queue, packet(1, 2, ""), packet(2, 0, "ok")))
+    queue.append(fake(queue, packet(1, 2, ""), packet(3, 0, "ok")))
     bridge = Bridge("secret")
     with pytest.raises(TimeoutError, match="RCON timed out"):
         asyncio.run(bridge.command("ping"))

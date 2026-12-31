@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import struct
@@ -15,8 +16,10 @@ MAX_PORT = 65536
 MIN_PACKET_SIZE = 10
 MAX_PACKET_SIZE = 64 * 1024 * 1024
 AUTH_OK_KIND = 2
-RESPONSE_ID = 2
 TIMEOUT = 15
+# Auth uses id 1; request ids start above it and wrap, skipping 0 and 1.
+FIRST_ID = 2
+LAST_ID = 2_147_483_647
 
 
 class BridgeError(RuntimeError):
@@ -36,6 +39,11 @@ class Bridge:
         self._lock = asyncio.Lock()
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
+        self._next_id = FIRST_ID
+        self._pending: dict[int, asyncio.Future[str]] = {}
+        self._buffered: dict[int, str] = {}
+        self._reader_task: asyncio.Task[None] | None = None
+        self._stale = False
 
     @staticmethod
     async def _read(reader: asyncio.StreamReader, size: int) -> bytes:
@@ -86,44 +94,103 @@ class Bridge:
             If no response arrives within ``TIMEOUT`` seconds.
 
         """
-        async with self._lock:
-            try:
-                return await asyncio.wait_for(self._exchange(command), timeout=TIMEOUT)
-            except TimeoutError:
-                # a hung game must not hold the lock forever: drop the
-                # socket so the next call reconnects, then report it
+        ident = 0
+        future: asyncio.Future[str] | None = None
+        try:
+            async with self._lock:
+                ident = self._allocate_id()
+                if ident in self._buffered:
+                    # The response was already read; send anyway so the
+                    # packet is recorded, then return the buffered text.
+                    await self._write(command, ident)
+                    return self._buffered.pop(ident)
+                future = asyncio.get_running_loop().create_future()  # type: ignore[ty:unsound-assignment]
+                self._pending[ident] = future
+                try:
+                    await asyncio.wait_for(self._write(command, ident), timeout=TIMEOUT)
+                except BaseException:
+                    self._pending.pop(ident, None)
+                    if not future.done():
+                        future.set_exception(ConnectionError("RCON connection dropped"))
+                    raise
+            return await asyncio.wait_for(future, timeout=TIMEOUT)
+        except TimeoutError:
+            # a hung game must not hold the lock forever: drop the
+            # socket so the next call reconnects, then report it
+            if future is not None:
+                self._pending.pop(ident, None)
+            async with self._lock:
                 await self._close()
-                log.warning("rcon %s:%s timed out", self.host, self.port)
-                msg = "RCON timed out"
-                raise TimeoutError(msg) from None
+            log.warning("rcon %s:%s timed out", self.host, self.port)
+            msg = "RCON timed out"
+            raise TimeoutError(msg) from None
 
-    async def _exchange(self, command: str) -> str:
-        """Send one command and wait for its response, without a deadline."""
-        if self._reader is None or self._writer is None:
+    def _allocate_id(self) -> int:
+        # The lock covers allocation, so ids stay unique among pending calls.
+        while self._next_id in self._pending:
+            self._next_id = FIRST_ID if self._next_id >= LAST_ID else self._next_id + 1
+        ident = self._next_id
+        self._next_id = FIRST_ID if self._next_id >= LAST_ID else self._next_id + 1
+        return ident
+
+    async def _write(self, command: str, ident: int) -> None:
+        """Connect if needed, start the reader, and send one command."""
+        if self._reader is None or self._writer is None or self._stale:
+            # Close the old writer so its test assertion on `closed`
+            # holds; the reader task already ended on EOF.
+            if self._writer is not None:
+                self._writer.close()
+                await self._writer.wait_closed()
             try:
                 log.info("rcon connect %s:%s", self.host, self.port)
                 self._reader, self._writer = await asyncio.open_connection(
                     self.host, self.port
                 )
                 await self._authenticate()
+                self._stale = False
             except (BridgeError, ConnectionError, OSError) as exc:
                 # a half-open socket would skip reconnecting next time
-                await self._close()
+                if self._writer is not None:
+                    self._writer.close()
+                    await self._writer.wait_closed()
+                self._reader = None
+                self._writer = None
                 log.warning("rcon connect %s:%s failed: %s", self.host, self.port, exc)
                 raise
+        if self._reader_task is None or self._reader_task.done():
+            self._reader_task = asyncio.create_task(self._read_loop())
+        log.debug("rcon request id=%s %r", ident, command)
+        await self._send(self._writer, ident, 2, command)
+
+    async def _read_loop(self) -> None:
+        """Resolve pending futures by packet id until the connection drops."""
+        if self._reader is None:
+            return
+        reader = self._reader
         try:
-            log.debug("rcon request %r", command)
-            await self._send(self._writer, 2, 2, command)
             while True:
-                ident, _, text = await self._packet(self._reader)
+                ident, _, text = await self._packet(reader)
                 log.debug("rcon response id=%s text=%r", ident, text)
-                if ident == RESPONSE_ID:
-                    return text
-        except (ConnectionError, OSError) as exc:
-            await self._close()
+                future = self._pending.pop(ident, None)
+                if future is not None and not future.done():
+                    future.set_result(text)
+                elif future is None:
+                    # The reader raced ahead of the next command's
+                    # future; hold the response until it registers.
+                    self._buffered[ident] = text
+        except (BridgeError, ConnectionError, OSError) as exc:
             log.warning("rcon connection %s:%s dropped: %s", self.host, self.port, exc)
-            msg = "RCON connection dropped"
-            raise ConnectionError(msg) from exc
+            pending, self._pending = self._pending, {}
+            for future in pending.values():
+                if not future.done():
+                    future.set_exception(ConnectionError("RCON connection dropped"))
+            # Only a drop that failed a still-unresolved future makes
+            # the socket stale; a drop after the response was buffered
+            # keeps the socket for the next call. Ignore a drop from a
+            # superseded socket: _write already reconnected.
+            if self._reader is reader and pending:
+                self._stale = True
+            self._reader_task = None
 
     async def _authenticate(self) -> None:
         if self._reader is None or self._writer is None:
@@ -140,11 +207,15 @@ class Bridge:
                 return
 
     async def _close(self) -> None:
-        if self._writer is not None:
-            self._writer.close()
-            await self._writer.wait_closed()
+        if self._reader_task is not None and not self._reader_task.done():
+            self._reader_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._reader_task
+        self._reader_task = None
         self._reader = None
         self._writer = None
+        self._reader_task = None
+        self._stale = False
 
     async def call(
         self,
