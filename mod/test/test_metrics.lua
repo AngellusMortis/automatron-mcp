@@ -27,6 +27,15 @@ describe("metrics", function()
     assert.is_number(result.connected_players)
   end)
 
+  test("memory_metrics reports loaded_chunks per surface", function()
+    local result = invoke("memory_metrics", {})
+    assert.is_true(#result.surfaces > 0)
+    for _, entry in ipairs(result.surfaces) do
+      assert.is_number(entry.loaded_chunks)
+      assert.is_true(entry.loaded_chunks > 0)
+    end
+  end)
+
   test("entity_metrics reports a census per surface", function()
     local result = invoke("entity_metrics", {})
     assert.is_table(result.surfaces)

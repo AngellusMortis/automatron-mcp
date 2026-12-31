@@ -93,8 +93,11 @@ local function get_memory_metrics()
   for _, surface in pairs(game.surfaces) do
     surfaces[#surfaces + 1] = {
       name = surface.name,
-      ---@diagnostic disable-next-line: undefined-field
-      loaded_chunks = safe(function() return #surface.chunks end),
+      loaded_chunks = safe(function()
+        local count = 0
+        for _ in surface.get_chunks() do count = count + 1 end
+        return count
+      end),
     }
   end
   table.sort(surfaces, function(a, b) return a.name < b.name end)
