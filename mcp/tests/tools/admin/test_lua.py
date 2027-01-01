@@ -22,8 +22,9 @@ def test_execute_lua_reports_first_call_on_fresh_save() -> None:
     bridge.lua = lambda code: _empty(bridge, code)  # type: ignore[method-assign]
     result = run_tool(bridge, "execute_lua", code="return 1")
     assert isinstance(result, LuaResult)
-    assert "NOT RUN" in result.text
-    assert "Do not repeat" in result.text
+    assert "STOP" in result.text
+    assert "Do NOT re-run" in result.text
+    assert "disable achievements" in result.text
     assert bridge.lua_calls == ["return 1"]  # not re-run
 
 

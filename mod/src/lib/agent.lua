@@ -51,6 +51,25 @@ local function apply_nameplate(s)
   end
 end
 
+-- The engineer is a bare entity, so the engine never charts around it:
+-- without this the human keeps fog of war over everything it does.
+-- A human charts whole chunks, not a disc: measured live in 2.1.28, a
+-- player charts the 5x5 chunks around their own (two chunks in every
+-- direction), i.e. a disc of radius 64 tiles snapped to chunk
+-- boundaries. There is no chart_radius field to read, so chart the
+-- same 64-tile disc snapped to chunk boundaries (32 tiles).
+local CHART_RADIUS = 64
+local function chart_around(s)
+  if not is_alive(s) then return end
+  local a = s.agent
+  local radius = CHART_RADIUS
+  local left = math.floor((a.position.x - radius) / 32) * 32
+  local top = math.floor((a.position.y - radius) / 32) * 32
+  local right = math.floor((a.position.x + radius) / 32) * 32 + 32
+  local bottom = math.floor((a.position.y + radius) / 32) * 32 + 32
+  a.force.chart(a.surface, {{x = left, y = top}, {x = right, y = bottom}})
+end
+
 -- A bare LuaEntity only draws its name_tag when a player controls it,
 -- so the engineer gets a chart tag instead: it shows on the map and
 -- minimap for every player, and follows the engineer. The tag is
@@ -153,6 +172,7 @@ local function spawn(s)
   s.agent, s.spawned = character, true
   s.chart_tag = nil
   apply_nameplate(s)
+  chart_around(s)
   refresh_chart_tag(s)
   s.respawn_tick, s.respawn_error = nil, nil
   return character
@@ -174,6 +194,7 @@ local function initialize(s)
   if not scopes.enabled("player") then return end
   if is_alive(s) then
     apply_nameplate(s)
+    chart_around(s)
     refresh_chart_tag(s)
     s.spawned = true
     s.respawn_tick, s.respawn_error = nil, nil
@@ -419,8 +440,12 @@ local function tick(s)
     end
     return
   end
-  -- Keep the chart tag on the engineer; 30 ticks is plenty for a marker.
-  if game.tick % 30 == 0 then refresh_chart_tag(s) end
+  -- Keep the chart tag on the engineer and the fog cleared around it;
+  -- 30 ticks is plenty for a marker and a walking character.
+  if game.tick % 30 == 0 then
+    refresh_chart_tag(s)
+    chart_around(s)
+  end
   local action = s.action
   if not action then return end
   local a = s.agent

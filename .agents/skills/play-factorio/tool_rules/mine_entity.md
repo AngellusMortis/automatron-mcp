@@ -18,7 +18,8 @@ interaction reach` unless the player is already within 2 tiles of
 the box edge. Always `move_to` first, sequentially — a parallel
 `move_to` + `mine_entity` block fails (mine checks reach before
 the move finishes). Chain mine-only steps where the previous stand
-is within 1.2 tiles of the next entity's centre.
+is within 1.9 tiles of the next entity's box edge
+(and not inside the box).
 
 Mine time, yield and collision box come from `game_reference`
 (`mine_time` in seconds, `minable_results`, `collision_box`).
@@ -31,8 +32,12 @@ Calibrate the factor once per surface/research state (see
 `task_optimizations/bulk_mine.md`).
 Do not re-probe yield or collision boxes per name.
 
-Here is a list of entities you must **NEVER** destroy, if the user wants them removed,
-they will delete them:
+Here is the **Never-Mine list** — entities you must **NEVER** destroy,
+if the user wants them removed, they will delete them. **Always
+exclude this list at scan time:** filter it out before planning, never
+include it in a target list, and never count a marked Never-Mine
+entity left in place as unfinished work at verification (a marked
+`fish` is expected, not a miss).
 
 - `crash-site-spaceship`
 - `crash-site-spaceship-wreck-big-{1,2}`
@@ -43,5 +48,5 @@ they will delete them:
 - any entity with a `corpse` type (e.g. `tree-ash-stump`) — not mineable by
   `mine_entity`: mining runs until the action timeout and never finishes. Leave corpses;
   they decay on their own.
-- any entity with a `fish` type (`fish`) — never mine. Do not move across water tiles
+- any entity with a `fish` type (`fish`) — **never mine, always exclude**. Do not move across water tiles
   either; stand on land only.

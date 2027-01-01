@@ -32,6 +32,44 @@ describe("player_status and respawn_player", function()
     assert.is_number(status.attributes.reach_distance_bonus)
   end)
 
+  test("the engineer clears fog of war around itself", function()
+    local a = agent()
+    -- clear_chart and chart are requests the engine applies over ticks
+    a.force.clear_chart(a.surface)
+    local chunk = {x = math.floor(a.position.x / 32), y = math.floor(a.position.y / 32)}
+    until_true(function()
+      return not a.force.is_chunk_charted(a.surface, chunk)
+    end, 60, function()
+      invoke("respawn_player", {})
+      local b = agent()
+      local home = {x = math.floor(b.position.x / 32), y = math.floor(b.position.y / 32)}
+      until_true(function() return b.force.is_chunk_charted(b.surface, home) end, 60)
+    end)
+  end)
+
+  test("fog of war clears the whole chunks the human disc touches", function()
+    -- a human charts a 64-tile disc (two chunks in every direction);
+    -- the engineer must chart the same disc, so a chunk just inside it
+    -- charts and one just outside it does not
+    local a = agent()
+    local radius = 64
+    a.force.clear_chart(a.surface)
+    local inside = {x = math.floor((a.position.x + radius - 1) / 32), y = math.floor(a.position.y / 32)}
+    local outside = {x = math.floor((a.position.x + radius + 33) / 32), y = math.floor(a.position.y / 32)}
+    until_true(function()
+      return not a.force.is_chunk_charted(a.surface, inside)
+    end, 60, function()
+      invoke("respawn_player", {})
+      local b = agent()
+      local inside = {x = math.floor((b.position.x + radius - 1) / 32), y = math.floor(b.position.y / 32)}
+      local outside = {x = math.floor((b.position.x + radius + 33) / 32), y = math.floor(b.position.y / 32)}
+      until_true(function() return b.force.is_chunk_charted(b.surface, inside) end, 60)
+      -- a chunk beyond the snapped disc must stay uncharted once the disc is charted
+      until_true(function() return b.force.is_chunk_charted(b.surface, inside) end, 60)
+      assert.is_false(b.force.is_chunk_charted(b.surface, outside))
+    end)
+  end)
+
   test("respawn_player is a no-op while the engineer is alive", function()
     local a = agent()
     local result = invoke("respawn_player", {})

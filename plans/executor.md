@@ -49,34 +49,34 @@ name="executor")` in `cli/__init__.py`.
 
 - New package `mcp/src/automatron_mcp/executor/` (not in `cli/`,
   which is entry points only):
-  - `loop.py` — the poll/claim/hold/reply loop, over the
-    `Client` from `executor/client.py`.
-  - `client.py` — the native MCP client: a single FastMCP
-    `Client` over the Streamable HTTP transport, opened once
-    for the whole run (like the current `Session`'s
-    initialize + `Mcp-Session-Id`, but through the SDK, not
-    hand-rolled JSON-RPC). Reconnect only on a dropped
-    session. The dumb executor keeps the hand-rolled
-    `Session` in `cli/executor.py`; the LLM executor never
-    touches HTTP itself — only the SDK client, the backends,
-    and the sandbox's parent.
-  - `answer.py` — turns a claimed message into a reply: fetch
-    `tools/list` and `prompts/get` for `conversation_executor`
-    through the client at startup (refresh on
-    `notifications/tools_changed` / `prompts_changed`, never
-    on every claim), convert the MCP tool schemas to each
-    backend's tool format, prompt the backend with the
-    prompt's text, the claim's text, context (engineer
-    position, health, inventory, current action), the last 6
-    answered Q&A pairs, and the tool list; let the backend
-    call tools through the client; return the final text.
-    Tool calls the backend makes are dispatched by name
-    through the client, one round trip each, with a
-    max-iterations cap so a looping backend cannot hang the
-    claim.
-  - `backend.py` — one interface: `complete(messages, tools)`
-    returning text or a tool call. Backends implement it, the
-    loop does not know which one it is.
+    - `loop.py` — the poll/claim/hold/reply loop, over the
+      `Client` from `executor/client.py`.
+    - `client.py` — the native MCP client: a single FastMCP
+      `Client` over the Streamable HTTP transport, opened once
+      for the whole run (like the current `Session`'s
+      initialize + `Mcp-Session-Id`, but through the SDK, not
+      hand-rolled JSON-RPC). Reconnect only on a dropped
+      session. The dumb executor keeps the hand-rolled
+      `Session` in `cli/executor.py`; the LLM executor never
+      touches HTTP itself — only the SDK client, the backends,
+      and the sandbox's parent.
+    - `answer.py` — turns a claimed message into a reply: fetch
+      `tools/list` and `prompts/get` for `conversation_executor`
+      through the client at startup (refresh on
+      `notifications/tools_changed` / `prompts_changed`, never
+      on every claim), convert the MCP tool schemas to each
+      backend's tool format, prompt the backend with the
+      prompt's text, the claim's text, context (engineer
+      position, health, inventory, current action), the last 6
+      answered Q&A pairs, and the tool list; let the backend
+      call tools through the client; return the final text.
+      Tool calls the backend makes are dispatched by name
+      through the client, one round trip each, with a
+      max-iterations cap so a looping backend cannot hang the
+      claim.
+    - `backend.py` — one interface: `complete(messages, tools)`
+      returning text or a tool call. Backends implement it, the
+      loop does not know which one it is.
 - The answer loop keeps polling while the backend works (same
   10s offline rule as `--dumb`), and only replies once the
   backend's final text is ready. One message at a time: never
@@ -158,8 +158,43 @@ executor --backend openai --model gpt-5`.
   end to end); add a test plan.
 - `README.md`: one bullet under What It Does.
 
+## 6. Ghost supply fetching (KillM 0.1.38, after approval)
+
+When ghosts need items, the executor asks in chat and waits for
+approval; only then does it take items from nearby and
+logistic-network chests, handcraft the rest, and build the
+ghosts. Nothing leaves a chest and nothing is produced before
+approval. Missing items are reported back in chat.
+
+Prerequisites (separate, not part of this plan): the approval
+window (`~/private/automatron-mcp/approval.md`) and an initiative
+process. The approval window _restricts and gates_ what the AI
+may do autonomously; this step only asks through it.
+
+- `mcp/src/automatron_mcp/executor/answer.py`: a `fetch_ghosts`
+  backend tool that plans the fetch, calls `request_approval`,
+  and only on approval dispatches the existing `player` tools
+  (`take_items`, `craft`, `deploy_ghosts`).
+- Tests: no chest is emptied and no item is crafted before the
+  approval is consumed; a rejected request builds nothing.
+
+## 7. Chat-asked Follow, Stay and base autonomy (KillM 0.1.40)
+
+Follow, Stay and base autonomy are asked in chat through the
+approval window, exactly like step 6: the panel button confirms
+the request was sent, the controller states its intent, and
+nothing changes until approval.
+
+Prerequisites: step 6 and the approval window.
+
+- `mcp/src/automatron_mcp/executor/answer.py`: `follow`, `stay`
+  and `set_autonomy` backend tools, each gated by
+  `request_approval`.
+- Tests: a chat request with no approval leaves mode unchanged.
+
 ## Order
 
-1 → 2 → 3 → 4 → 5. Step 2 lands with one backend (OpenAI);
-steps 3–4 add the rest. Do not split step 1 from step 2:
-`--dumb` is only meaningful once there is an LLM default.
+1 → 2 → 3 → 4 → 5 → 6 → 7. Step 2 lands with one backend
+(OpenAI); steps 3–4 add the rest. Do not split step 1 from
+step 2: `--dumb` is only meaningful once there is an LLM
+default. Steps 6–7 wait on the approval window landing first.

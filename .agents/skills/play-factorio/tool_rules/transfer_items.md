@@ -39,3 +39,5 @@ When instructed to "loot containers", "find all items", or similar from a set of
 containers, use the `observe` tool over an area with
 `types:["container"], detailed:true` to find every lootable source and its contents at
 once. You can skip any containers that do not contain items.
+Do the whole loot + deposit in **one** `codemode` script — one
+model request, not a turn per container.

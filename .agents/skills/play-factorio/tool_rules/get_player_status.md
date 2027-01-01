@@ -3,6 +3,10 @@
 Read-only: the player character's inventory, position, health,
 crafting queue, current action, and `last_action`.
 
+Fetch **once per batch**, not per entity: between entities use
+the last stand as the current position (see
+`task_optimizations/bulk_mine.md`).
+
 **Scope:** `Scope: player.` — use for inventory/position only.
 Trust the `Scope:` line in its description (see `SKILL.md`).
 

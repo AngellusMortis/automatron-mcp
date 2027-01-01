@@ -18,7 +18,9 @@ console command and the operations it runs. Nothing in `docs/` documents Lua int
 ## What It Does
 
 - Keeps one independent engineer in the game: a `character` entity of the `player` force
-  with the name tag `Automatron`, which no player controls.
+  with the name tag `Automatron`, which no player controls. A bare entity never
+  charts, so the mod charts the same radius around it as a human character
+  would, keeping the fog of war cleared where the engineer works.
 - Answers JSON requests that arrive as a console command over RCON.
 - Runs the engineer's walking, mining, crafting and shooting tick by tick with the
   engine's own mechanics.

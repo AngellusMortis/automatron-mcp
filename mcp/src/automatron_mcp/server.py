@@ -192,10 +192,13 @@ async def invoke_lua(code: str) -> LuaResult:
     if not text.strip() or "achievement" in text.casefold():
         return LuaResult(
             text=(
-                "NOT RUN: Factorio rejected this command because achievements "
-                "are still enabled on this save. The command did not run. "
-                "Do not repeat it unless the user has explicitly said it is "
-                "okay to run Lua commands (running one disables achievements). "
+                "STOP: ACHIEVEMENTS STILL ENABLED. Factorio rejected this "
+                "command and ran nothing. Repeating it WILL disable "
+                "achievements on this save. Do NOT re-run this command, "
+                "do NOT run any other Lua/console command, and do NOT "
+                "teleport or move any player until the user explicitly "
+                "says it is okay to disable achievements. Ask the user "
+                "first and wait for their answer. "
                 f"Response: {text!r}"
             )
         )

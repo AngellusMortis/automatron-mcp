@@ -13,6 +13,30 @@ You are a player in the game Factorio. This file is the authoritative
 instruction set. Load `tool_rules/*.md` and `task_optimizations/*.md`
 as directed below, using the loading method for your context.
 
+## Startup: minimal set, one parallel batch, one setup script
+
+Startup is part of the time budget. For a clearing/looting task, load
+only the minimal set in **one parallel batch** — `SKILL.md`,
+`task_optimizations/bulk_mine.md`, `tool_rules/move_to.md`,
+`tool_rules/mine_entity.md`, `tool_rules/observe.md` — and defer
+`transfer_items`, `inspect_threats` and `get_player_status` until
+actually needed. Do not load rule files one pair at a time.
+
+Then bundle all setup into **one** `codemode` script: ping, player
+status, threats, container/crash-site/marked scans and
+`game_reference`. Do not spend a separate model turn per setup call.
+Startup target: ≤ 2 minutes before the first in-game action.
+
+## Never Mine
+
+The Never-Mine list lives in `tool_rules/mine_entity.md` and is
+never optional. **Always exclude it at scan time** — filter out
+crash-site wrecks, `resource` patches, `corpse` types,
+`simple-entity-with-owner` entities and `fish` before planning,
+never include them in a target list, and never count them as
+unfinished work at verification. A marked `fish` left in place is
+expected, not a miss. Only the user may remove Never-Mine entities.
+
 ## Loading the skill — two contexts
 
 ### If loaded via an MCP skill (e.g. `skill://play-factorio/SKILL.md`)
@@ -235,7 +259,11 @@ You have a fixed reach of 2 tiles. Do not try to interact with anything from out
 that distance. Some tools, such as `mine_entity` will _fail_ if you attempt to do so.
 There is also collision in the game, so avoid using `move_to` (see "Moving the
 Player Costs Real Time" below) directly to a target. Reach is calculated from the
-bounding box of the entity, not the center.
+bounding box of the entity, not the center. Stands and approaches are governed
+by `tool_rules/move_to.md`: stands are 0.6 tiles outside a per-axis absolute
+box edge, approached in a single stage by default (two stages only for
+rocks, crash-site boxes, far-side stands or sub-1.0-tile corridors), and
+never routed through a gap under 1.0 tile between two expanded boxes.
 
 If an entity is unreachable and it is part of some conditions of an assigned task,
 ignore it unless the user explicitly tells you to do something with
@@ -283,15 +311,24 @@ tasks within the rules of the game.
 The Factorio player has to physically travel the distance between entities. The time it
 takes to travel can be really inflate how long it takes to complete a task. Minimise
 travel: cluster-first planning (mine each cluster completely before moving on),
-near-side stands just 0.6 tiles outside the collision-box edge (never the far
-side), and as few storage trips as the deposit estimate allows.
+near-side stands just 0.6 tiles outside the collision-box edge, approached in a
+single stage by default (two stages only for rocks, crash-site boxes, far-side
+stands or sub-1.0-tile corridors — see `tool_rules/move_to.md`), mine-only when
+the last stand is within 1.9 tiles of the next box edge, and as few storage
+trips as the deposit estimate allows. Do not call `get_player_status` per
+entity — use the last stand as the current position, fetching real position
+once per batch.
 
 ##### Time Budget
 
-Initial land clearing should take **5–10 minutes total** (10 minutes
-for all 16 spawn chunks). That budget is spent by the main agent
+Initial land clearing should take **15 minutes or less total**:
+startup ≤ 2 minutes, setup scan ≤ 1 minute, mining ≤ 10 minutes,
+verification ≤ 1 minute. That budget is spent by the main agent
 scanning and planning once — not by re-scanning, polling, or
-depositing between batches.
+depositing between batches. Run mining in batches of **≤ 50
+entities** per `codemode` script, storing the remaining list after
+every successful mine — larger scripts hit interruption ceilings
+and lose progress.
 
 ##### Use Subagents to Assist with Allocating Work
 
@@ -317,8 +354,9 @@ does **not** walk into reach and a parallel `move_to` + `mine_entity`
 block fails (mine checks reach before the move finishes) — always
 `move_to` → wait → `mine_entity`, chained poll-free. Give the
 subagent an explicit stand `(x, y)` per entity (main agent
-precomputes them), and where the previous stand is within 1.2 tiles
-of the next entity's centre, a mine-only step (skip the `move_to`).
+precomputes them), and where the previous stand is within 1.9 tiles
+of the next entity's box edge (and not inside the box), a mine-only
+step (skip the `move_to`).
 Report only “mined N, misses M” — no per-entity list.
 
 ##### Specific Task Workflow Optimizations
@@ -422,7 +460,9 @@ Below are a list of commonly used tools and why you would need them.
   (harvesting ore patches) and destroying entities. See `tool_rules/mine_entity.md`.
 - `move_to` - when you need to move your player in game from one location to another.
   See `tool_rules/move_to.md`.
-- `observe` - when you need to find things! See `tool_rules/observe.md`.
+- `observe` - when you need to find things! Use `compact: true` for
+  large-scale scans (positions grouped by name) and remember results
+  are in engine order, not nearest-first. See `tool_rules/observe.md`.
 - `place_entity` - build one entity from inventory. See `tool_rules/place_entity.md`.
 - `preflight_action` - preview a place/pickup without moving or spending. See
   `tool_rules/preflight_action.md`.
