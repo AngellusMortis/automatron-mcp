@@ -38,7 +38,7 @@ local agent_conversation = require("tools.agent.conversation")
 local conversation = require("lib.conversation")
 local conversation_gui = require("lib.conversation_gui")
 local token_gui = require("lib.token_gui")
-local camera = require("lib.camera")
+local automatron = require("lib.automatron")
 local scopes = require("lib.scopes")
 local queue = require("lib.queue")
 local locale = require("lib.locale")
@@ -204,24 +204,22 @@ local locale = require("lib.locale")
 ---@field start_count integer?
 ---@field require_marked boolean?
 
----@class CameraPreference
+---@class AutomatronPreference
 ---@field player LuaPlayer
 ---@field preset integer
----@field size string
 
----@class CameraState
----@field open table<integer, CameraSession>
----@field players table<integer, CameraPreference>
+---@class AutomatronPanelState
+---@field open table<integer, AutomatronSession>
+---@field players table<integer, AutomatronPreference>
 ---@field owner LuaPlayer?
 ---@field owner_index integer?
 ---@field dead_unit integer?
 ---@field last_remote integer?
 
----@class CameraSession
+---@class AutomatronSession
 ---@field refresh_until integer?
 ---@field next_shot integer?
 ---@field unit integer?
----@field warned boolean?
 
 ---@class PerfWindowEntry
 ---@field tick integer
@@ -237,7 +235,7 @@ local locale = require("lib.locale")
 ---@field queue_counter integer
 ---@field heartbeat integer
 ---@field agent? LuaEntity
----@field camera? CameraState
+---@field automatron? AutomatronPanelState
 ---@field action? AgentActionRecord
 ---@field last_action? AgentActionRecord
 ---@field respawn_error? string
@@ -276,7 +274,7 @@ local operations = {}
 -- player's explicit GUI action can grant consent to render on that client.
 ---@diagnostic disable-next-line: assign-type-mismatch
 ---@type table<string, fun(...): any>
-local server_only = {camera_shot = camera.shot}
+local server_only = {camera_shot = automatron.shot}
 -- Wrap every entry point with a hit counter before the registry copies
 -- them, so the mod tests can report operation-level coverage (phase 4).
 if script.active_mods["factorio-test"] then
@@ -309,7 +307,7 @@ if script.active_mods["factorio-test"] then
     "tools/write/jobs.lua", write_jobs,
     "tools/agent/conversation.lua", agent_conversation, "lib/conversation.lua", conversation,
     "lib/scopes.lua", scopes,
-    "lib/conversation_gui.lua", conversation_gui, "lib/camera.lua", camera,
+    "lib/conversation_gui.lua", conversation_gui, "lib/automatron.lua", automatron,
     "lib/token_gui.lua", token_gui)
 end
 local operation_groups = {
@@ -394,7 +392,7 @@ end
 
 read_health.set_registry(operations)
 
--- /mcp token: enqueue a create_user_token event for the heartbeat to
+-- /automatron token: enqueue a create_user_token event for the heartbeat to
 -- mint. `read` is always granted and never duplicated; scopes outside
 -- the allowed list are dropped.
 ---@param s AutomatronState
@@ -443,7 +441,7 @@ local function dispatch(command)
     if not (player and player.valid and player.connected) then return end
     local args = {}
     for word in (command.parameter or ""):gmatch("[^%s]+") do args[#args + 1] = word end
-    if args[1] == "camera" then camera.toggle(state(), player)
+    if args[1] == nil then automatron.toggle(state(), player)
     elseif args[1] == "token" then request_token(state(), player, args)
     elseif args[1] == "name" or args[1] == "color" then
       if not scopes.enabled("player") then
@@ -510,17 +508,19 @@ local function dispatch(command)
   rcon.print(response)
   return response
 end
+commands.add_command("automatron", locale.t("mcp-help"), dispatch)
 commands.add_command("mcp", locale.t("mcp-help"), dispatch)
 -- Anyone may ask an agent; the message records who asked and which agent it
 -- is destined for, so the MCP can route it to that agent's executor only.
--- /ask gui opens the conversation panel instead of queueing a message.
+-- A bare /ask opens the conversation panel instead of queueing a message.
 local function ask(command)
   if not command.player_index then return end
-  local agent_name, text = (command.parameter or ""):match("^%s*(%S+)%s*(.*)$")
-  if agent_name == "gui" and (text == nil or text == "") then
+  local parameter = (command.parameter or ""):match("^%s*(.-)%s*$")
+  if parameter == "" then
     conversation_gui.open(state(), game.get_player(command.player_index))
     return
   end
+  local agent_name, text = parameter:match("^(%S+)%s*(.*)$")
   conversation.submit(state(), command.player_index, agent_name or "", text)
 end
 commands.add_command("ask", locale.t("ask-help"), ask)
@@ -533,14 +533,14 @@ script.on_configuration_changed(function()
   ---@diagnostic disable-next-line: inject-field
   s.entity_refs = nil
   agent.initialize(s)
-  camera.configuration_changed(s)
+  automatron.configuration_changed(s)
   conversation_gui.configuration_changed(s)
 end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_tick, function()
   local s = state()
   agent.tick(s)
-  camera.tick(s)
+  automatron.tick(s)
   conversation_gui.on_tick(s)
 end)
 ---@diagnostic disable-next-line: param-type-mismatch
@@ -560,7 +560,7 @@ end)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_entity_died, function(event)
   local s = state()
-  camera.entity_died(s, event)
+  automatron.entity_died(s, event)
   agent.entity_died(s, event)
 end, {{filter = "type", type = "character"}})
 ---@diagnostic disable-next-line: param-type-mismatch
@@ -583,7 +583,7 @@ script.on_event(defines.events.on_player_crafted_item, count_crafted)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_runtime_mod_setting_changed, function(event)
   scopes.on_runtime_global_setting_changed(state(), event)
-  camera.setting_changed(state(), event)
+  automatron.setting_changed(state(), event)
   conversation_gui.setting_changed(state(), event)
 end)
 
@@ -596,17 +596,16 @@ local function listen(events, handlers)
   end)
 end
 local ev = defines.events
-listen(ev.on_gui_click, {camera.gui_click, conversation_gui.gui_click, token_gui.gui_click})
+listen(ev.on_gui_click, {automatron.gui_click, conversation_gui.gui_click, token_gui.gui_click})
 listen(ev.on_gui_confirmed, {conversation_gui.handle_confirmed})
 listen(ev.on_gui_closed, {conversation_gui.handle_closed, token_gui.handle_closed})
-listen(ev.on_gui_selection_state_changed, {camera.selection_changed})
-listen(ev.on_gui_text_changed, {camera.text_changed})
+listen(ev.on_gui_selection_state_changed, {automatron.selection_changed})
 listen({ev.on_player_changed_force, ev.on_player_changed_surface, ev.on_player_controller_changed,
-  ev.on_player_display_resolution_changed, ev.on_player_display_scale_changed}, {camera.player_changed})
-listen({ev.on_player_joined_game, ev.on_player_left_game}, {camera.player_left, conversation_gui.player_left})
-listen(ev.on_player_removed, {camera.player_removed, conversation_gui.player_left})
-listen(ev.on_player_joined_game, {conversation_gui.toolbar, camera.toolbar})
-listen(ev.on_player_created, {conversation_gui.player_created, camera.player_created})
+  ev.on_player_display_resolution_changed, ev.on_player_display_scale_changed}, {automatron.player_changed})
+listen({ev.on_player_joined_game, ev.on_player_left_game}, {automatron.player_left, conversation_gui.player_left})
+listen(ev.on_player_removed, {automatron.player_removed, conversation_gui.player_left})
+listen(ev.on_player_joined_game, {conversation_gui.toolbar, automatron.toolbar})
+listen(ev.on_player_created, {conversation_gui.player_created, automatron.player_created})
 
 local interface = {
   get_agent = function() return state().agent end,

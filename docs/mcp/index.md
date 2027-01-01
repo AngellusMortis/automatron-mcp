@@ -63,7 +63,7 @@ The password can come from either `FACTORIO_RCON_PASSWORD` or
 | `MCP_READ_AUTH_TOKEN`            | none        | Bearer token with the `read` scope only.                                                                                                                                                                                                                                                                   |
 | `MCP_AUTH_TOKENS`                | none        | JSON array of `{"name", "scopes", "token"}` entries, each token carrying its own scope set.                                                                                                                                                                                                                |
 | `MCP_AUTH_DISABLED`              | `false`     | `true` disables auth: every tool is visible and no `Authorization` header is required. Logs a startup warning.                                                                                                                                                                                             |
-| `MCP_USER_AUTH_TOKEN_EXPIRATION` | `8h`        | Lifetime of a user token minted from `/mcp token`. Seconds, or `<number><s\|m\|h\|d>` parts like `8h` or `1h30m`.                                                                                                                                                                                          |
+| `MCP_USER_AUTH_TOKEN_EXPIRATION` | `8h`        | Lifetime of a user token minted from `/automatron token`. Seconds, or `<number><s\|m\|h\|d>` parts like `8h` or `1h30m`.                                                                                                                                                                                          |
 | `MCP_SKILLS_DIR`                 | none        | Directory of skill folders (each with a `SKILL.md`) served over the Skills extension. Unset or missing, no skills are served. `just mcp` defaults it to `.agents/skills`; the dev container to `/workspaces/automatron-mcp/.agents/skills` and the prod container bakes `.agents/skills` at `/opt/skills`. |
 
 ## Authentication
@@ -82,7 +82,7 @@ Internet with no authentication.** The `stdio` transport ignores tokens
 
 ## User tokens
 
-A player can request a personal token with `/mcp token [scope1,scope2]`
+A player can request a personal token with `/automatron token [scope1,scope2]`
 in the game. The mod queues a `create_user_token` event; the heartbeat
 mints a token with `secrets.token_urlsafe(32)`, stores it in memory (one
 active token per player, `read` always granted), and pushes it back to

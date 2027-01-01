@@ -6,7 +6,7 @@ local conversation = require("lib.conversation")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
 
-local ROOT = "automatron"
+local ROOT = "conversation"
 local BUTTON_SETTING = "automatron-mcp-conversation-button"
 local FRAME = "automatron_conversation_frame"
 local STATUS = "automatron_conversation_status"
@@ -124,7 +124,7 @@ end
 ---@param player LuaPlayer?
 local function update_toolbar(player)
   -- The per-player button setting hides only this player's button; the
-  -- panel itself still opens via /ask gui. Destroy an existing button
+  -- panel itself still opens via /ask. Destroy an existing button
   -- so flipping the setting off removes it, not just skips re-adding.
   if not scopes.enabled("agent")
     or (player and player.valid and player.connected
@@ -135,6 +135,13 @@ local function update_toolbar(player)
   if not (player and player.valid and player.connected) then return end
   local flow = mod_gui.get_button_flow(player)
   if not flow then return end
+  -- Pre-rename button: named "automatron" with conversation tags,
+  -- so it lingers with the wrong click handler. The automatron
+  -- button shares the name but has no tags.
+  if flow.automatron and flow.automatron.valid
+    and flow.automatron.tags and flow.automatron.tags.root then
+    flow.automatron.destroy()
+  end
   if flow[ROOT] and flow[ROOT].valid then return end
   local button = flow.add{
     type = "sprite-button", name = ROOT,
@@ -198,7 +205,9 @@ local function open(s, player)
   drag_widget.drag_target = frame
   drag_widget.style.horizontally_stretchable = true
   drag_widget.style.height = 24
-  title_flow.add{type = "button", name = CLOSE, caption = "X", tooltip = locale.t("conversation-close-tooltip"),
+  title_flow.add{type = "sprite-button", name = CLOSE, sprite = "utility/close",
+    style = "frame_action_button",
+    tooltip = locale.t("conversation-close-tooltip"),
     tags = {root = ROOT, action = ACTIONS.close}}
   frame.add{type = "label", name = STATUS, caption = ""}
   local history = frame.add{type = "scroll-pane", name = HISTORY, direction = "vertical"}
@@ -271,7 +280,9 @@ local function open_log_popup(s, player)
   box.style.height = 360
   if box.select_all then box.select_all() end
   if box.focus then box.focus() end
-  frame.add{type = "button", name = LOG_CLOSE, caption = locale.t("conversation-close"),
+  frame.add{type = "sprite-button", name = LOG_CLOSE, sprite = "utility/close",
+    style = "frame_action_button",
+    tooltip = locale.t("conversation-close-tooltip"),
     tags = {root = ROOT, action = ACTIONS.log_close}}
 end
 

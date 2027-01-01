@@ -29,7 +29,7 @@ local function close_token_frame()
   if frame and frame.valid then frame.destroy() end
 end
 
-describe("/mcp token", function()
+describe("/automatron token", function()
   before_each(function()
     clear_queue()
   end)

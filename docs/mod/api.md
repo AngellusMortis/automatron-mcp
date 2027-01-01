@@ -4,8 +4,8 @@ The mod is used from inside the game in two ways:
 
 | Interface                             | Used By                  | Purpose                                                  |
 | ------------------------------------- | ------------------------ | -------------------------------------------------------- |
-| [Console commands](#console-commands) | Players and RCON clients | Toggle the camera panel, send JSON requests              |
-| [Camera panel](#camera-panel)         | Players                  | Watch the engineer, save screenshots, allow remote shots |
+| [Console commands](#console-commands) | Players and RCON clients | Toggle the Automatron panel, send JSON requests              |
+| [Automatron panel](#camera-panel)         | Players                  | Watch the engineer, save screenshots, allow remote shots |
 | [Operations](#operations)             | The MCP server           | Everything the engineer and the bridge can do            |
 
 ## Console Commands
@@ -14,11 +14,11 @@ The mod registers `/mcp`. Its handler runs on the mod's state.
 
 | Sent By  | Command                      | Effect                                                                                                                                                                                                                                                             |
 | -------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A player | `/mcp camera`                | Opens or closes the camera panel of that player                                                                                                                                                                                                                    |
-| A player | `/mcp health`                | Prints `mcp health: N/N passed` for that player                                                                                                                                                                                                                    |
-| A player | `/mcp health json`           | Prints the full health report as JSON                                                                                                                                                                                                                              |
-| A player | `/mcp token [scope1,scope2]` | Requests a personal MCP token. Scopes default to the allowed list (`automatron-mcp-token-scopes`); `read` is always granted and never duplicated. A player off the `automatron-mcp-token-players` allow-list (when non-empty) gets a notice and nothing is queued. |
-| A player | `/mcp` with anything else    | Prints `Usage: /mcp camera                                                                                                                                                                                                                                         | /mcp health [json]` to that player |
+| A player | `/automatron`                | Opens or closes the Automatron panel of that player                                                                                                                                                                                                                    |
+| A player | `/automatron health`                | Prints `mcp health: N/N passed` for that player                                                                                                                                                                                                                    |
+| A player | `/automatron health json`           | Prints the full health report as JSON                                                                                                                                                                                                                              |
+| A player | `/automatron token [scope1,scope2]` | Requests a personal MCP token. Scopes default to the allowed list (`automatron-mcp-token-scopes`); `read` is always granted and never duplicated. A player off the `automatron-mcp-token-players` allow-list (when non-empty) gets a notice and nothing is queued. |
+| A player | `/automatron` with anything else    | Prints `Usage: /automatron                                                                                                                                                                                                                                         | /automatron health [json]` to that player |
 | RCON     | `/mcp <json>`                | Runs one operation and prints a JSON response                                                                                                                                                                                                                      |
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot
@@ -39,20 +39,19 @@ A raw request from an RCON client:
 Any player opens the panel with this command, and closes it the same way:
 
 ```text
-/mcp camera
+/automatron
 ```
 
-The panel is titled _Automatron camera_ and sits on the left of the screen.
+The panel is titled _Automatron_ and sits on the left of the screen.
 
 | Control                          | Effect                                                                                                                                                                                                                              |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Live view                        | A 384 by 256 inset that follows the engineer at the zoom of the preset. The label _Live view unavailable_ replaces it when the viewer is not eligible, the area is not fully visible or the game window is too small for the inset. |
 | Preset list                      | Sets the zoom of the live view and the default PNG size                                                                                                                                                                             |
-| Size field                       | PNG size as `WIDTHxHEIGHT`, from 320 to 1920 wide and from 180 to 1080 high, with no leading zeros. Blank or `Auto` uses the size of the preset.                                                                                    |
-| _Save local PNG_                 | Writes one screenshot on the client of this player. At most one every 60 ticks.                                                                                                                                                     |
-| _Refresh local PNG for 1 minute_ | Rewrites the same file every 300 ticks for 3600 ticks while the panel is open. A second click stops it.                                                                                                                             |
-| _Allow remote shots_             | Volunteers the client of this player for shots that the server requests                                                                                                                                                             |
-| _Close_                          | Closes the panel                                                                                                                                                                                                                    |
+| Save icon (bottom right)         | Writes one screenshot on the client of this player. At most one every 60 ticks.                                                                                                                                                     |
+| Refresh icon (bottom right)      | Rewrites the same file every 300 ticks for 3600 ticks while the panel is open. A second click stops it.                                                                                                                             |
+| Remote icon (bottom right)       | Volunteers the client of this player for shots that the server requests                                                                                                                                                             |
+| Close (top right)                | Closes the panel                                                                                                                                                                                                                    |
 
 | Preset     | Zoom | PNG Size     | Alt-Mode Icons by Default |
 | ---------- | ---- | ------------ | ------------------------- |
@@ -62,7 +61,7 @@ The panel is titled _Automatron camera_ and sits on the left of the screen.
 | `survey`   | 0.2  | 1920 by 1080 | No                        |
 
 - `work` is the preset of a new player. Preset and size are saved per player.
-- Every screenshot overwrites `script-output/automatron_camera/latest.png` in the user
+- Every screenshot overwrites `script-output/automatron/latest.png` in the user
   data directory of the client that renders it. The server and the other players get no
   file.
 - The live view and every shot need an eligible viewer: a connected player who controls
@@ -157,7 +156,7 @@ read-scope operations the MCP server polls to hide tools and prompts.
 
 `poll` is the heartbeat operation: `ping` plus the mod's pending message
 queue (`messages`). Scope changes enqueue a `scopes_changed` message;
-`/mcp token` enqueues a `create_user_token` message with payload
+`/automatron token` enqueues a `create_user_token` message with payload
 `{username, scopes}`. The heartbeat drains the queue and acks each
 message after applying it: for `create_user_token` it mints a token
 and calls the internal-only `return_user_token` operation, which pops
@@ -358,7 +357,7 @@ the MCP server hides its tools and prompts (see
 | Setting                               | Scope    | Effect when off                                                                                                                                                                                                                         |
 | ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `automatron-mcp-admin-enabled`        | `admin`  | `execute_command`, `set_game_speed` and `set_tick_paused` no-op; `set_game_speed` keeps the current speed, `set_tick_paused` keeps the current pause state                                                                              |
-| `automatron-mcp-player-enabled`       | `player` | The engineer is destroyed (and respawned when the scope comes back on), the camera toolbar button and any open camera panel are removed, and `/mcp name` and `/mcp color` print a disabled notice. Player operations fail with an error |
+| `automatron-mcp-player-enabled`       | `player` | The engineer is destroyed (and respawned when the scope comes back on), the Automatron toolbar button and any open Automatron panel are removed, and `/automatron name` and `/automatron color` print a disabled notice. Player operations fail with an error |
 | `automatron-mcp-write-enabled`        | `write`  | Write operations no-op / return `ok = false` or an empty list, and do not mutate the save                                                                                                                                               |
 | `automatron-mcp-conversation-enabled` | `agent`  | The conversation queue, `/ask` and the conversation panel are disabled                                                                                                                                                                  |
 
@@ -366,10 +365,10 @@ The matching `*_enabled` operation reports the setting, so a client can
 check a scope without knowing its setting name.
 
 Two more settings are per-player (`runtime-per-user`, Mod settings →
-Player), not scope toggles. `automatron-mcp-camera-button` and
+Player), not scope toggles. `automatron-mcp-automatron-button` and
 `automatron-mcp-conversation-button` (both default on) hide the matching
 toolbar button for that player only; the panels still open via
-`/mcp camera` and `/ask gui`.
+`/automatron` and `/ask gui`.
 
 To toggle a setting from the terminal while the server runs (`just server`),
 use the `scope` recipe: `just scope <admin|player|write|agent> <on|off>`.

@@ -42,7 +42,7 @@ describe("nameplate", function()
     assert_color_255(agent().color, 230, 230, 230)
   end)
 
-  test("/mcp name renames the engineer", function()
+  test("/automatron name renames the engineer", function()
     local player = game.connected_players[1]
     dispatch({player_index = player.index, parameter = "name Bender Bending Rodriguez"})
     assert.are.equal(agent().name_tag, "Bender Bending Rodriguez")
@@ -61,7 +61,7 @@ describe("nameplate", function()
     assert.are.equal(tag.icon.name, "signal-dot")
   end)
 
-  test("/mcp color sets the engineer color", function()
+  test("/automatron color sets the engineer color", function()
     local player = game.connected_players[1]
     dispatch({player_index = player.index, parameter = "color 51 102 153"})
     assert_color_255(agent().color, 51, 102, 153)

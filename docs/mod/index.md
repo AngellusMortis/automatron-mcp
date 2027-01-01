@@ -6,8 +6,8 @@
 Factorio 2.1 (`base >= 2.1.0`). It is a control-stage mod only: no prototypes. It has
 four runtime-global settings, one per MCP scope (`admin`, `player`, `write`, `agent`),
 all default on; see [Scope Toggles](api.md#scope-toggles). Two per-player settings hide
-the camera and conversation toolbar buttons for that player only; the panels stay
-reachable by command (`/mcp camera`, `/ask gui`). All player-visible text — settings,
+the Automatron and conversation toolbar buttons for that player only; the panels stay
+reachable by command (`/automatron`, `/ask gui`). All player-visible text — settings,
 GUI captions and tooltips, chat messages, command help, and the engineer name tag — is
 localised through `locale/en/strings.cfg` (English fallback; other locales can be added
 under `locale/<code>/`).
@@ -28,15 +28,15 @@ console command and the operations it runs. Nothing in `docs/` documents Lua int
   and trains.
 - Works with native blueprints: it catalogs the libraries, imports, exports and captures
   blueprints, finds free sites and places plans as ghosts.
-- Gives players a camera panel that follows the engineer and saves screenshots. A shot
-  requested by the server needs the explicit consent of a player.
+- Gives players a Automatron panel that follows the engineer and saves screenshots. A
+    shot requested by the server needs the explicit consent of a player.
 - Gives players a conversation panel: ask an agent a question in-game and see its
   answers, with only the agents that player may use shown.
 - Stores everything in the save.
 - Lets each MCP scope be turned off in-game: disabling a scope makes its
   operations no-op and hides its MCP tools and prompts.
 
-[Mod API](api.md) documents the commands, the camera panel and the operations.
+[Mod API](api.md) documents the commands, the Automatron panel and the operations.
 [Architecture](../architecture.md) documents the request protocol.
 
 ## Engineer Lifecycle

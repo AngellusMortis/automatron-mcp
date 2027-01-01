@@ -24,10 +24,10 @@ What the automated suites already prove, so manual testing does not repeat it:
   message through its states (`mod/test/test_conversation.lua`).
 - `request_camera_shot` sends the right parameters
   (`mcp/tests/tools/read/test_camera.py`).
-- The camera panel opens and closes, Allow remote shots toggles and blocks
+- The Automatron panel opens and closes, Allow remote shots toggles and blocks
   a second volunteer, the preset and size handlers persist, `camera_shot`
   reports `no-viewer`, `invalid`, `queued` and `cooldown`, and leaving
-  keeps consent while removal revokes it (`mod/test/test_camera.lua`).
+  keeps consent while removal revokes it (`mod/test/test_automatron.lua`).
 - The tool count and `shoot_at` are exercised end-to-end
   (`mcp/tests/integration/test_ping.py`, `mcp/tests/integration/test_actions.py`).
 
@@ -46,7 +46,7 @@ auth token `test123`) and a Factorio server with the mod loaded (game port
 `34197/udp`, RCON on `27015`). The MCP server reaches the Factorio server
 over the compose network, so a tool call only works while both containers
 are up. Do not restart either container between test plans: a restart of
-`mcp` loses every user token minted by `/mcp token`, and a restart of
+`mcp` loses every user token minted by `/automatron token`, and a restart of
 `server` drops every connected player.
 
 Join the game from a Factorio client: Multiplayer → Join game → address
@@ -87,7 +87,7 @@ work against the compose `mcp` container as-is:
   `--interval` seconds (default 10) and prints each status and tick, so
   you can click _Allow remote shots_ and watch `no-viewer` become
   `queued`. The PNG itself is written to your client's
-  `script-output/automatron_camera/latest.png`; the script cannot fetch
+  `script-output/automatron/latest.png`; the script cannot fetch
   it. Options: `--preset` (unset uses the volunteer's saved settings).
 
 ## Conversation panel (`/ask gui`)
@@ -225,7 +225,7 @@ work against the compose `mcp` container as-is:
 7. Fill the asking player's inventory, then deliver. Expected: delivery
    fails and the message stays claimed.
 
-## User token popup (`/mcp token`)
+## User token popup (`/automatron token`)
 
 ### Gaps
 
@@ -233,11 +233,11 @@ work against the compose `mcp` container as-is:
   token text box is selectable/highlightable and copyable with Ctrl+C,
   and the expiration label shows the ISO 8601 string.
 - The token works as a Bearer token against the MCP server, and a
-  second `/mcp token` replaces the first.
+  second `/automatron token` replaces the first.
 
 ### Test plan
 
-1. Run `/mcp token read` in the client. Expected: a popup with a
+1. Run `/automatron token read` in the client. Expected: a popup with a
    read-only token text box and an expiration label within a few seconds.
 
 2. Select the token text and press Ctrl+C, then paste it elsewhere.
@@ -272,10 +272,10 @@ work against the compose `mcp` container as-is:
 
     Expected: `401`, `401`, then `200`.
 
-4. Run `/mcp token read` again. Expected: the old token prints `401`
+4. Run `/automatron token read` again. Expected: the old token prints `401`
    and the new one prints `200` with the same `curl` commands.
 
-## Automatron camera (`/mcp camera` and `request_camera_shot`)
+## Automatron panel (`/automatron` and `request_camera_shot`)
 
 ### Gaps
 
@@ -288,38 +288,38 @@ work against the compose `mcp` container as-is:
   `cooldown` (300 ticks since the last remote shot, 60 since the
   volunteer's last shot) and `not-visible`.
 - `on_gui_click` can never be raised through script, so the real event
-  path (not a direct `camera.gui_click` call) is the only way to catch a
-  duplicate `script.on_event` registration overwriting `camera.gui_click`:
+  path (not a direct `automatron.gui_click` call) is the only way to catch a
+  duplicate `script.on_event` registration overwriting `automatron.gui_click`:
   every panel button — Close, Allow remote shots, Save local PNG, Refresh —
   must work, and the Allow caption must flip to "Stop allowing remote
   shots".
 - The screenshot itself: it is written to the volunteer's client and is
   not blank or fogged.
 - The panel survives the engineer dying and respawning.
-- The mod button bar camera button: present on join, toggles the panel,
+- The mod button bar Automatron button: present on join, toggles the panel,
   shows its pressed state while the panel is open, and is removed on
   leave. It sits in the top-center mod button bar, next to the
   _Conversation_ button.
-- The per-player _Automatron camera button_ setting (Mod settings →
+- The per-player _Automatron Automatron button_ setting (Mod settings →
   Player, per-player, default on): turning it off hides the button
-  immediately, and `/mcp camera` still opens the panel.
+  immediately, and `/automatron` still opens the panel.
 
 ### Test plan
 
-1. Click the mod button bar camera button twice. Expected: the panel
+1. Click the mod button bar Automatron button twice. Expected: the panel
    opens then closes, and the button shows pressed only while it is
    open.
-2. Run `/mcp camera` and click every button. Expected: Close closes the
-   panel; Allow remote shots flips its caption and sticks; Save local PNG
-   and Refresh act on the panel.
-3. Run `/mcp camera` and watch the engineer move. Expected: the panel
+2. Run `/automatron` and click every icon. Expected: the top-right
+   close button closes the panel; the remote icon flips between on and off
+   and sticks; Save and Refresh act on the panel.
+3. Run `/automatron` and watch the engineer move. Expected: the panel
    follows and the inset stays on screen.
 4. Run `just camera` in another terminal, then volunteer in the panel.
    Expected: the script prints `no-viewer` until you click _Allow remote
    shots_, then `queued`, and a screenshot appears in your client's
-   `script-output/automatron_camera/latest.png`.
-5. Turn off _Automatron camera button_ in the Mod settings (Player
-   section). Expected: the button disappears at once; `/mcp camera`
+   `script-output/automatron/latest.png`.
+5. Turn off _Automatron Automatron button_ in the Mod settings (Player
+   section). Expected: the button disappears at once; `/automatron`
    still opens the panel. Turn it back on. Expected: the button returns
    at once.
 6. Request a second shot immediately (or wait less than 300 ticks).

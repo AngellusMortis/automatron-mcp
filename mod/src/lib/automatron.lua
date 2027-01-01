@@ -3,29 +3,23 @@ local button_flow = require("lib.button_flow")
 local scopes = require("lib.scopes")
 local locale = require("lib.locale")
 
-local PANEL, VIEW, UNAVAILABLE = "automatron_camera_panel", "automatron_camera_view", "automatron_camera_unavailable"
-local PRESET, SIZE = "automatron_camera_preset", "automatron_camera_size"
-local SAVE, REFRESH = "automatron_camera_save", "automatron_camera_frames"
-local REMOTE, CLOSE = "automatron_camera_remote", "automatron_camera_close"
-local TOOLBAR = "automatron_camera"
-local BUTTON_SETTING = "automatron-mcp-camera-button"
-local SCREENSHOT_PATH = "automatron_camera/latest.png"
+local PANEL, VIEW, UNAVAILABLE = "automatron_panel", "automatron_view", "automatron_unavailable"
+local PRESET = "automatron_preset"
+local SAVE, REFRESH = "automatron_save", "automatron_refresh"
+local REMOTE, CLOSE = "automatron_remote", "automatron_close"
+local TOOLBAR = "automatron"
+local BUTTON_SETTING = "automatron-mcp-automatron-button"
+local SCREENSHOT_PATH = "automatron/latest.png"
 local CHUNK_SIZE, PIXELS_PER_TILE, PNG_EDGE_PAD = 32, 32, 4
 local INSET_WIDTH, INSET_HEIGHT = 384, 256
 local INSET_MIN_MARGIN, INSET_EDGE_PAD = 32, 8
 local SHOT_INTERVAL, REMOTE_INTERVAL = 60, 300
 local REFRESH_STEP, REFRESH_WINDOW = 300, 3600 -- simulation ticks
-local function refresh_caption()
-  return locale.t("camera-refresh")
-end
-local function size_help()
-  return locale.t("camera-size-help")
-end
 local PRESETS = {
-  {name = "detail", label_key = "camera-preset-detail", zoom = 2, width = 640, height = 384},
-  {name = "work", label_key = "camera-preset-work", zoom = 1, width = 960, height = 540},
-  {name = "overview", label_key = "camera-preset-overview", zoom = 0.5, width = 1280, height = 720},
-  {name = "survey", label_key = "camera-preset-survey", zoom = 0.2, width = 1920, height = 1080},
+  {name = "detail", label_key = "automatron-preset-detail", zoom = 2, width = 640, height = 384},
+  {name = "work", label_key = "automatron-preset-work", zoom = 1, width = 960, height = 540},
+  {name = "overview", label_key = "automatron-preset-overview", zoom = 0.5, width = 1280, height = 720},
+  {name = "survey", label_key = "automatron-preset-survey", zoom = 0.2, width = 1920, height = 1080},
 }
 local DEFAULT_PRESET = 2
 local ITEMS, PRESET_BY_NAME = {}, {}
@@ -40,39 +34,42 @@ end
 local function state(s)
   -- Open sessions contain only transient UI/refresh state. Preferences and the
   -- single volunteer are keyed by the actual LuaPlayer, not a GUI element or name.
-  s.camera = s.camera or {open = {}, players = {}}
-  return s.camera
+  s.automatron = s.automatron or {open = {}, players = {}}
+  return s.automatron
 end
 
-local function preferences(camera, player)
-  local pref = camera.players[player.index]
+local function preferences(automatron, player)
+  local pref = automatron.players[player.index]
   if not pref or pref.player ~= player then
-    pref = {player = player, preset = DEFAULT_PRESET, size = ""}
-    camera.players[player.index] = pref
+    pref = {player = player, preset = DEFAULT_PRESET}
+    automatron.players[player.index] = pref
   end
   return pref
 end
 
 local function panel(player)
-  local frame = player and player.valid and player.gui.left[PANEL]
+  local frame = player and player.valid and player.gui.screen[PANEL]
   return frame and frame.valid and frame or nil
 end
 
----@return CameraState?, LuaPlayer?, LuaGuiElement?, LuaGuiElement?, CameraPreference?
+---@return AutomatronPanelState?, LuaPlayer?, LuaGuiElement?, LuaGuiElement?, AutomatronPreference?
 local function panel_event(s, event, expected)
-  local camera, element = s.camera, event.element
-  if not (camera and camera.open[event.player_index] and element and element.valid
+  local automatron, element = s.automatron, event.element
+  if not (automatron and automatron.open[event.player_index] and element and element.valid
       and element.player_index == event.player_index and (not expected or expected == element.name)) then return end
   local player = game.get_player(event.player_index)
   local frame = panel(player)
-  ---@diagnostic disable-next-line: need-check-nil
-  if not (frame and player.connected and element == frame[element.name]) then return end
-  local pref = camera.players[event.player_index]
-  if pref and pref.player == player then return camera, player, frame, element, pref end
+  -- Buttons live in child flows, not directly in the frame, so walk
+  -- up the parents to confirm the element belongs to this panel.
+  local owner = element.parent
+  while owner and owner.valid and owner ~= frame do owner = owner.parent end
+  if not (frame and player and player.valid and player.connected and owner == frame) then return end
+  local pref = automatron.players[event.player_index]
+  if pref and pref.player == player then return automatron, player, frame, element, pref end
 end
 
-local function close(camera, index, player)
-  if camera then camera.open[index] = nil end
+local function close(automatron, index, player)
+  if automatron then automatron.open[index] = nil end
   local frame = panel(player)
   if frame then frame.destroy() end
 end
@@ -83,7 +80,7 @@ local function eligible_engineer(s, player)
   local entity = s.agent
   local kind = type(entity)
   if (kind == "userdata" or kind == "table") and entity.valid and entity.object_name == "LuaEntity"
-      and entity.type == "character" and entity.unit_number and entity.unit_number ~= s.camera.dead_unit
+      and entity.type == "character" and entity.unit_number and entity.unit_number ~= s.automatron.dead_unit
       and entity.health and entity.health > 0 and not entity.player and not entity.associated_player
       and player.physical_surface == entity.surface and player.force == entity.force then
     return entity
@@ -145,7 +142,7 @@ local function refresh_view(player, frame, pref, entity)
     set_view_visible(frame, false)
     return
   end
-  -- Never attach a camera directly to the entity: automatic following could move
+  -- Never attach a view directly to the entity: automatic following could move
   -- the rendered centre before a visibility check. Use only the checked coordinates.
   if view.surface_index ~= surface.index then
     set_view_visible(frame, false)
@@ -156,16 +153,12 @@ local function refresh_view(player, frame, pref, entity)
   set_view_visible(frame, true)
 end
 
-local function open_view(camera, index)
+local function open_view(automatron, index)
   local player = game.get_player(index)
-  local frame, pref = panel(player), camera.players[index]
+  local frame, pref = panel(player), automatron.players[index]
   ---@diagnostic disable-next-line: need-check-nil
   if frame and player.connected and pref and pref.player == player then return player, frame, pref end
-  close(camera, index, player)
-end
-
-local function remote_caption(camera, player)
-  return camera.owner == player and locale.t("camera-stop-remote") or locale.t("camera-allow-remote")
+  close(automatron, index, player)
 end
 
 local function parse_size(text)
@@ -194,21 +187,28 @@ local function take_shot(player, entity, pref, preset, width, height, show_entit
   return ok and "queued" or "invalid"
 end
 
-local function local_settings(frame, pref)
-  local input = frame[SIZE]
-  if not input or not input.valid then return end
-  local text = input.text
-  local preset = PRESETS[pref.preset]
-  if text == "" or text == "Auto" then return preset end
-  local w, h = parse_size(text)
-  if w then return preset, w, h end
+local function preset_for(pref)
+  return PRESETS[pref.preset]
+end
+
+local function find_button(frame, name)
+  -- Buttons live in child flows, not directly in the frame.
+  for _, child in ipairs(frame.children) do
+    if child.name == name then return child end
+    if child.type == "flow" then
+      local found = find_button(child, name)
+      if found then return found end
+    end
+  end
 end
 
 local function stop_refresh(session, frame)
   if not session.refresh_until then return end
-  session.refresh_until, session.next_shot, session.unit, session.warned = nil, nil, nil, nil
-  local button = frame[REFRESH]
-  if button and button.valid then button.caption = refresh_caption() end
+  session.refresh_until, session.next_shot, session.unit = nil, nil, nil
+  local button = find_button(frame, REFRESH)
+  if button and button.valid then button.sprite = "automatron_icon_refresh_off" end
+  local remote = find_button(frame, REMOTE)
+  if remote and remote.valid then remote.enabled = true end
 end
 
 local function refresh_png(session, player, frame, pref, entity)
@@ -218,14 +218,7 @@ local function refresh_png(session, player, frame, pref, entity)
     stop_refresh(session, frame)
   elseif tick >= session.next_shot then
     session.next_shot = tick + REFRESH_STEP
-    local preset, w, h = local_settings(frame, pref)
-    if preset then
-      session.warned = nil
-      take_shot(player, entity, pref, preset, w, h)
-    elseif not session.warned then
-      session.warned = true
-      player.print(size_help())
-    end
+    take_shot(player, entity, pref, preset_for(pref))
   end
 end
 
@@ -233,10 +226,10 @@ end
 -- top-center mod button bar), toggled when the panel is open. Idempotent:
 -- re-joining or a config change must not stack buttons.
 local function update_toolbar(player)
-  -- The camera watches the engineer, so it goes with the player scope:
+  -- The panel watches the engineer, so it goes with the player scope:
   -- off removes the button and any open panel instead of adding one.
   -- The per-player button setting hides only this player's button; the
-  -- panel itself still opens via /mcp camera.
+  -- panel itself still opens via /automatron.
   if not scopes.enabled("player")
     or (player and player.valid and player.connected
       and player.mod_settings[BUTTON_SETTING].value == false) then
@@ -246,16 +239,22 @@ local function update_toolbar(player)
   if not (player and player.valid and player.connected) then return end
   local flow = mod_gui.get_button_flow(player)
   if not flow then return end
+  -- The pre-rename button (name "automatron_camera") is a different
+  -- element: remove it so it does not linger with the old tooltip.
+  if flow.automatron_camera and flow.automatron_camera.valid then
+    flow.automatron_camera.destroy()
+  end
   if flow[TOOLBAR] and flow[TOOLBAR].valid then
     -- A button left behind by a panel closed elsewhere must re-sync
-    -- its toggled state, not keep the stale one.
+    -- its toggled state and tooltip, not keep the stale ones.
     flow[TOOLBAR].toggled = panel(player) ~= nil
+    flow[TOOLBAR].tooltip = locale.t("automatron-toolbar-tooltip")
     return
   end
   local button = flow.add{
     type = "sprite-button", name = TOOLBAR,
-    sprite = "automatron_icon_camera",
-    tooltip = locale.t("camera-toolbar-tooltip"),
+    sprite = "automatron_icon_automatron",
+    tooltip = locale.t("automatron-toolbar-tooltip"),
   }
   button.toggled = panel(player) ~= nil
 end
@@ -271,42 +270,54 @@ end
 local function toggle(s, player)
   if not scopes.enabled("player") then return end
   if not (player and player.valid and player.connected) then return end
-  local camera = state(s)
+  local automatron = state(s)
   if panel(player) then
-    close(camera, player.index, player)
+    close(automatron, player.index, player)
     return
   end
-  local pref = preferences(camera, player)
-  local frame = player.gui.left.add{
-    type = "frame", name = PANEL, caption = locale.t("camera-title"), direction = "vertical"}
+  local pref = preferences(automatron, player)
+  -- drag_target only works on frames in player.gui.screen, so the
+  -- panel lives there, not in player.gui.left.
+  local frame = player.gui.screen.add{
+    type = "frame", name = PANEL, direction = "vertical"}
+  frame.force_auto_center()
+  local title_flow = frame.add{type = "flow", direction = "horizontal"}
+  title_flow.style.vertical_align = "center"
+  local title = title_flow.add{type = "label", caption = locale.t("automatron-title"), style = "frame_title"}
+  title.drag_target = frame
+  local drag_widget = title_flow.add{type = "empty-widget", style = "draggable_space"}
+  drag_widget.drag_target = frame
+  drag_widget.style.horizontally_stretchable = true
+  drag_widget.style.height = 24
+  title_flow.add{type = "sprite-button", name = CLOSE, sprite = "utility/close",
+    style = "frame_action_button",
+    tooltip = locale.t("automatron-close-tooltip")}
   local view = frame.add{type = "camera", name = VIEW, visible = false, position = {x = 0, y = 0},
     zoom = PRESETS[pref.preset].zoom, ignored_by_interaction = true}
   view.style.width, view.style.height = INSET_WIDTH, INSET_HEIGHT
   frame.add{
     type = "label",
     name = UNAVAILABLE,
-    caption = locale.t("camera-live-unavailable"),
-    tooltip = locale.t("camera-live-unavailable-tooltip"),
+    caption = locale.t("automatron-live-unavailable"),
+    tooltip = locale.t("automatron-live-unavailable-tooltip"),
   }
-  frame.add{type = "drop-down", name = PRESET, items = ITEMS, selected_index = pref.preset,
-    tooltip = locale.t("camera-preset-tooltip")}
-  frame.add{type = "textfield", name = SIZE, text = pref.size, tooltip = size_help()}
-  frame.add{type = "button", name = SAVE, caption = locale.t("camera-save-local"),
-    tooltip = locale.t("camera-save-local-tooltip")}
-  frame.add{
-    type = "button",
-    name = REFRESH,
-    caption = refresh_caption(),
-    tooltip = locale.t("camera-refresh-tooltip"),
-  }
-  frame.add{
-    type = "button",
-    name = REMOTE,
-    caption = remote_caption(camera, player),
-    tooltip = locale.t("camera-remote-tooltip"),
-  }
-  frame.add{type = "button", name = CLOSE, caption = locale.t("camera-close")}
-  camera.open[player.index] = {}
+  local bottom = frame.add{type = "flow", direction = "horizontal"}
+  bottom.style.vertical_align = "center"
+  bottom.add{type = "drop-down", name = PRESET, items = ITEMS, selected_index = pref.preset,
+    tooltip = locale.t("automatron-preset-tooltip")}
+  local actions = bottom.add{type = "flow", direction = "horizontal"}
+  actions.style.horizontal_align = "right"
+  actions.style.horizontally_stretchable = true
+  actions.add{type = "sprite-button", name = SAVE, sprite = "automatron_icon_save",
+    tooltip = locale.t("automatron-save-local-tooltip")}
+  actions.add{type = "sprite-button", name = REFRESH, sprite = "automatron_icon_refresh_off",
+    tooltip = locale.t("automatron-refresh-off-tooltip"),
+    enabled = automatron.owner ~= player}
+  actions.add{type = "sprite-button", name = REMOTE,
+    sprite = automatron.owner == player and "automatron_icon_remote_on" or "automatron_icon_remote_off",
+    tooltip = automatron.owner == player and locale.t("automatron-remote-on-tooltip")
+      or locale.t("automatron-remote-off-tooltip")}
+  automatron.open[player.index] = {}
   refresh_view(player, frame, pref, eligible_engineer(s, player))
   local flow = mod_gui.get_button_flow(player)
   local button = flow and flow[TOOLBAR]
@@ -320,14 +331,6 @@ local function selection_changed(s, event)
   refresh_view(player, frame, pref, eligible_engineer(s, player))
 end
 
-local function text_changed(s, event)
-  local _, _, _, input, pref = panel_event(s, event, SIZE)
-  if not (input and pref) then return end
-  local text = input.text
-  if text == "" or text == "Auto" then pref.size = ""
-  elseif parse_size(text) then pref.size = text end
-end
-
 local function gui_click(s, event)
   if event.button ~= defines.mouse_button_type.left then return end
   -- The toolbar button lives in the mod-gui flow, outside panel_event.
@@ -339,60 +342,77 @@ local function gui_click(s, event)
     end
     return
   end
-  local camera, player, frame, element, pref = panel_event(s, event)
-  if not (camera and player and element) then return end
+  local automatron, player, frame, element, pref = panel_event(s, event)
+  if not (automatron and player and element) then return end
   if element.name == CLOSE then
-    close(camera, player.index, player)
+    close(automatron, player.index, player)
     local flow = mod_gui.get_button_flow(player)
     local button = flow and flow[TOOLBAR]
     if button and button.valid then button.toggled = false end
   elseif element.name == REMOTE then
-    if camera.owner == player then
-      camera.owner, camera.owner_index = nil, nil
-    elseif camera.owner_index then
-      player.print(locale.t("camera-another-volunteer"))
+    local session = automatron.open[player.index]
+    if session and session.refresh_until then return end -- refresh is on
+    if automatron.owner == player then
+      automatron.owner, automatron.owner_index = nil, nil
+    elseif automatron.owner_index then
+      player.print(locale.t("automatron-another-volunteer"))
     else
-      camera.owner, camera.owner_index = player, player.index
+      automatron.owner, automatron.owner_index = player, player.index
     end
-    element.caption = remote_caption(camera, player)
+    element.sprite = automatron.owner == player and "automatron_icon_remote_on" or "automatron_icon_remote_off"
+    element.tooltip = automatron.owner == player and locale.t("automatron-remote-on-tooltip")
+      or locale.t("automatron-remote-off-tooltip")
+    local refresh_button = find_button(frame, REFRESH)
+    if refresh_button and refresh_button.valid then
+      refresh_button.enabled = automatron.owner ~= player
+    end
   elseif element.name == SAVE or element.name == REFRESH then
-    local session = camera.open[player.index]
-    if element.name == REFRESH and session.refresh_until then stop_refresh(session, frame); return end
-    local preset, w, h = local_settings(frame, pref)
-    if not preset then player.print(size_help()); return end
+    local session = automatron.open[player.index]
+    if element.name == REFRESH and session.refresh_until then
+      stop_refresh(session, frame)
+      element.tooltip = locale.t("automatron-refresh-off-tooltip")
+      local remote_button = find_button(frame, REMOTE)
+      if remote_button and remote_button.valid then remote_button.enabled = true end
+      return
+    end
+    local preset = preset_for(pref)
     local entity = eligible_engineer(s, player)
     if not entity then
-      player.print(locale.t("camera-no-engineer"))
+      player.print(locale.t("automatron-no-engineer"))
       return
     end
     if element.name == REFRESH then
+      if automatron.owner == player then return end -- remote is on
       session.refresh_until = game.tick + REFRESH_WINDOW
       session.next_shot = game.tick + 1
       session.unit = entity.unit_number
-      element.caption = locale.t("camera-stop-refresh")
+      local remote_button = find_button(frame, REMOTE)
+      if remote_button and remote_button.valid then remote_button.enabled = false end
+      element.sprite = "automatron_icon_refresh_on"
+      element.tooltip = locale.t("automatron-refresh-on-tooltip")
       return
     end
-    local status = take_shot(player, entity, pref, preset, w, h)
+    local status = take_shot(player, entity, pref, preset)
     if status == "queued" then
-      player.print(locale.t("camera-png-requested"))
+      player.print(locale.t("automatron-png-requested"))
     elseif status == "not-visible" then
-      player.print(locale.t("camera-not-visible"))
+      player.print(locale.t("automatron-not-visible"))
     elseif status == "invalid" then
-      player.print(locale.t("camera-invalid"))
+      player.print(locale.t("automatron-invalid"))
     end
   end
 end
 
 local function tick(s)
-  local camera = s.camera
-  if not camera or not next(camera.open) then return end
+  local automatron = s.automatron
+  if not automatron or not next(automatron.open) then return end
   -- A panel open when the scope goes off is closed, not left behind.
   if not scopes.enabled("player") then
-    for index in pairs(camera.open) do close(camera, index, game.get_player(index)) end
+    for index in pairs(automatron.open) do close(automatron, index, game.get_player(index)) end
     return
   end
-  for index, session in pairs(camera.open) do
-    local player, frame, pref = open_view(camera, index)
+  for index, session in pairs(automatron.open) do
+    local player, frame, pref = open_view(automatron, index)
     if player then
       local entity = eligible_engineer(s, player)
       refresh_view(player, frame, pref, entity)
@@ -402,15 +422,15 @@ local function tick(s)
 end
 
 local function player_changed(s, event)
-  local camera = s.camera
+  local automatron = s.automatron
   ---@type integer
   local index = event.player_index
-  if not (camera and camera.open[index]) then return end
-  local player, frame, pref = open_view(camera, index)
+  if not (automatron and automatron.open[index]) then return end
+  local player, frame, pref = open_view(automatron, index)
   if player then
     local entity = eligible_engineer(s, player)
     refresh_view(player, frame, pref, entity)
-    if not entity then stop_refresh(camera.open[index], frame) end
+    if not entity then stop_refresh(automatron.open[index], frame) end
   end
 end
 
@@ -418,23 +438,23 @@ local function player_left(s, event)
   -- Shared by join and leave: discard the GUI/session, not consent or defaults.
   local index = event.player_index
   local player = game.get_player(index)
-  close(s.camera, index, player)
+  close(s.automatron, index, player)
   button_flow.remove(player, TOOLBAR)
 end
 
 local function player_removed(s, event)
-  local camera, index = s.camera, event.player_index
+  local automatron, index = s.automatron, event.player_index
   player_left(s, event)
-  if not camera then return end
-  camera.players[index] = nil
-  if camera.owner_index == index then camera.owner, camera.owner_index = nil, nil end
+  if not automatron then return end
+  automatron.players[index] = nil
+  if automatron.owner_index == index then automatron.owner, automatron.owner_index = nil, nil end
 end
 
 local function entity_died(s, event)
-  local camera, entity = s.camera, s.agent
-  if not (camera and entity and event.entity == entity and entity.valid) then return end
-  camera.dead_unit = entity.unit_number
-  for index, session in pairs(camera.open) do
+  local automatron, entity = s.automatron, s.agent
+  if not (automatron and entity and event.entity == entity and entity.valid) then return end
+  automatron.dead_unit = entity.unit_number
+  for index, session in pairs(automatron.open) do
     local frame = panel(game.get_player(index))
     if frame then
       set_view_visible(frame, false)
@@ -444,9 +464,9 @@ local function entity_died(s, event)
 end
 
 local function configuration_changed(s)
-  local camera = s.camera
-  if not camera then return end
-  for index in pairs(camera.open) do close(camera, index, game.get_player(index)) end
+  local automatron = s.automatron
+  if not automatron then return end
+  for index in pairs(automatron.open) do close(automatron, index, game.get_player(index)) end
   -- A mod update can flip the scope setting; refresh every toolbar so
   -- buttons appear or disappear without a re-login.
   for _, player in pairs(game.players) do update_toolbar(player) end
@@ -482,40 +502,37 @@ local function parse_request(params)
   return true, preset, width, height, show_entity_info
 end
 
----@class CameraShotResult
+---@class AutomatronShotResult
 ---@field status string
 ---@field tick integer
 
 ---@param s AutomatronState
 ---@param params OperationParams
----@return CameraShotResult
+---@return AutomatronShotResult
 local function shot(s, params)
   if not scopes.enabled("player") then return {status = "disabled", tick = game.tick} end
   local shot_tick = game.tick
   local valid, preset, width, height, show_entity_info = parse_request(params)
   if not valid then return {status = "invalid", tick = shot_tick} end
-  local camera = s.camera
-  local player = camera and camera.owner_index and game.get_player(camera.owner_index)
-  if not camera then return {status = "no-viewer", tick = shot_tick} end
-  local entity = player and player == camera.owner and eligible_engineer(s, player)
+  local automatron = s.automatron
+  local player = automatron and automatron.owner_index and game.get_player(automatron.owner_index)
+  if not automatron then return {status = "no-viewer", tick = shot_tick} end
+  local entity = player and player == automatron.owner and eligible_engineer(s, player)
   if not entity then return {status = "no-viewer", tick = shot_tick} end
-  if camera.last_remote and shot_tick - camera.last_remote < REMOTE_INTERVAL then
+  if automatron.last_remote and shot_tick - automatron.last_remote < REMOTE_INTERVAL then
     return {status = "cooldown", tick = shot_tick}
   end
-  local pref = preferences(camera, player)
-  -- Remote shots never consult a GUI draft: use the last valid persisted settings.
-  if not width and not preset then width, height = parse_size(pref.size) end
+  local pref = preferences(automatron, player)
   local status = take_shot(player, entity, pref, preset or PRESETS[pref.preset], width, height, show_entity_info)
-  if status == "queued" then camera.last_remote = shot_tick end
+  if status == "queued" then automatron.last_remote = shot_tick end
   return {status = status, tick = shot_tick}
 end
 
----@class CameraModule
+---@class AutomatronModule
 ---@field toggle fun(s: AutomatronState, player: LuaPlayer)
 ---@field toolbar fun(s: AutomatronState, event: EventData.on_player_joined_game|EventData.on_player_created)
 ---@field player_created fun(s: AutomatronState, event: EventData.on_player_created)
 ---@field selection_changed fun(s: AutomatronState, event: EventData.on_gui_selection_state_changed)
----@field text_changed fun(s: AutomatronState, event: EventData.on_gui_text_changed)
 ---@field gui_click fun(s: AutomatronState, event: EventData.on_gui_click)
 ---@field tick fun(s: AutomatronState)
 ---@alias PlayerChangedEvent EventData.on_player_changed_force
@@ -530,15 +547,14 @@ end
 ---@field entity_died fun(s: AutomatronState, event: EventData.on_entity_died)
 ---@field configuration_changed fun(s: AutomatronState)
 ---@field setting_changed fun(s: AutomatronState, event: EventData.on_runtime_mod_setting_changed)
----@field shot fun(s: AutomatronState, params: OperationParams): CameraShotResult
+---@field shot fun(s: AutomatronState, params: OperationParams): AutomatronShotResult
 
----@type CameraModule
+---@type AutomatronModule
 return {
   toolbar = toolbar,
   player_created = player_created,
   toggle = toggle,
   selection_changed = selection_changed,
-  text_changed = text_changed,
   gui_click = gui_click,
   tick = tick,
   player_changed = player_changed,

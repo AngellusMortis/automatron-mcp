@@ -49,7 +49,7 @@ data:extend({
   },
   -- Per-player toolbar buttons: client-side only, so one player hiding
   -- a button never affects another. The panels stay reachable by
-  -- command (/mcp camera, /ask gui) when the button is hidden.
+  -- command (/automatron, /ask gui) when the button is hidden.
   {
     type = "bool-setting",
     name = "automatron-mcp-chat-enabled",
@@ -61,12 +61,12 @@ data:extend({
   },
   {
     type = "bool-setting",
-    name = "automatron-mcp-camera-button",
+    name = "automatron-mcp-automatron-button",
     setting_type = "runtime-per-user",
     default_value = true,
     order = "f",
-    localised_name = {"automatron-mcp.automatron-mcp-camera-button"},
-    localised_description = {"automatron-mcp.automatron-mcp-camera-button-description"},
+    localised_name = {"automatron-mcp.automatron-mcp-automatron-button"},
+    localised_description = {"automatron-mcp.automatron-mcp-automatron-button-description"},
   },
   {
     type = "bool-setting",

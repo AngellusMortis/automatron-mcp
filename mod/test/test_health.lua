@@ -13,7 +13,7 @@ describe("health", function()
     end
   end)
 
-  test("/mcp health prints a verdict", function()
+  test("/automatron health prints a verdict", function()
     local response = dispatch({player_index = 1, parameter = "health"})
     assert.is_nil(response)
     local json = dispatch({player_index = 1, parameter = "health json"})

@@ -383,7 +383,7 @@ Takes `name` (a non-empty string of at most 40 characters).
 
 Returns `name`.
 
-The same rename is available in-game as `/mcp name <name>`.
+The same rename is available in-game as `/automatron name <name>`.
 
 ### `set_player_color`
 
@@ -399,7 +399,7 @@ color is dark gray `{r: 38, g: 38, b: 38}`.
 
 Returns `color`.
 
-The same change is available in-game as `/mcp color <r> <g> <b>`.
+The same change is available in-game as `/automatron color <r> <g> <b>`.
 
 ### `move_to`
 
@@ -1417,8 +1417,8 @@ Returns `surfaces`, each with `name`, `total`, `top_types` and `top_forces`
 
 Runs the mod.s built-in checks: JSON round-trip, operation registry, and the
 metrics and control operations. Read-only: it only calls operations and reports.
-A player can run the same suite in chat with `/mcp health` (short verdict) or
-`/mcp health json` (full report).
+A player can run the same suite in chat with `/automatron health` (short verdict) or
+`/automatron health json` (full report).
 
 Takes no parameters.
 

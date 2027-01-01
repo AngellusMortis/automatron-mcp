@@ -25,7 +25,7 @@ Everything the mod knows is stored in the save.
 - Snapshots: store world state and diff it later.
 - Watching: the read tools report the world as it is — entities, belt lanes
   and fluid ports, production flow, UPS, memory and entity counts, and a
-  camera panel that follows the engineer live and saves screenshots. Nothing
+  Automatron panel that follows the engineer live and saves screenshots. Nothing
   mutates the save; you just see it.
 - Playing: the same tools let an MCP client _play_ the game through the
   engineer — walk, mine, craft, place, transfer and build from native
@@ -57,11 +57,11 @@ and the mod is installed from the
   built-in checks.
 - Gates tools behind static Bearer tokens: each token carries its own set of
   scopes, so a read-only client sees only read tools.
-- Lets players request their own token with `/mcp token`, shown in a popup
+- Lets players request their own token with `/automatron token`, shown in a popup
   GUI and stored in memory only until it expires.
 - Runs control operations: console commands, game speed, tick pause and saving.
 - Watches for you: the `attention` tool reports only what needs action right
-  now, and a camera panel follows the engineer and saves screenshots, with
+  now, and a Automatron panel follows the engineer and saves screenshots, with
   explicit consent for server-requested shots. The camera and conversation
   toolbar buttons can be hidden per player; both panels stay reachable by
   command.
