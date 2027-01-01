@@ -25,6 +25,21 @@ local function cost_of(tech)
   return cost
 end
 
+-- A craft-item research trigger: progress is how many of the
+-- trigger item have been crafted by anyone on the force.
+---@param tech LuaTechnology
+---@return table<string, any>?
+local function trigger_entry(tech)
+  local trigger = tech.prototype.research_trigger
+  if not trigger or trigger.type ~= "craft-item" then return nil end
+  -- item is an ItemIDFilter: a plain name, or a struct with .name
+  local item = type(trigger.item) == "table" and trigger.item.name or trigger.item
+  local need = trigger.count or 1
+  local done = math.min(storage.craft_totals and storage.craft_totals[item] or 0, need)
+  return {name = tech.name, item = item, need = need, done = done,
+    researched = tech.researched}
+end
+
 ---@param tech LuaTechnology
 ---@return table<string, any>
 local function technology_entry(tech)
@@ -44,7 +59,8 @@ local function technology_entry(tech)
     cost = {count = tech.research_unit_count,
       ingredients = tech.research_unit_ingredients,
       energy = tech.research_unit_energy},
-    prerequisites = prerequisites, unlocks = unlocks, unmet = unmet}
+    prerequisites = prerequisites, unlocks = unlocks, unmet = unmet,
+    trigger = trigger_entry(tech)}
 end
 
 ---@param s AutomatronState
@@ -71,11 +87,20 @@ local function research_status(s, p)
     if a.cost ~= b.cost then return a.cost > b.cost end
     return a.name < b.name
   end)
+  local triggers = {}
+  for _, tech in pairs(force.technologies) do
+    if tech.enabled and not tech.researched then
+      local entry = trigger_entry(tech)
+      if entry then triggers[#triggers + 1] = entry end
+    end
+  end
+  table.sort(triggers, function(a, b) return a.name < b.name end)
   local result = {
     current = current and current.name or nil,
     progress = safe(function() return force.research_progress end) or 0,
     queue = queue,
     available = available,
+    triggers = triggers,
   }
   ---@diagnostic disable-next-line: undefined-field
   if p.technology then

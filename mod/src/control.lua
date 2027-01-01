@@ -567,6 +567,19 @@ end, {{filter = "type", type = "character"}})
 script.on_event(defines.events.on_script_path_request_finished, function(event)
   agent.path_finished(state(), event)
 end)
+-- Count crafts by item name, force-wide: research triggers are
+-- force-level gates, so a human's craft advances them too. Kept in
+-- storage so research_status can report progress; the hook stays
+-- cheap (no trigger lookup, no pruning here).
+---@param event EventData.on_player_crafted_item
+local function count_crafted(event)
+  local totals = storage.craft_totals or {}
+  storage.craft_totals = totals
+  local name = event.item_stack.name
+  totals[name] = (totals[name] or 0) + event.item_stack.count
+end
+---@diagnostic disable-next-line: param-type-mismatch
+script.on_event(defines.events.on_player_crafted_item, count_crafted)
 ---@diagnostic disable-next-line: param-type-mismatch
 script.on_event(defines.events.on_runtime_mod_setting_changed, function(event)
   scopes.on_runtime_global_setting_changed(state(), event)

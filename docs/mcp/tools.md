@@ -777,16 +777,19 @@ Errors: `Research could not be queued`.
 
 Reports what is being researched, the research queue, and what can
 be researched now. `available` lists researchable technologies
-worst-first by cost. When `technology` is given, returns that
-technology's cost, prerequisites, unlocks and unmet blockers.
+worst-first by cost. `triggers` lists unresearched craft-item
+research triggers with `done` (crafted by anyone on the force)
+against `need`. When `technology` is given, returns that
+technology's cost, prerequisites, unlocks, unmet blockers and its
+`trigger` (if it is a craft-item trigger).
 
 | Parameter    | Type   | Default | Description                                       |
 | ------------ | ------ | ------- | ------------------------------------------------- |
 | `force`      | string | unset   | Force to read. Unset means the engineer's force.  |
 | `technology` | string | unset   | One technology's cost, prerequisites and blockers |
 
-Returns `current`, `progress` (from 0 to 1), `queue` and `available`
-(and `technology` when given).
+Returns `current`, `progress` (from 0 to 1), `queue`, `available`
+and `triggers` (and `technology` when given).
 
 ### `production_stats`
 

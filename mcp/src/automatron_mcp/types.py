@@ -591,6 +591,16 @@ class ResearchAvailableEntry(LuaEmptyTableAsList):
     cost: float = 0.0
 
 
+class ResearchTrigger(LuaEmptyTableAsList):
+    """One unresearched craft-item research trigger in ``research_status``."""
+
+    name: str = ""
+    item: str = ""
+    need: int = 0
+    done: int = 0
+    researched: bool = False
+
+
 class ResearchTechnology(LuaEmptyTableAsList):
     """One technology's detail in ``research_status``."""
 
@@ -601,6 +611,7 @@ class ResearchTechnology(LuaEmptyTableAsList):
     prerequisites: list[str] = Field(default_factory=list)
     unlocks: list[str] = Field(default_factory=list)
     unmet: list[str] = Field(default_factory=list)
+    trigger: ResearchTrigger | None = None
 
 
 class ResearchStatusResult(LuaEmptyTableAsList):
@@ -610,6 +621,7 @@ class ResearchStatusResult(LuaEmptyTableAsList):
     progress: float = 0.0
     queue: list[str] = Field(default_factory=list)
     available: list[ResearchAvailableEntry] = Field(default_factory=list)
+    triggers: list[ResearchTrigger] = Field(default_factory=list)
     technology: ResearchTechnology | None = None
 
 
