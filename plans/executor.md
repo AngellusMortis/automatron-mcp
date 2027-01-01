@@ -49,34 +49,34 @@ name="executor")` in `cli/__init__.py`.
 
 - New package `mcp/src/automatron_mcp/executor/` (not in `cli/`,
   which is entry points only):
-    - `loop.py` — the poll/claim/hold/reply loop, over the
-      `Client` from `executor/client.py`.
-    - `client.py` — the native MCP client: a single FastMCP
-      `Client` over the Streamable HTTP transport, opened once
-      for the whole run (like the current `Session`'s
-      initialize + `Mcp-Session-Id`, but through the SDK, not
-      hand-rolled JSON-RPC). Reconnect only on a dropped
-      session. The dumb executor keeps the hand-rolled
-      `Session` in `cli/executor.py`; the LLM executor never
-      touches HTTP itself — only the SDK client, the backends,
-      and the sandbox's parent.
-    - `answer.py` — turns a claimed message into a reply: fetch
-      `tools/list` and `prompts/get` for `conversation_executor`
-      through the client at startup (refresh on
-      `notifications/tools_changed` / `prompts_changed`, never
-      on every claim), convert the MCP tool schemas to each
-      backend's tool format, prompt the backend with the
-      prompt's text, the claim's text, context (engineer
-      position, health, inventory, current action), the last 6
-      answered Q&A pairs, and the tool list; let the backend
-      call tools through the client; return the final text.
-      Tool calls the backend makes are dispatched by name
-      through the client, one round trip each, with a
-      max-iterations cap so a looping backend cannot hang the
-      claim.
-    - `backend.py` — one interface: `complete(messages, tools)`
-      returning text or a tool call. Backends implement it, the
-      loop does not know which one it is.
+  - `loop.py` — the poll/claim/hold/reply loop, over the
+    `Client` from `executor/client.py`.
+  - `client.py` — the native MCP client: a single FastMCP
+    `Client` over the Streamable HTTP transport, opened once
+    for the whole run (like the current `Session`'s
+    initialize + `Mcp-Session-Id`, but through the SDK, not
+    hand-rolled JSON-RPC). Reconnect only on a dropped
+    session. The dumb executor keeps the hand-rolled
+    `Session` in `cli/executor.py`; the LLM executor never
+    touches HTTP itself — only the SDK client, the backends,
+    and the sandbox's parent.
+  - `answer.py` — turns a claimed message into a reply: fetch
+    `tools/list` and `prompts/get` for `conversation_executor`
+    through the client at startup (refresh on
+    `notifications/tools_changed` / `prompts_changed`, never
+    on every claim), convert the MCP tool schemas to each
+    backend's tool format, prompt the backend with the
+    prompt's text, the claim's text, context (engineer
+    position, health, inventory, current action), the last 6
+    answered Q&A pairs, and the tool list; let the backend
+    call tools through the client; return the final text.
+    Tool calls the backend makes are dispatched by name
+    through the client, one round trip each, with a
+    max-iterations cap so a looping backend cannot hang the
+    claim.
+  - `backend.py` — one interface: `complete(messages, tools)`
+    returning text or a tool call. Backends implement it, the
+    loop does not know which one it is.
 - The answer loop keeps polling while the backend works (same
   10s offline rule as `--dumb`), and only replies once the
   backend's final text is ready. One message at a time: never

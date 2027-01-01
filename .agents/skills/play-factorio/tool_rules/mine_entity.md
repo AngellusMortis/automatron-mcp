@@ -48,5 +48,5 @@ entity left in place as unfinished work at verification (a marked
 - any entity with a `corpse` type (e.g. `tree-ash-stump`) — not mineable by
   `mine_entity`: mining runs until the action timeout and never finishes. Leave corpses;
   they decay on their own.
-- any entity with a `fish` type (`fish`) — **never mine, always exclude**. Do not move across water tiles
-  either; stand on land only.
+- any entity with a `fish` type (`fish`) — **never mine, always exclude**. Do not move
+  across water tiles either; stand on land only.

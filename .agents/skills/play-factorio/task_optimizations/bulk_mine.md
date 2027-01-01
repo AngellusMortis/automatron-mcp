@@ -76,10 +76,10 @@ mine → poll) — 28 trees took 7 minutes. A `codemode` script is
 the batch in one script, in **batches of ≤ 50 entities** — larger
 scripts hit interruption ceilings and lose progress. Store the
 remaining list after **every** successful mine, not at batch end:
+
 - Fetch `get_player_status` **once per batch**; between entities use
   the last stand as the current position, never a per-entity
   `get_player_status` call.
-
 - Inside the script: nearest-neighbour from the player's current
   position, recomputed from the previous _stand_.
 - **Stand on the near side only, just inside reach:** **0.6
