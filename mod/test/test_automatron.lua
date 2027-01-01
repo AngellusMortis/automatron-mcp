@@ -20,7 +20,7 @@ end
 -- Tests share one save, so leave no panel, volunteer or cooldown behind.
 local function reset()
   local player = game.get_player(1)
-  if player.gui.left.automatron_panel then
+  if player.gui.screen.automatron_panel then
     dispatch({player_index = 1, parameter = ""})
   end
   local auto = state().automatron
@@ -33,7 +33,7 @@ end
 local function open_panel()
   reset()
   dispatch({player_index = 1, parameter = ""})
-  local frame = game.get_player(1).gui.left.automatron_panel
+  local frame = game.get_player(1).gui.screen.automatron_panel
   assert.is_true(frame ~= nil and frame.valid)
   return frame
 end
@@ -47,7 +47,7 @@ describe("automatron", function()
     assert.is_true(button ~= nil and button.valid)
     settings.global["automatron-mcp-player-enabled"] = {value = false}
     automatron.tick(state())
-    assert.is_nil(player.gui.left.automatron_panel)
+    assert.is_nil(player.gui.screen.automatron_panel)
     assert.is_nil(state().automatron.open[1])
     automatron.toolbar(state(), {player_index = 1})
     assert.is_nil(mod_gui.get_button_flow(player).automatron)
@@ -61,7 +61,7 @@ describe("automatron", function()
     local frame = open_panel()
     assert.is_true(state().automatron.open[1] ~= nil)
     click(frame.automatron_close, 1)
-    assert.is_nil(game.get_player(1).gui.left.automatron_panel)
+    assert.is_nil(game.get_player(1).gui.screen.automatron_panel)
     frame = open_panel()
     local remote_button = frame.automatron_remote
     click(remote_button, 1)
@@ -131,9 +131,9 @@ describe("automatron", function()
     assert.are.equal(#mod_gui.get_button_flow(player).children_names, 1)
     player.mod_settings["automatron-mcp-conversation-button"] = {value = true}
     dispatch({player_index = 1, parameter = ""})
-    assert.is_true(player.gui.left.automatron_panel ~= nil)
+    assert.is_true(player.gui.screen.automatron_panel ~= nil)
     dispatch({player_index = 1, parameter = ""})
-    assert.is_nil(player.gui.left.automatron_panel)
+    assert.is_nil(player.gui.screen.automatron_panel)
     player.mod_settings["automatron-mcp-automatron-button"] = {value = true}
     automatron.toolbar(state(), {player_index = 1})
     assert.is_true(mod_gui.get_button_flow(player).automatron ~= nil)
@@ -148,10 +148,10 @@ describe("automatron", function()
     assert.is_true(button ~= nil and button.valid)
     assert.is_false(button.toggled)
     automatron.gui_click(state(), {button = defines.mouse_button_type.left, element = button, player_index = 1})
-    assert.is_true(player.gui.left.automatron_panel ~= nil)
+    assert.is_true(player.gui.screen.automatron_panel ~= nil)
     assert.is_true(button.toggled)
     automatron.gui_click(state(), {button = defines.mouse_button_type.left, element = button, player_index = 1})
-    assert.is_nil(player.gui.left.automatron_panel)
+    assert.is_nil(player.gui.screen.automatron_panel)
     assert.is_false(button.toggled)
     automatron.player_left(state(), {player_index = 1})
     assert.is_nil(mod_gui.get_button_flow(player).automatron)
@@ -162,7 +162,7 @@ describe("automatron", function()
     local frame = open_panel()
     click(frame.automatron_remote, 1)
     automatron.player_left(state(), {player_index = 1})
-    assert.is_nil(game.get_player(1).gui.left.automatron_panel)
+    assert.is_nil(game.get_player(1).gui.screen.automatron_panel)
     assert.are.equal(state().automatron.owner_index, 1)
     automatron.player_removed(state(), {player_index = 1})
     assert.is_nil(state().automatron.owner_index)

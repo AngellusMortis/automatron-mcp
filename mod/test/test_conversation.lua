@@ -33,7 +33,7 @@ describe("conversation", function()
     -- The registry the MCP pushes lists zed for this player and other for nobody.
     invoke("conversation_poll", {agent = "zed", registry = {
       zed = {player.name}, other = {"someone-else"}}})
-    ask_command({player_index = 1, parameter = "gui"})
+    ask_command({player_index = 1, parameter = ""})
     local frame = player.gui.screen.automatron_conversation_frame
     assert.is_true(frame ~= nil and frame.valid)
     local picker = frame.automatron_conversation_row.automatron_conversation_agent
@@ -51,7 +51,7 @@ describe("conversation", function()
     assert.is_true(registered.ok)
     local other = invoke("register_agent", {agent = "other", players = {"someone-else"}})
     assert.is_true(other.ok)
-    ask_command({player_index = 1, parameter = "gui"})
+    ask_command({player_index = 1, parameter = ""})
     local frame = player.gui.screen.automatron_conversation_frame
     assert.is_true(frame ~= nil and frame.valid)
     local picker = frame.automatron_conversation_row.automatron_conversation_agent
@@ -61,7 +61,7 @@ describe("conversation", function()
     -- Re-registering zed with an empty list allows every player; other
     -- stays restricted, so only zed shows.
     invoke("register_agent", {agent = "zed", players = {}})
-    ask_command({player_index = 1, parameter = "gui"})
+    ask_command({player_index = 1, parameter = ""})
     frame = player.gui.screen.automatron_conversation_frame
     picker = frame.automatron_conversation_row.automatron_conversation_agent
     assert.are.equal(#picker.items, 1)
@@ -69,7 +69,7 @@ describe("conversation", function()
     gui.close(storage.automatron_mcp, 1)
     -- Re-registering other with an empty list too shows both.
     invoke("register_agent", {agent = "other", players = {}})
-    ask_command({player_index = 1, parameter = "gui"})
+    ask_command({player_index = 1, parameter = ""})
     frame = player.gui.screen.automatron_conversation_frame
     picker = frame.automatron_conversation_row.automatron_conversation_agent
     assert.are.equal(#picker.items, 2)
@@ -82,20 +82,20 @@ describe("conversation", function()
     -- on_player_joined_game already fired for player 1; the button must
     -- exist without a manual toolbar() call
     local player = game.get_player(1)
-    local button = mod_gui.get_button_flow(player).automatron
+    local button = mod_gui.get_button_flow(player).conversation
     assert.is_true(button ~= nil and button.valid)
     gui.player_left(storage.automatron_mcp, {player_index = 1})
-    assert.is_nil(mod_gui.get_button_flow(player).automatron)
+    assert.is_nil(mod_gui.get_button_flow(player).conversation)
   end)
 
-  test("per-player button setting hides the button, /ask gui still opens", function()
+  test("per-player button setting hides the button, /ask still opens", function()
     local player = game.get_player(1)
     gui.toolbar(storage.automatron_mcp, {player_index = 1})
     automatron.toolbar(storage.automatron_mcp, {player_index = 1})
-    assert.is_true(mod_gui.get_button_flow(player).automatron ~= nil)
+    assert.is_true(mod_gui.get_button_flow(player).conversation ~= nil)
     player.mod_settings["automatron-mcp-conversation-button"] = {value = false}
     gui.toolbar(storage.automatron_mcp, {player_index = 1})
-    assert.is_nil(mod_gui.get_button_flow(player).automatron)
+    assert.is_nil(mod_gui.get_button_flow(player).conversation)
     -- the shared mod-gui frames stay only while the other button is
     -- present (the factorio-test harness also keeps its own button)
     assert.are.equal(#mod_gui.get_button_flow(player).children_names, 2)
@@ -103,12 +103,12 @@ describe("conversation", function()
     automatron.toolbar(storage.automatron_mcp, {player_index = 1})
     assert.are.equal(#mod_gui.get_button_flow(player).children_names, 1)
     player.mod_settings["automatron-mcp-automatron-button"] = {value = true}
-    ask_command({player_index = 1, parameter = "gui"})
+    ask_command({player_index = 1, parameter = ""})
     assert.is_true(player.gui.screen.automatron_conversation_frame ~= nil)
     gui.close(storage.automatron_mcp, 1)
     player.mod_settings["automatron-mcp-conversation-button"] = {value = true}
     gui.toolbar(storage.automatron_mcp, {player_index = 1})
-    assert.is_true(mod_gui.get_button_flow(player).automatron ~= nil)
+    assert.is_true(mod_gui.get_button_flow(player).conversation ~= nil)
     assert.is_true(player.gui.top.mod_gui_top_frame ~= nil)
     gui.player_left(storage.automatron_mcp, {player_index = 1})
   end)
@@ -116,10 +116,10 @@ describe("conversation", function()
   test("toolbar button toggles the panel", function()
     local player = game.get_player(1)
     gui.toolbar(storage.automatron_mcp, {player_index = 1})
-    local button = mod_gui.get_button_flow(player).automatron
+    local button = mod_gui.get_button_flow(player).conversation
     assert.is_true(button ~= nil and button.valid)
     gui.toolbar(storage.automatron_mcp, {player_index = 1})
-    assert.is_true(mod_gui.get_button_flow(player).automatron == button)
+    assert.is_true(mod_gui.get_button_flow(player).conversation == button)
     gui.gui_click(storage.automatron_mcp, {element = button, player_index = 1})
     assert.is_true(player.gui.screen.automatron_conversation_frame ~= nil)
     assert.is_true(button.toggled)
@@ -127,7 +127,7 @@ describe("conversation", function()
     assert.is_nil(player.gui.screen.automatron_conversation_frame)
     assert.is_false(button.toggled)
     gui.player_left(storage.automatron_mcp, {player_index = 1})
-    assert.is_nil(mod_gui.get_button_flow(player).automatron)
+    assert.is_nil(mod_gui.get_button_flow(player).conversation)
   end)
 
   test("chat context", function()
