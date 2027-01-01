@@ -158,6 +158,35 @@ describe("automatron", function()
     reset()
   end)
 
+  test("status section shows no data without an eligible engineer", function()
+    local frame = open_panel()
+    local status = frame.automatron_status_flow.automatron_status
+    local status_text = frame.automatron_status_flow.automatron_status_text
+    assert.is_true(status ~= nil and status.valid)
+    assert.is_true(status_text ~= nil and status_text.valid)
+    assert.is_false(status.visible)
+    assert.is_false(status_text.visible)
+    reset()
+  end)
+
+  test("status section refreshes on tick", function()
+    local frame = open_panel()
+    local entity = helpers.agent()
+    entity.health = 100
+    local status = frame.automatron_status_flow.automatron_status
+    local status_text = frame.automatron_status_flow.automatron_status_text
+    automatron.tick(state())
+    assert.is_true(status.visible)
+    assert.is_true(status_text.visible)
+    entity.destroy()
+    automatron.tick(state())
+    assert.is_false(status.visible)
+    assert.is_false(status_text.visible)
+    -- respawn immediately so later tests find a live engineer
+    helpers.invoke("respawn_player", {})
+    reset()
+  end)
+
   test("player leaving keeps consent, removal revokes it", function()
     local frame = open_panel()
     click(frame.automatron_remote, 1)

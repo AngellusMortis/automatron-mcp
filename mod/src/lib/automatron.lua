@@ -4,6 +4,7 @@ local scopes = require("lib.scopes")
 local locale = require("lib.locale")
 
 local PANEL, VIEW, UNAVAILABLE = "automatron_panel", "automatron_view", "automatron_unavailable"
+local STATUS, STATUS_TEXT, STATUS_FLOW = "automatron_status", "automatron_status_text", "automatron_status_flow"
 local PRESET = "automatron_preset"
 local SAVE, REFRESH = "automatron_save", "automatron_refresh"
 local REMOTE, CLOSE = "automatron_remote", "automatron_close"
@@ -153,6 +154,29 @@ local function refresh_view(player, frame, pref, entity)
   set_view_visible(frame, true)
 end
 
+-- The status section is read-only display: no new transient state,
+-- no click handlers, and no data when there is no eligible engineer.
+-- The character entity carries health; the action record in storage
+-- carries the current action.
+local function refresh_status(frame, entity, s)
+  local flow = frame[STATUS_FLOW]
+  local status, status_label = flow and flow[STATUS], flow and flow[STATUS_TEXT]
+  if not (status and status.valid and status_label and status_label.valid) then return end
+  if not entity or not (entity.valid and entity.health and entity.health > 0) then
+    status.visible, status_label.visible = false, false
+    return
+  end
+  local action = s.action
+  local action_text = action
+    and locale.t("automatron-status-action", action.type, action.status,
+      action.detail and (" — " .. action.detail) or "")
+    or locale.t("automatron-status-idle")
+  local item_count = entity.get_main_inventory().get_item_count()
+  status.value = math.min(entity.health / entity.max_health, 1)
+  status_label.caption = locale.t("automatron-status", action_text, item_count)
+  status.visible, status_label.visible = true, true
+end
+
 local function open_view(automatron, index)
   local player = game.get_player(index)
   local frame, pref = panel(player), automatron.players[index]
@@ -295,12 +319,22 @@ local function toggle(s, player)
   local view = frame.add{type = "camera", name = VIEW, visible = false, position = {x = 0, y = 0},
     zoom = PRESETS[pref.preset].zoom, ignored_by_interaction = true}
   view.style.width, view.style.height = INSET_WIDTH, INSET_HEIGHT
-  frame.add{
-    type = "label",
-    name = UNAVAILABLE,
+  local unavailable = frame.add{type = "label", name = UNAVAILABLE, visible = false,
     caption = locale.t("automatron-live-unavailable"),
-    tooltip = locale.t("automatron-live-unavailable-tooltip"),
-  }
+    tooltip = locale.t("automatron-live-unavailable-tooltip")}
+  unavailable.style.bottom_margin = 8
+  local status_flow = frame.add{type = "flow", direction = "horizontal", name = STATUS_FLOW}
+  status_flow.style.top_margin, status_flow.style.bottom_margin = 8, 8
+  status_flow.style.vertical_align = "center"
+  local bar = status_flow.add{type = "progressbar", name = STATUS, visible = false,
+    tooltip = locale.t("automatron-status-tooltip")}
+  bar.style.horizontally_stretchable = true
+  bar.style.vertical_align = "center"
+  -- A stretchable label splits the leftover space with the bar and its
+  -- text lands mid-flow; a natural-width label sits at the right edge.
+  local status_label = status_flow.add{type = "label", name = STATUS_TEXT, visible = false,
+    tooltip = locale.t("automatron-status-tooltip")}
+  status_label.style.vertical_align = "center"
   local bottom = frame.add{type = "flow", direction = "horizontal"}
   bottom.style.vertical_align = "center"
   bottom.add{type = "drop-down", name = PRESET, items = ITEMS, selected_index = pref.preset,
@@ -416,6 +450,7 @@ local function tick(s)
     if player then
       local entity = eligible_engineer(s, player)
       refresh_view(player, frame, pref, entity)
+      refresh_status(frame, entity, s)
       refresh_png(session, player, frame, pref, entity)
     end
   end

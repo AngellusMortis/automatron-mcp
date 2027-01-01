@@ -1,62 +1,56 @@
-# AI engineer status window
+# AI engineer status in the Automatron panel
 
-An all-in-one in-game window showing what the AI engineer is doing,
-reusing the camera panel's UI patterns (`mod/src/lib/camera.lua`).
+A status section added to the existing Automatron panel
+(`mod/src/lib/automatron.lua`) showing what the AI engineer is
+doing. Not its own window: no new module, toolbar button or
+setting.
 
 ## Rules
 
-- One commit, `feat(...)` prefix, named permission before any commit.
-- Every new operation touches every layer: `mod/src/lib/*.lua`,
-  `mod/src/control.lua`, `mcp/src/automatron_mcp/tools/<group>/<module>.py`,
-  `mod/test/test_*.lua` (+ `mod/test/main.lua`),
-  `mcp/tests/tools/<group>/test_<module>.py`,
-  `mcp/tests/integration/test_ping.py` `TOOL_COUNT`, tool counts and
-  docs (`README.md`, `docs/mcp/index.md`, `docs/mcp/tools.md`,
-  `docs/mod/api.md`).
-- Validate with `just lint --check`, `just test mcp`, `just test mod`,
-  `just test e2e --ci`, `just lint docs`.
+- One commit, `feat(...)` prefix, named permission before any
+  commit.
+- No new operations: `player_status` already exists, so
+  `TOOL_COUNT`, `mcp/src/automatron_mcp/tools/` and
+  `docs/mcp/tools.md` are unchanged. What changes:
+  `mod/src/lib/automatron.lua` (GUI only), locale entries,
+  `mod/test/test_automatron.lua` (+ `mod/test/main.lua`),
+  `docs/manual-testing.md`, and the docs that describe the panel
+  (`docs/mod/index.md`, `README.md` if a behaviour is visible).
+- Validate with `just lint --check`, `just test mcp`,
+  `just test mod`, `just test e2e --ci`, `just lint docs`.
 
-## UI (same shape as the camera)
+## UI (inside the existing panel)
 
-- New module `mod/src/lib/status_window.lua`, registered in
-  `mod/src/control.lua` next to `camera` (L312, L536, L543, L586,
-  L595–596).
-- Toolbar button in the `mod_gui` button flow, like
-  `camera.update_toolbar`: a sprite-button, idempotent, gated by
-  `scopes.enabled("player")` and a per-player setting
-  (`automatron-mcp-status-button`), toggled when the panel is open.
-- Panel in `player.gui.left` (`automatron_status_panel`), built like
-  `camera.toggle`: `player.gui.left.add{type = "frame", ...}`.
-- Transient state in `s.status_window = {open = {}, players = {}}`,
-  keyed by `player.index`, preferences holding the `LuaPlayer` itself
-  (as `camera.preferences` does), never a GUI element or name.
-- Gating like `camera.eligible_engineer`: connected, character
-  controller, alive unowned `character` entity on the same surface
-  and force. No engineer, no data — the panel says so.
-- Refresh on `on_tick` (throttled, like `camera.tick`), not on a
-  background timer.
+- Add a status section to the `automatron_panel` frame between
+  the camera view (with the unavailable label) and the bottom
+  controls flow — image on top, status below it, then the
+  preset/save/refresh/remote controls. Same frame, same
+  lifecycle, same gating.
+- Reuse `eligible_engineer` (connected, character controller,
+  alive unowned `character` entity on the same surface and
+  force). No engineer, no data — the section stays empty while
+  the panel shows the unavailable label.
+- Read-only display: no new click handlers, no new transient
+  state in `s.automatron`.
+- Refresh on `on_tick` through `automatron.tick` — no new timers
+  or event handlers.
 
 ## Contents
 
-- **Mode**: Follow / Autonomy / Stay, from the executor's current
-  intent (`s.action` in `mod/src/tools/player/state.lua`).
 - **Health and progress**: health bar, current action and its
   progress (`s.action` / `s.last_action`).
-- **Current action**: type, status and detail, from `player_status`.
-- **Inventory summary**: main-inventory counts from `player_status`
-  (`inventory`, `crafting_queue`).
-- **Suggestions**: read-only hints (unpowered machines, buildable
-  ghosts) from `attention`, never actions.
-- **Task queue**: pending `conversation` claims and the executor's
-  queued replies.
-- **Pending approval requests**: exact parameters and Approve/Reject
-  buttons, like the approval window. Prerequisite: the approval
-  window (`~/private/automatron-mcp/approval.md`), which *restricts
-  and gates* what the AI may do autonomously — this window only
-  displays and clicks.
+- **Current action**: type, status and detail.
+- **Inventory summary**: main-inventory counts (`inventory`,
+  `crafting_queue`).
+
+Mode (Follow / Autonomy / Stay), suggestions, task queue and
+approval requests belong to the conversation GUI / executor flow
+(`plans/executor.md`), not this panel.
 
 ## Tests
 
-- Panel opens only for an eligible player and closes on scope off.
-- Mode, health, action and inventory refresh on tick.
-- Approve/Reject consume the approval exactly once.
+- The status section refreshes on tick: health, action and
+  inventory.
+- With no eligible engineer, the section shows nothing.
+- The panel opens only for an eligible player and closes on
+  scope off (regression).

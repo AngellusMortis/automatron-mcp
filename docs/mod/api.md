@@ -2,24 +2,24 @@
 
 The mod is used from inside the game in two ways:
 
-| Interface                             | Used By                  | Purpose                                                  |
-| ------------------------------------- | ------------------------ | -------------------------------------------------------- |
-| [Console commands](#console-commands) | Players and RCON clients | Toggle the Automatron panel, send JSON requests              |
-| [Automatron panel](#camera-panel)         | Players                  | Watch the engineer, save screenshots, allow remote shots |
-| [Operations](#operations)             | The MCP server           | Everything the engineer and the bridge can do            |
+| Interface                             | Used By                  | Purpose                                                                                         |
+| ------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
+| [Console commands](#console-commands) | Players and RCON clients | Toggle the Automatron panel, send JSON requests                                                 |
+| [Automatron panel](#camera-panel)     | Players                  | Watch the engineer, see its health, action and item count, save screenshots, allow remote shots |
+| [Operations](#operations)             | The MCP server           | Everything the engineer and the bridge can do                                                   |
 
 ## Console Commands
 
 The mod registers `/mcp`. Its handler runs on the mod's state.
 
-| Sent By  | Command                      | Effect                                                                                                                                                                                                                                                             |
-| -------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A player | `/automatron`                | Opens or closes the Automatron panel of that player                                                                                                                                                                                                                    |
+| Sent By  | Command                             | Effect                                                                                                                                                                                                                                                             |
+| -------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A player | `/automatron`                       | Opens or closes the Automatron panel of that player                                                                                                                                                                                                                |
 | A player | `/automatron health`                | Prints `mcp health: N/N passed` for that player                                                                                                                                                                                                                    |
 | A player | `/automatron health json`           | Prints the full health report as JSON                                                                                                                                                                                                                              |
 | A player | `/automatron token [scope1,scope2]` | Requests a personal MCP token. Scopes default to the allowed list (`automatron-mcp-token-scopes`); `read` is always granted and never duplicated. A player off the `automatron-mcp-token-players` allow-list (when non-empty) gets a notice and nothing is queued. |
 | A player | `/automatron` with anything else    | Prints `Usage: /automatron                                                                                                                                                                                                                                         | /automatron health [json]` to that player |
-| RCON     | `/mcp <json>`                | Runs one operation and prints a JSON response                                                                                                                                                                                                                      |
+| RCON     | `/mcp <json>`                       | Runs one operation and prints a JSON response                                                                                                                                                                                                                      |
 
 - A command that a player types never reaches the JSON dispatcher, so operations cannot
   be run from the chat.
@@ -44,14 +44,15 @@ Any player opens the panel with this command, and closes it the same way:
 
 The panel is titled _Automatron_ and sits on the left of the screen.
 
-| Control                          | Effect                                                                                                                                                                                                                              |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Live view                        | A 384 by 256 inset that follows the engineer at the zoom of the preset. The label _Live view unavailable_ replaces it when the viewer is not eligible, the area is not fully visible or the game window is too small for the inset. |
-| Preset list                      | Sets the zoom of the live view and the default PNG size                                                                                                                                                                             |
-| Save icon (bottom right)         | Writes one screenshot on the client of this player. At most one every 60 ticks.                                                                                                                                                     |
-| Refresh icon (bottom right)      | Rewrites the same file every 300 ticks for 3600 ticks while the panel is open. A second click stops it.                                                                                                                             |
-| Remote icon (bottom right)       | Volunteers the client of this player for shots that the server requests                                                                                                                                                             |
-| Close (top right)                | Closes the panel                                                                                                                                                                                                                    |
+| Control                     | Effect                                                                                                                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live view                   | A 384 by 256 inset that follows the engineer at the zoom of the preset. The label _Live view unavailable_ replaces it when the viewer is not eligible, the area is not fully visible or the game window is too small for the inset. |
+| Status                      | The engineer's health bar, current action and item count, refreshed every tick. Empty while no eligible engineer exists.                                                                                                            |
+| Preset list                 | Sets the zoom of the live view and the default PNG size                                                                                                                                                                             |
+| Save icon (bottom right)    | Writes one screenshot on the client of this player. At most one every 60 ticks.                                                                                                                                                     |
+| Refresh icon (bottom right) | Rewrites the same file every 300 ticks for 3600 ticks while the panel is open. A second click stops it.                                                                                                                             |
+| Remote icon (bottom right)  | Volunteers the client of this player for shots that the server requests                                                                                                                                                             |
+| Close (top right)           | Closes the panel                                                                                                                                                                                                                    |
 
 | Preset     | Zoom | PNG Size     | Alt-Mode Icons by Default |
 | ---------- | ---- | ------------ | ------------------------- |
@@ -354,12 +355,12 @@ or an error instead of mutating state), its commands and GUI go away, and
 the MCP server hides its tools and prompts (see
 [MCP Index](../mcp/index.md#scopes)).
 
-| Setting                               | Scope    | Effect when off                                                                                                                                                                                                                         |
-| ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `automatron-mcp-admin-enabled`        | `admin`  | `execute_command`, `set_game_speed` and `set_tick_paused` no-op; `set_game_speed` keeps the current speed, `set_tick_paused` keeps the current pause state                                                                              |
+| Setting                               | Scope    | Effect when off                                                                                                                                                                                                                                               |
+| ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `automatron-mcp-admin-enabled`        | `admin`  | `execute_command`, `set_game_speed` and `set_tick_paused` no-op; `set_game_speed` keeps the current speed, `set_tick_paused` keeps the current pause state                                                                                                    |
 | `automatron-mcp-player-enabled`       | `player` | The engineer is destroyed (and respawned when the scope comes back on), the Automatron toolbar button and any open Automatron panel are removed, and `/automatron name` and `/automatron color` print a disabled notice. Player operations fail with an error |
-| `automatron-mcp-write-enabled`        | `write`  | Write operations no-op / return `ok = false` or an empty list, and do not mutate the save                                                                                                                                               |
-| `automatron-mcp-conversation-enabled` | `agent`  | The conversation queue, `/ask` and the conversation panel are disabled                                                                                                                                                                  |
+| `automatron-mcp-write-enabled`        | `write`  | Write operations no-op / return `ok = false` or an empty list, and do not mutate the save                                                                                                                                                                     |
+| `automatron-mcp-conversation-enabled` | `agent`  | The conversation queue, `/ask` and the conversation panel are disabled                                                                                                                                                                                        |
 
 The matching `*_enabled` operation reports the setting, so a client can
 check a scope without knowing its setting name.

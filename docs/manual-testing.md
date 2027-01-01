@@ -26,8 +26,10 @@ What the automated suites already prove, so manual testing does not repeat it:
   (`mcp/tests/tools/read/test_camera.py`).
 - The Automatron panel opens and closes, Allow remote shots toggles and blocks
   a second volunteer, the preset and size handlers persist, `camera_shot`
-  reports `no-viewer`, `invalid`, `queued` and `cooldown`, and leaving
-  keeps consent while removal revokes it (`mod/test/test_automatron.lua`).
+  reports `no-viewer`, `invalid`, `queued` and `cooldown`, the status section
+  shows no data without an eligible engineer and refreshes on tick, and
+  leaving keeps consent while removal revokes it
+  (`mod/test/test_automatron.lua`).
 - The tool count and `shoot_at` are exercised end-to-end
   (`mcp/tests/integration/test_ping.py`, `mcp/tests/integration/test_actions.py`).
 
@@ -296,6 +298,9 @@ work against the compose `mcp` container as-is:
 - The screenshot itself: it is written to the volunteer's client and is
   not blank or fogged.
 - The panel survives the engineer dying and respawning.
+- The status section: the health bar, current action and item count track
+  the engineer live, and the section is empty while no eligible engineer
+  exists.
 - The mod button bar Automatron button: present on join, toggles the panel,
   shows its pressed state while the panel is open, and is removed on
   leave. It sits in the top-center mod button bar, next to the
@@ -329,3 +334,7 @@ work against the compose `mcp` container as-is:
 8. Stop volunteering, then request again. Expected: `no-viewer`.
 9. Kill the engineer, then watch the panel. Expected: the panel shows the
    engineer as dead until respawn, then follows again.
+10. Watch the status section below the live view. Expected: the health
+    bar, the current action and the item count update as the engineer
+    acts and takes damage; with no eligible engineer the section is
+    empty.

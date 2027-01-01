@@ -28,8 +28,9 @@ console command and the operations it runs. Nothing in `docs/` documents Lua int
   and trains.
 - Works with native blueprints: it catalogs the libraries, imports, exports and captures
   blueprints, finds free sites and places plans as ghosts.
-- Gives players a Automatron panel that follows the engineer and saves screenshots. A
-    shot requested by the server needs the explicit consent of a player.
+- Gives players a Automatron panel that follows the engineer, saves screenshots and
+  shows the engineer's health, current action and item count. A shot requested by
+  the server needs the explicit consent of a player.
 - Gives players a conversation panel: ask an agent a question in-game and see its
   answers, with only the agents that player may use shown.
 - Stores everything in the save.

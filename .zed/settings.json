@@ -1,4 +1,11 @@
 {
+    "context_servers": {
+        "automatron-mcp": {
+            "url": "http://localhost:8000/mcp",
+            "headers": { "Authorization": "Bearer test123" },
+            "enabled": true,
+        },
+    },
     "languages": {
         "Python": {
             "language_servers": [
