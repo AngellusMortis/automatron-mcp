@@ -71,8 +71,8 @@ end
 
 local function close(automatron, index, player)
   if automatron then automatron.open[index] = nil end
-  local frame = panel(player)
-  if frame then frame.destroy() end
+  local frame = player and player.valid and player.gui.screen[PANEL]
+  if frame and frame.valid then frame.destroy() end
 end
 
 local function eligible_engineer(s, player)

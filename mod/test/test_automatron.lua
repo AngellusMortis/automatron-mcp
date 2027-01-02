@@ -17,6 +17,16 @@ local function click(element, player_index)
     button = defines.mouse_button_type.left, element = element, player_index = player_index})
 end
 
+-- The panel buttons live in unnamed child flows, so a name lookup on
+-- the frame misses them; search descendants instead.
+local function find(frame, name)
+  for _, child in ipairs(frame.children) do
+    if child.name == name then return child end
+    local found = find(child, name)
+    if found then return found end
+  end
+end
+
 -- Tests share one save, so leave no panel, volunteer or cooldown behind.
 local function reset()
   local player = game.get_player(1)
@@ -24,7 +34,7 @@ local function reset()
     dispatch({player_index = 1, parameter = ""})
   end
   local auto = state().automatron
-  if cam then
+  if auto then
     auto.owner, auto.owner_index, auto.last_remote, auto.dead_unit = nil, nil, nil, nil
     auto.players[1] = nil
   end
@@ -60,10 +70,10 @@ describe("automatron", function()
   test("panel opens, Close closes, Allow remote shots sticks", function()
     local frame = open_panel()
     assert.is_true(state().automatron.open[1] ~= nil)
-    click(frame.automatron_close, 1)
+    click(find(frame, "automatron_close"), 1)
     assert.is_nil(game.get_player(1).gui.screen.automatron_panel)
     frame = open_panel()
-    local remote_button = frame.automatron_remote
+    local remote_button = find(frame, "automatron_remote")
     click(remote_button, 1)
     assert.are.equal(state().automatron.owner_index, 1)
     assert.are.equal(remote_button.sprite, "automatron_icon_remote_on")
@@ -78,7 +88,7 @@ describe("automatron", function()
 
   test("Allow remote shots toggles off and blocks a second volunteer", function()
     local frame = open_panel()
-    local remote_button = frame.automatron_remote
+    local remote_button = find(frame, "automatron_remote")
     click(remote_button, 1)
     assert.are.equal(state().automatron.owner_index, 1)
     click(remote_button, 1)
@@ -93,7 +103,7 @@ describe("automatron", function()
 
   test("preset drop-down persists", function()
     local frame = open_panel()
-    local picker = frame.automatron_preset
+    local picker = find(frame, "automatron_preset")
     -- Items are LocalisedString tables, not formatted strings, so the
     -- engine resolves the zoom and size from the locale entry.
     assert.are.same(picker.items[1], {"automatron-mcp.automatron-preset-detail", "2", "640", "384"})
@@ -108,7 +118,7 @@ describe("automatron", function()
     local frame = open_panel()
     local shot = function(params) return automatron.shot(state(), params) end
     assert.are.equal(shot({preset = "overview"}).status, "no-viewer")
-    click(frame.automatron_remote, 1)
+    click(find(frame, "automatron_remote"), 1)
     assert.are.equal(shot({preset = "bogus"}).status, "invalid")
     assert.are.equal(shot({preset = "overview"}).status, "queued")
     assert.are.equal(shot({preset = "overview"}).status, "cooldown")
@@ -189,7 +199,7 @@ describe("automatron", function()
 
   test("player leaving keeps consent, removal revokes it", function()
     local frame = open_panel()
-    click(frame.automatron_remote, 1)
+    click(find(frame, "automatron_remote"), 1)
     automatron.player_left(state(), {player_index = 1})
     assert.is_nil(game.get_player(1).gui.screen.automatron_panel)
     assert.are.equal(state().automatron.owner_index, 1)

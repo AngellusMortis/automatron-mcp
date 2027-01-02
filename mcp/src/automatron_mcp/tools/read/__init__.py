@@ -18,6 +18,7 @@ from . import (
     regions,
     research,
     snapshots,
+    vision,
     world,
 )
 
@@ -37,5 +38,6 @@ __all__ = [
     "regions",
     "research",
     "snapshots",
+    "vision",
     "world",
 ]

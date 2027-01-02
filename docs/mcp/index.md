@@ -14,7 +14,7 @@ holds all game logic and all state.
 
 ## What It Does
 
-- Declares 103 tools. Each one forwards to a single mod operation and returns the mod's
+- Declares 104 tools. Each one forwards to a single mod operation and returns the mod's
   `result` validated into a Pydantic model from `types.py`, delivered as structured
   output. [MCP Tools](tools.md) documents every tool.
 - Talks to Factorio over RCON, one command at a time, reusing a single authenticated
@@ -63,7 +63,7 @@ The password can come from either `FACTORIO_RCON_PASSWORD` or
 | `MCP_READ_AUTH_TOKEN`            | none        | Bearer token with the `read` scope only.                                                                                                                                                                                                                                                                   |
 | `MCP_AUTH_TOKENS`                | none        | JSON array of `{"name", "scopes", "token"}` entries, each token carrying its own scope set.                                                                                                                                                                                                                |
 | `MCP_AUTH_DISABLED`              | `false`     | `true` disables auth: every tool is visible and no `Authorization` header is required. Logs a startup warning.                                                                                                                                                                                             |
-| `MCP_USER_AUTH_TOKEN_EXPIRATION` | `8h`        | Lifetime of a user token minted from `/automatron token`. Seconds, or `<number><s\|m\|h\|d>` parts like `8h` or `1h30m`.                                                                                                                                                                                          |
+| `MCP_USER_AUTH_TOKEN_EXPIRATION` | `8h`        | Lifetime of a user token minted from `/automatron token`. Seconds, or `<number><s\|m\|h\|d>` parts like `8h` or `1h30m`.                                                                                                                                                                                   |
 | `MCP_SKILLS_DIR`                 | none        | Directory of skill folders (each with a `SKILL.md`) served over the Skills extension. Unset or missing, no skills are served. `just mcp` defaults it to `.agents/skills`; the dev container to `/workspaces/automatron-mcp/.agents/skills` and the prod container bakes `.agents/skills` at `/opt/skills`. |
 
 ## Authentication

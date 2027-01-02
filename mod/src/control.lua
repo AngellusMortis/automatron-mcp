@@ -22,6 +22,7 @@ local read_research = require("tools.read.research")
 local read_platforms = require("tools.read.platforms")
 local read_jobs = require("tools.read.jobs")
 local read_regions = require("tools.read.regions")
+local read_vision = require("tools.read.vision")
 local chat_tools = require("tools.chat")
 local snapshots = require("lib.snapshots")
 local admin_control = require("tools.admin.control")
@@ -75,6 +76,7 @@ local locale = require("lib.locale")
 ---@field timeout number?
 ---@field seconds number?
 ---@field radius number?
+---@field size integer?
 ---@field names string[]?
 ---@field types string[]?
 ---@field statuses string[]?
@@ -297,6 +299,7 @@ if script.active_mods["factorio-test"] then
     "tools/read/platforms.lua", read_platforms,
     "tools/read/jobs.lua", read_jobs,
     "tools/read/regions.lua", read_regions,
+    "tools/read/vision.lua", read_vision,
     "tools/chat.lua", chat_tools,
     "tools/admin/control.lua", admin_control, "tools/write/control.lua", write_control,
     "tools/write/blueprints.lua", write_blueprints, "tools/write/plans.lua", write_plans,
@@ -319,7 +322,7 @@ local operation_groups = {
   read_metrics.operations, read_health.operations, read_snapshots.operations,
   read_diagnostics.operations, read_chemistry.operations, read_regions.operations,
   read_recipes.operations, read_jobs.operations, read_reference.operations, read_research.operations,
-  read_platforms.operations,
+  read_platforms.operations, read_vision.operations,
   chat_tools.operations,
   write_blueprints.operations, write_plans.operations, write_production.operations,
   write_trains.operations, write_snapshots.operations, write_chemistry.operations,
@@ -339,7 +342,7 @@ for _, group in ipairs{
   read_health.operations, read_snapshots.operations, read_diagnostics.operations,
   read_chemistry.operations, read_regions.operations, read_recipes.operations,
   read_jobs.operations, read_reference.operations, read_research.operations,
-  read_platforms.operations} do
+  read_platforms.operations, read_vision.operations} do
   for name in pairs(group) do uncached[name] = true end
 end
 uncached.ping, uncached.poll, uncached.help = true, true, true

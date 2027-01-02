@@ -78,6 +78,7 @@ engineer is dead.
 | [`automatron_ping`](#automatron_ping)                 | `ping`                    | Check the connection and list the operations              | read   |
 | [`get_world`](#get_world)                             | `world`                   | List surfaces, players and forces                         | read   |
 | [`observe`](#observe)                                 | `observe`                 | List the entities in an area                              | read   |
+| [`vision`](#vision)                                   | `vision`                  | Read a text map of tiles around a position                | read   |
 | [`inspect_entity`](#inspect_entity)                   | `inspect_entity`          | Read one entity in detail                                 | read   |
 | [`inspect_flow`](#inspect_flow)                       | `inspect_flow`            | Read the belt lanes and fluid ports of one entity         | read   |
 | [`get_player_status`](#get_player_status)             | `player_status`           | Read the engineer                                         | player |
@@ -272,6 +273,21 @@ position.
 - The tool always sends `surface`. Name the surface when the engineer is not on Nauvis.
 
 Errors: `Unknown surface`, `Invalid pagination`.
+
+### `vision`
+
+**operation**: **vision**
+
+**scope**: **read**
+
+Read a text map of tiles around a position. One glyph per tile:
+`?` uncharted chunk, `w` water, `i` inserter, `c` chest, `r` rail,
+`S` signal, `B` belt, `M` assembling machine, `D` mining drill or
+furnace, `T` tree, `E` enemy, `G` ghost, `.` empty land. Rows are
+north-to-south strings; the default size is 48 tiles, clamped to
+96. The agent zooms in, it does not dump the whole map.
+
+Takes `x`, `y`, optional `size`, `surface` and `force`.
 
 ### `inspect_entity`
 

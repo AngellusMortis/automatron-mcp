@@ -176,7 +176,7 @@ def test_set_auth_none_shows_everything() -> None:
     set_auth(None)
     set_tools(scopes=set(Scope), connected=True)
     names = asyncio.run(_tool_names())
-    assert len(names) == 103  # noqa: PLR2004
+    assert len(names) == 104  # noqa: PLR2004
     assert asyncio.run(_prompt_names()) == {
         "conversation_executor",
         "recommend_research",
@@ -190,7 +190,7 @@ def test_set_auth_none_is_idempotent_after_set_auth() -> None:
     set_tools(scopes=set(Scope), connected=True)
     set_auth(None)
     set_tools(scopes=set(Scope), connected=True)
-    assert len(asyncio.run(_tool_names())) == 103  # noqa: PLR2004
+    assert len(asyncio.run(_tool_names())) == 104  # noqa: PLR2004
 
 
 def _main_env(monkeypatch: pytest.MonkeyPatch, **env: str) -> list[Any]:

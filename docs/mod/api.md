@@ -172,6 +172,7 @@ and its expiration. `ack` removes one message by `id` and is idempotent.
 | `help`           | none                                                 | none                                                                                                                         |                 |
 | `world`          | [`get_world`](../mcp/tools.md#get_world)             | none                                                                                                                         |                 |
 | `observe`        | [`observe`](../mcp/tools.md#observe)                 | `surface`, `area`, `position`, `radius` (32), `names`, `types`, `statuses`, `force`, `detailed`, `offset` (0), `limit` (100) | `force`         |
+| `vision`         | [`vision`](../mcp/tools.md#vision)                   | `x`, `y`, `size` (48), `surface`, `force`                                                                                    |                 |
 | `inspect_entity` | [`inspect_entity`](../mcp/tools.md#inspect_entity)   | `unit_number`, `name`, `position`, `surface`                                                                                 |                 |
 | `inspect_flow`   | [`inspect_flow`](../mcp/tools.md#inspect_flow)       | `unit_number`, `name`, `position`, `surface`                                                                                 |                 |
 

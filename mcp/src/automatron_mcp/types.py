@@ -1669,3 +1669,11 @@ class ChatResult(LuaEmptyTableAsList):
     ok: bool = False
     text: str = ""
     player: str | None = None
+
+
+class VisionResult(LuaEmptyTableAsList):
+    """Response to the ``vision`` operation."""
+
+    size: int = 0
+    center: Position | None = None
+    rows: list[str] = Field(default_factory=list)
