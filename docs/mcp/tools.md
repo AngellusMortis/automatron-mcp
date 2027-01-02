@@ -284,8 +284,8 @@ Read a text map of tiles around a position. One glyph per tile:
 `?` uncharted chunk, `w` water, `i` inserter, `c` chest, `r` rail,
 `S` signal, `B` belt, `M` assembling machine, `D` mining drill or
 furnace, `T` tree, `E` enemy, `G` ghost, `.` empty land. Rows are
-north-to-south strings; the default size is 48 tiles, clamped to
-96. The agent zooms in, it does not dump the whole map.
+north-to-south strings; the default size is 48 tiles, clamped to 96. The
+agent zooms in, it does not dump the whole map.
 
 Takes `x`, `y`, optional `size`, `surface` and `force`.
 
@@ -1448,7 +1448,8 @@ Returns `passed`, `failed`, `total`, `factorio_version` and `checks` (each with
 **scope**: **admin**
 
 Runs a console command through the mod's command table. Admin scope: any console
-command disables achievements.
+command disables achievements. Fails with `admin scope is disabled` when the
+admin scope is off.
 
 | Parameter   | Type   | Default  | Description             |
 | ----------- | ------ | -------- | ----------------------- |
@@ -1464,7 +1465,8 @@ Returns `ok` and, on failure, `error`.
 **scope**: **admin**
 
 Sets the game speed, clamped to 0.01 to 1000. Admin scope: speed changes
-disable achievements.
+disable achievements. Fails with `admin scope is disabled` when the admin
+scope is off.
 
 | Parameter | Type   | Default  | Description |
 | --------- | ------ | -------- | ----------- |
@@ -1479,6 +1481,7 @@ Returns `speed`.
 **scope**: **admin**
 
 Pauses or resumes the game tick. Admin scope: pausing disables achievements.
+Fails with `admin scope is disabled` when the admin scope is off.
 
 | Parameter     | Type    | Default  | Description    |
 | ------------- | ------- | -------- | -------------- |

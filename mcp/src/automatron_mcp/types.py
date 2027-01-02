@@ -1232,12 +1232,14 @@ class SetGameSpeedResult(LuaEmptyTableAsList):
     """Response to the ``set_game_speed`` operation."""
 
     speed: float = 0.0
+    error: str | None = None
 
 
 class SetTickPausedResult(LuaEmptyTableAsList):
     """Response to the ``set_tick_paused`` operation."""
 
     tick_paused: bool = False
+    error: str | None = None
 
 
 class SaveGameResult(LuaEmptyTableAsList):

@@ -7,7 +7,9 @@ local scopes = require("lib.scopes")
 ---@param p OperationParams
 ---@return ExecuteCommandResult
 local function execute_command(p)
-  if not scopes.enabled("admin") then return {ok = false} end
+  if not scopes.enabled("admin") then
+    return {ok = false, error = "admin scope is disabled"}
+  end
   local ok, value = pcall(function()
     -- The Lua sandbox has no command table; resolve it dynamically.
     ---@diagnostic disable-next-line: undefined-global
@@ -25,11 +27,14 @@ end
 
 ---@class SetGameSpeedResult
 ---@field speed number
+---@field error string?
 
 ---@param p OperationParams
 ---@return SetGameSpeedResult
 local function set_game_speed(p)
-  if not scopes.enabled("admin") then return {speed = game.speed} end
+  if not scopes.enabled("admin") then
+    return {speed = game.speed, error = "admin scope is disabled"}
+  end
   ---@type number
   local speed = assert(p.speed, "speed is required")
   if speed > 1000 then speed = 1000 elseif speed < 0.01 then speed = 0.01 end
@@ -39,11 +44,14 @@ end
 
 ---@class SetTickPausedResult
 ---@field tick_paused boolean
+---@field error string?
 
 ---@param p OperationParams
 ---@return SetTickPausedResult
 local function set_tick_paused(p)
-  if not scopes.enabled("admin") then return {tick_paused = game.tick_paused} end
+  if not scopes.enabled("admin") then
+    return {tick_paused = game.tick_paused, error = "admin scope is disabled"}
+  end
   game.tick_paused = assert(type(p.tick_paused) == "boolean", "tick_paused is required")
   return {tick_paused = game.tick_paused}
 end
